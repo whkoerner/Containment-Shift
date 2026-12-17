@@ -9,7 +9,7 @@ This file is the **one authoritative ordered task catalog**. [CURRENT_TASKS.md](
 
 **Statuses**: PLANNED = not started; IN PROGRESS = actively in flight; PARTIAL = some subrequirements exist; IMPLEMENTED — UNVERIFIED = code/content authored but required runtime test absent; TESTED = explicitly named acceptance test actually executed, with [TEST_RESULTS.md](TEST_RESULTS.md) evidence; BLOCKED = work needs outside prerequisite; DEFERRED = intentionally postponed. For a mixed task, do not label TESTED until its stated acceptance test passes. CI static passes never imply Unity compilation. All tasks are scoped to one or more game pillars.
 
-**Dependency and gate rule**: tackle only the next ready ID, keep changes in a draft PR until Unity import and standalone proof, and record evidence per gate. Source creation, a scene generator, or a test method *existing* does not pass a runnable gate. UnityProject/ is the project root. No network SDK is installed. FishNet 4.7.3R is a provisional evaluation candidate only, not a verified production dependency.
+**Dependency and gate rule**: tackle only the next ready ID, keep changes in a draft PR until Unity import and standalone proof, and record evidence per gate. Source creation, a scene generator, or a test method *existing* does not pass a runnable gate. The October entries describe the nested prototype. For the root-layout Annex use D-006, CURRENT_TASKS and the dated Annex evidence in TEST_RESULTS. Preserve IDs and map the actual imported project to each acceptance criterion.
 
 **Milestones**: P00 foundation → P01-M01 import/scene/build → P01-M02 local interaction checkpoint → P01-M03 networking Gate A → P01-M04 first connected facility mechanism → P02 authoritative physics → P03 causal disasters → P04 playable mission → P05 generation → P06 identity → P07 shipping quality → P08 Steam release. Gate order can be revised by a dated entry in DECISIONS.md when real test evidence justifies it. The vertical slice described by Astra spans several phases; it is not accomplished by Phase 1 alone.
 
@@ -155,10 +155,10 @@ This file is the **one authoritative ordered task catalog**. [CURRENT_TASKS.md](
 - **Status:** BLOCKED | **Priority:** Critical
 - **Next task:** P01-M03-T01
 
-### P01-M03-T01 — Select/install one FishNet release
-- **Objective:** Select/install one FishNet release.
+### P01-M03-T01 — Validate one networking stack
+- **Objective:** Validate one networking stack.
 - **Player-visible result:** Transport/bootstrap assembly compiles without affecting solo prototype.
-- **Technical implementation:** Verify 4.7.3R license and exact immutable artifact, install only FishNet and transport.
+- **Technical implementation:** Verify pinned SDK, transport, package lock and license provenance. Annex uses NGO and Unity Transport under D-006.
 - **Dependencies:** P01-M02-T04.
 - **Acceptance criteria:** Networking package imports with no C# errors; dependency license/provenance recorded.
 - **Testing and evidence:** Clean Unity import; inspect exact package source and license. Record timestamp, build SHA, actual result and logs under TEST_RESULTS.md.
