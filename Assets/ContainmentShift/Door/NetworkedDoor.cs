@@ -179,6 +179,13 @@ namespace ContainmentShift.Door
             return true;
         }
 
+        /// <summary>Degrees between the hinge's current pose and the pose the replicated state calls for. Used by tests.</summary>
+        public float PoseErrorDegrees()
+        {
+            Quaternion target = closedRotation * Quaternion.Euler(0f, state.Value.IsOpen ? openingDegrees : 0f, 0f);
+            return Quaternion.Angle(Hinge.localRotation, target);
+        }
+
         private void HandleStateChanged(DoorState previous, DoorState current) => Log("state");
 
         private void Update()
