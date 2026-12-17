@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="458" viewBox="0 0 920 458" role="img" aria-labelledby="title desc">
+  <title id="title">The Undertow • Annex blockout</title>
+  <desc id="desc">Two views of the same bay. The work floor routes an incoming surge through a splitter to a portable tank at the lift or across a phase coupler to a fixed reservoir in the other layer. A separate wash outlet releases pressure across the cart path.</desc>
+  <defs>
+    <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0v20" fill="none" stroke="#c5d4c8" stroke-opacity=".11"/></pattern>
+    <pattern id="lift" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="3" height="9" fill="#d0ab6c" opacity=".32"/></pattern>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0l7 3.5-7 3.5z" fill="#e6ab59"/></marker>
+  </defs>
+  <rect width="920" height="458" fill="#15201f"/>
+  <g fill="#f6f2e2" font-family="sans-serif">
+    <text x="26" y="40" font-size="24" font-weight="bold">THE UNDERTOW</text>
+    <text x="26" y="65" font-size="15" fill="#bccac1">One physical bay seen across two layers • routing schematic</text>
+    <rect x="24" y="86" width="420" height="300" fill="#3c3930" stroke="#b39b70"/>
+    <rect x="476" y="86" width="420" height="300" fill="#253c41" stroke="#86bdbe"/>
+    <rect x="24" y="86" width="420" height="300" fill="url(#grid)"/>
+    <rect x="476" y="86" width="420" height="300" fill="url(#grid)"/>
+    <text x="42" y="114" font-size="18" font-weight="bold">A / WORK FLOOR</text>
+    <text x="494" y="114" font-size="18" font-weight="bold">B // OTHER LAYER</text>
+    <g fill="#1a2626" stroke="#aeb4a4" stroke-width="2">
+      <rect x="49" y="190" width="71" height="55" rx="5"/><rect x="141" y="202" width="26" height="29" rx="3"/>
+      <rect x="340" y="131" width="79" height="53" fill="url(#lift)"/>
+      <rect x="355" y="145" width="43" height="28" rx="10"/>
+      <rect x="199" y="279" width="101" height="52" rx="3"/>
+      <rect x="721" y="168" width="115" height="89" rx="25"/>
+    </g>
+    <g fill="none" stroke="#e6ab59" stroke-width="5" stroke-linejoin="round">
+      <path d="M120 217h20 M166 217h188" marker-end="url(#arrow)"/>
+      <path d="M154 201v-43h191" marker-end="url(#arrow)"/>
+      <path d="M154 232v73h36" marker-end="url(#arrow)"/>
+    </g>
+    <g fill="#182827" stroke="#86d6d1" stroke-width="3">
+      <circle cx="379" cy="217" r="15"/><circle cx="507" cy="217" r="15"/>
+    </g>
+    <path d="M396 217h94 M523 214h197 M523 221h197" stroke="#88d1cc" fill="none" stroke-width="3" stroke-dasharray="6 4"/>
+    <g font-size="14">
+      <text x="59" y="222">SURGE</text><text x="82" y="263">Splitter</text>
+      <text x="200" y="149">Sale tank at lift</text><text x="213" y="310">Wash outlet</text>
+      <text x="306" y="253">Phase coupler</text><text x="733" y="216">Reservoir</text>
+      <text x="42" y="360" fill="#f0d9ad">Release here and the jets cross the cart route.</text>
+      <text x="494" y="360" fill="#b8ded9">Watch the needle. A full receiver stops taking load.</text>
+      <text x="26" y="420" fill="#e7bd7e">Solid line · local pipe</text>
+      <text x="279" y="420" fill="#a1dbd8">Paired dashes · phase route</text>
+      <text x="596" y="420">Swap views at the same orientation.</text>
+    </g>
+  </g>
+</svg>

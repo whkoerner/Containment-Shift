@@ -1,6 +1,9 @@
 # AGENTS.md — mandatory engineering rules
 
 ## Start here before editing
+
+For player-facing scope, visual direction, Shuntmarks and the Annex candidate checkout, read [the first-game design handoff](docs/design/ENGINEERING_SHIFTS.md). Follow the task catalog for milestone IDs and verify the editor pin, scene and project root on the branch you actually open.
+
 1. Authenticate **GitHub** and inspect live `whkoerner/Containment-Shift` branches, current draft PR #1, changed files, reviews and Actions; do not trust prior SHA.
 2. Read [README.md](README.md), **[docs/PROJECT_EXECUTION_PLAN.md](docs/PROJECT_EXECUTION_PLAN.md)** (authoritative ordered task IDs), [docs/CURRENT_TASKS.md](docs/CURRENT_TASKS.md), [docs/NEXT_SESSION.md](docs/NEXT_SESSION.md), [docs/TEST_RESULTS.md](docs/TEST_RESULTS.md), [docs/NOT_RUN.md](docs/NOT_RUN.md), [docs/BUGS.md](docs/BUGS.md), [docs/DECISIONS.md](docs/DECISIONS.md), [docs/TEST_PLAN.md](docs/TEST_PLAN.md), and the nine documents in `docs/architecture/` before implementation.
 3. Identify one **CURRENT** task ID and its dependencies; fix only that task and blocking safe issues. Use a focused commit on the existing branch/PR when appropriate. Do not create a parallel roadmap or project.

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" role="img" aria-labelledby="name desc">
+  <title id="name">Shuntmark</title>
+  <desc id="desc">A vertical main pipe branches to the right through a diagonal offset and ends on a short horizontal ledger stroke.</desc>
+  <style>.mark { stroke: #193e43; } @media (prefers-color-scheme: dark) { .mark { stroke: #b0eee5; } }</style>
+  <g class="mark" fill="none" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="round">
+    <path d="M7 3v18 M7 8h4l5 5v4 M13 17h6"/>
+  </g>
+</svg>
