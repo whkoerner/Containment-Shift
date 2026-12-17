@@ -1,0 +1,58 @@
+name: Annex playtest result
+on:
+  push:
+    branches: [qa/annex-cloud-evidence]
+permissions:
+  actions: read
+jobs:
+  evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 42
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      RUN: '50156321016'
+    steps:
+      - name: Report verified playtest results
+        shell: bash
+        run: |
+          set +e
+          gh run watch "$RUN" -R "$REPO" --interval 15 --exit-status >/tmp/watch.txt 2>&1
+          set -e
+          if gh run download "$RUN" -R "$REPO" -n annex-playtest-evidence -D evidence; then
+            if test -s evidence/results.json; then
+              python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          result = json.loads(Path("evidence/results.json").read_text())
+          for check, value in result.items():
+              text = json.dumps(value).replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+              print(f"::notice title=Annex {check}::{text}")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write("## Annex playtest\n\n```json\n" + json.dumps(result, indent=2) + "\n```\n")
+          PY
+              exit 0
+            fi
+          fi
+          gh run view "$RUN" -R "$REPO" --log-failed > /tmp/annex-run.log
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          log = Path("/tmp/annex-run.log").read_text(errors="replace")
+          patterns = {
+              "Activation failed": r"Activation failed after 5 retries|There was an error while trying to activate the Unity license",
+              "Invalid credentials": r"invalid credentials|invalid username or password|incorrect email or password",
+              "Missing editor entitlement": r"no valid Unity Editor license|no valid Unity license|No entitlement found",
+              "Exceeded available disk": r"no space left on device",
+              "Docker image missing": r"manifest unknown|pull access denied",
+              "Package resolution failed": r"An error occurred while resolving packages",
+              "Launch/display failed": r"Xvfb failed to start|error while loading shared libraries|Failed to initialize graphics",
+              "Build target unavailable": r"Build target platform.*not supported|No module loaded for",
+              "Playtest harness exception": r"RuntimeError:|ValueError:|FileNotFoundError:|CalledProcessError:",
+          }
+          for name, pattern in patterns.items():
+              if re.search(pattern, log, re.I):
+                  print("::warning::" + name)
+          for name, line, code in sorted(set(re.findall(r"(Assets/[\w./-]+\.cs)\((\d+),\d+\): error (CS\d+)", log))):
+              print(f"::error::{name} line {line} {code}")
+          PY
