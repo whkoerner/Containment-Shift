@@ -4,7 +4,7 @@ Status: **code written and statically checked; not yet run in Unity or on Window
 
 ## Code
 - Branch `claude/annex-networked-door`, 2 commits on PR #6 head `2dd4eac219d772921af3ba9f27724aae6f4026bb`
-  (delivered as patch and bundle; not pushed; no draft PR yet, see Blockers).
+  pushed; head `f02826f`. Draft PR: https://github.com/whkoerner/Containment-Shift/pull/9 (base `fix/annex-session-controls`). Not merged.
 - Door-only files under `Assets/ContainmentShift/Door/`, plus `tools/validation/` and `docs/door-t06/`.
   No shared Annex file was edited. Proposed shared-file edits are in `docs/door-t06/HANDOFF.md`.
 
@@ -23,10 +23,9 @@ range/obstruction rejection in play, 4 players, impaired network, `Invoke-DoorVa
 P01-M01-T04 Windows baseline.
 
 ## Blockers
-Cloud session has no laptop folder access (auto mode denied it), computer use not turned on, and no GitHub write access.
+Computer use on the laptop is not turned on (the user must answer the desktop dialog), so Unity cannot be driven. Isolated clones are ready at `ContainmentShift-Unity\_cs-validation\baseline-pr6` and `door-t06`.
 
 ## Next
-1. Push the branch; open a draft PR against `fix/annex-session-controls`.
-2. Run the T04 baseline in its own worktree; then `tools/validation/Invoke-DoorValidation.ps1` in a door worktree.
+1. Run the T04 baseline in its own worktree; then `tools/validation/Invoke-DoorValidation.ps1` in a door worktree.
 
 No credentials, license keys or tokens are recorded here.
