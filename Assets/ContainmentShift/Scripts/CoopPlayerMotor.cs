@@ -22,7 +22,7 @@ public sealed class CoopPlayerMotor : NetworkBehaviour
     private CharacterController controller;
     private float verticalVelocity;
     private float pitch;
-    private bool cursorLocked;
+    public bool ControlsCaptured { get; private set; }
 
     private void Awake()
     {
@@ -76,19 +76,15 @@ public sealed class CoopPlayerMotor : NetworkBehaviour
         {
             SetCursorLocked(false);
         }
-        else if (!cursorLocked && Mouse.current != null &&
-                 Mouse.current.leftButton.wasPressedThisFrame)
-        {
-            SetCursorLocked(true);
-        }
+
 
         UpdateView();
-        UpdateMovement(keyboard);
+        UpdateMovement(ControlsCaptured ? keyboard : null);
     }
 
     private void UpdateView()
     {
-        if (!cursorLocked || Mouse.current == null || cameraPivot == null) return;
+        if (!ControlsCaptured || Mouse.current == null || cameraPivot == null) return;
 
         Vector2 delta = Mouse.current.delta.ReadValue() * movementSettings.MouseSensitivity;
         transform.Rotate(0f, delta.x, 0f, Space.Self);
@@ -126,9 +122,19 @@ public sealed class CoopPlayerMotor : NetworkBehaviour
         controller.Move(motion * Time.deltaTime);
     }
 
+    public void ResumeControls()
+    {
+        if (IsSpawned && IsOwner && controller.enabled) SetCursorLocked(true);
+    }
+
+    private void OnApplicationFocus(bool focused)
+    {
+        if (!focused && ControlsCaptured) SetCursorLocked(false);
+    }
+
     private void SetCursorLocked(bool locked)
     {
-        cursorLocked = locked;
+        ControlsCaptured = locked;
         Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
         Cursor.visible = !locked;
     }

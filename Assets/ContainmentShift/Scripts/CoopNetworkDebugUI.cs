@@ -24,9 +24,15 @@ public sealed class CoopNetworkDebugUI : MonoBehaviour
         transport = GetComponent<UnityTransport>();
     }
 
+    private CoopPlayerMotor LocalMotor()
+    {
+        var player = networkManager.LocalClient?.PlayerObject;
+        return player == null ? null : player.GetComponent<CoopPlayerMotor>();
+    }
+
     private void Update()
     {
-        bool waiting = !networkManager.IsListening;
+        bool waiting = !networkManager.IsClient || LocalMotor() == null;
         if (waitingCamera != null && waitingCamera.enabled != waiting)
             waitingCamera.enabled = waiting;
         if (waitingAudioListener != null && waitingAudioListener.enabled != waiting)
@@ -37,36 +43,37 @@ public sealed class CoopNetworkDebugUI : MonoBehaviour
     {
         if (networkManager == null) return;
 
-        GUILayout.BeginArea(new Rect(12, 12, 260, 144), GUI.skin.box);
-        GUILayout.Label("CO-OP HORROR - LOCAL TEST");
+        var motor = networkManager.IsClient ? LocalMotor() : null;
+        if (motor != null && motor.ControlsCaptured)
+        {
+            GUI.Label(new Rect(12, 12, 320, 24), "WASD  Move   |   Mouse  Look   |   Esc  Menu");
+            return;
+        }
+
+        GUILayout.BeginArea(new Rect(12, 12, 280, 160), GUI.skin.box);
+        GUILayout.Label("CONTAINMENT SHIFT  /  ANNEX");
 
         if (!networkManager.IsListening)
         {
-            if (GUILayout.Button("Host Game"))
+            if (GUILayout.Button("Start Solo / Host"))
             {
-                HideWaitingCamera();
                 transport.SetConnectionData(address, (ushort)Mathf.Clamp(port, 1, 65535), "0.0.0.0");
                 if (!networkManager.StartHost()) Debug.LogError("StartHost failed.");
             }
             if (GUILayout.Button("Join Local Host"))
             {
-                HideWaitingCamera();
                 transport.SetConnectionData(address, (ushort)Mathf.Clamp(port, 1, 65535));
                 if (!networkManager.StartClient()) Debug.LogError("StartClient failed.");
             }
         }
         else
         {
-            GUILayout.Label(networkManager.IsHost ? "Connected: HOST" : "Connected: CLIENT");
+            GUILayout.Label(motor == null ? "Waiting for local player..." :
+                (networkManager.IsHost ? "Session: HOST" : "Session: CLIENT"));
+            if (motor != null && GUILayout.Button("Resume controls")) motor.ResumeControls();
             if (GUILayout.Button("Disconnect")) networkManager.Shutdown();
         }
 
         GUILayout.EndArea();
-    }
-
-    private void HideWaitingCamera()
-    {
-        if (waitingCamera != null) waitingCamera.enabled = false;
-        if (waitingAudioListener != null) waitingAudioListener.enabled = false;
     }
 }

@@ -115,3 +115,9 @@ listed in `THIRD_PARTY_NOTICES.md`.
 The authored Unity smoke is a single-host synthetic input check in the existing
 scene. It deliberately leaves human input, wall collision and multiplayer as
 separate gates. No game content expansion has been marked complete.
+
+## Annex input and session checkpoint · 2026-12-17
+
+The previous motor captured every left click after Escape, including clicks on Disconnect. The owner now resumes explicitly from the session menu. WASD and jump are ignored while the menu is open, gravity keeps running, and losing application focus releases capture. The lobby camera waits for the local player. This advances the local playtest prerequisite for P01-M01-T04.
+
+Static inspection confirmed the saved scene, assigned camera and movement references, Both input backends and the pinned manifest. Unity compilation, package resolution, physical input, two-process disconnect/rehost/rejoin and human acceptance remain outstanding. Test the saved Annex in 6000.6.7f1: Start Solo / Host, walk into a wall, look around, Escape, try WASD, Resume controls, then Escape and Disconnect. Repeat with a standalone client on loopback.
