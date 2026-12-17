@@ -1,0 +1,19 @@
+---
+title: Architecture
+project: Containment Shift
+---
+
+# Architecture
+
+## Playable Annex
+
+- On [PR #6](https://github.com/whkoerner/Containment-Shift/pull/6), the Unity project is at the repository root. Read `ProjectSettings/ProjectVersion.txt` and the package manifest and lock before opening it. The editor pin at the last checked candidate is **6000.6.7f1**.
+- Build the saved `Assets/ContainmentShift/Scenes/Annex_Greybox.unity`. Its scene network manager uses Netcode for GameObjects and Unity Transport. `CoopNetworkDebugUI` provides loopback Host/Join, Resume, and Disconnect. The waiting camera is used until a local player is available.
+- `NetworkPlayer.prefab` uses `CoopPlayerMotor`, `CharacterController`, and `OwnerNetworkTransform`. The local owner reads the Input System and drives the avatar. Facility state belongs to the host in the planned architecture.
+- The `PlayerMovementSettings` ScriptableObject stores walk speed, sprint speed, jump height, gravity, and mouse sensitivity. The saved Annex tuning is 4 m/s walk, 6 m/s sprint, 1.1 m jump height, -19.62 m/s² gravity, and 0.12 mouse sensitivity. The motor bounds diagonal input and computes initial jump speed as `sqrt(-2 × gravity × jump height)`.
+
+## Planned facility simulation
+
+The [facility simulation design](../docs/architecture/FACILITY_SIMULATION.md) proposes host-side pure C# solvers over typed graphs with stable IDs. ScriptableObjects author definitions that become immutable runtime records. The initial design uses a 10 Hz facility tick, bounded flow and heat transfer, explicit units, and mass/energy accounting. Consult the [networking architecture](../docs/architecture/NETWORKING_ARCHITECTURE.md) for command validation, ownership, and replication. These are design contracts awaiting implementation and validation.
+
+See [[Decisions]] for the separation of player and facility authority and [[CurrentStatus]] for verified behavior.

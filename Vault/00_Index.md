@@ -1,0 +1,14 @@
+---
+title: Containment Shift
+project: Containment Shift
+---
+
+# Containment Shift
+
+A solo-capable, 1–4-player co-op PC game about engineering through cascading failures in an industrial facility. Annex is the current playable greybox.
+
+- [[CurrentStatus]] — current assignment, evidence, blockers, and next action.
+- [[Architecture]] — Annex components and planned simulation contracts.
+- [[Decisions]] — durable choices and their rationale.
+
+Use the [contributor protocol](../AGENTS.md) for agent workflow. The [task catalog](../docs/PROJECT_EXECUTION_PLAN.md), [active queue](../docs/CURRENT_TASKS.md), and [test results](../docs/TEST_RESULTS.md) hold the detailed records. Keep this vault summary short and link to those records when they change.
