@@ -4,6 +4,10 @@ Original commercial-aspiring **1–4-player**, fully solo-viable PC cooperative 
 
 **Status (2026-10-08): Phase 1A/1B source IMPLEMENTED — UNVERIFIED; no confirmed playable Unity build.** Local input, controller, prop interactions, switch and door C# scripts plus a scene **generator** exist in the draft PR. **The generated scene has not been saved by Unity; multiplayer is not implemented.** Main remains architecture-only.
 
+## What we are building now
+
+Read the [first-game design handoff](docs/design/ENGINEERING_SHIFTS.md) for the two-layer Annex, player-built pressure routes, forecast surges, crew economy and visual references. It distinguishes the current creative target from verified runtime behavior and identifies the separate audited Annex foundation. The dated setup below describes the older prototype on this branch.
+
 ## First-time Unity validation (required gate)
 1. Install Unity Hub and Editor **6000.3.25f1** with Windows Build Support (IL2CPP on Windows; install Mono backend if your test workflow needs it). Clone or checkout `feat/phase1a-graybox-foundation` (draft PR #1).
 2. In Hub **Add > Add project from disk**, select this repository's **UnityProject/** subdirectory. Wait for package import. Open **Window > General > Console**. Resolve actual errors and record them. If prompted, enable the **new Input System** and restart. Confirm under **Edit > Project Settings > Player > Other Settings > Active Input Handling** (New or Both).
