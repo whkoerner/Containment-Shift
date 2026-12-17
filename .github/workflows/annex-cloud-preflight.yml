@@ -1,0 +1,28 @@
+name: Annex cloud playtest preflight
+on:
+  push:
+    branches: [qa/annex-cloud-playtest]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check activation configuration
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_LICENSING_SERVER: ${{ secrets.UNITY_LICENSING_SERVER }}
+        run: |
+          if [[ -n "$UNITY_LICENSING_SERVER" ]]; then
+            echo 'A Unity licensing server is configured.'
+          elif [[ -n "$UNITY_EMAIL" && -n "$UNITY_PASSWORD" && ( -n "$UNITY_LICENSE" || -n "$UNITY_SERIAL" ) ]]; then
+            echo 'Unity activation inputs are configured.'
+          else
+            echo '::error::No complete Unity activation configuration is visible to this job.'
+            exit 1
+          fi
