@@ -32,3 +32,17 @@ With `-Players 3|4`, extra clients run `observer` and must see the final revisio
 - Impaired-network behavior is not automated.
 - If `BuildPlayerOptions.extraScriptingDefines` is rejected by the Editor, set `CS_DOOR_AUTOMATION` in Player Settings
   for the throwaway worktree instead.
+
+## Impaired network (no install, tested only against a UDP echo, not against NGO)
+
+`UnityTransport.SetDebugSimulatorParameters` is a no-op in NGO 2.13.3 (marked obsolete in its source), so
+`tools/validation/udp_impair.py` is a stdlib-only loopback proxy instead. Needs Python 3 on the machine; check with `python --version`.
+Verified here against a plain UDP echo only: 50 ms one-way delay gave a ~102 ms median round trip with 0 loss; a 20% per-direction
+loss run dropped packets as expected. The stall option and any behavior with real NGO traffic are NOT RUN.
+
+```powershell
+python tools\validation\udp_impair.py --listen 7778 --target 7777 --delay-ms 50 --jitter-ms 10 --loss-pct 1 --seed 1
+# host: -csDoorPort 7777   client: -csDoorPort 7778   (one proxy and port per client = per-client impairment)
+```
+Delay and jitter are one-way and applied in both directions. Gate A profiles: 100 ms RTT = `--delay-ms 50`; 200 ms RTT = `--delay-ms 100`.
+The runner script does not launch the proxy yet; start it by hand.
