@@ -61,9 +61,9 @@ class Player:
             except (subprocess.CalledProcessError, IndexError):
                 return None
         self.window = self.window or wait(self.role + " window", find_window, 40)
-        xdo("windowraise", self.window)
-        xdo("windowfocus", "--sync", self.window)
-        wait(self.role + " focused", lambda: self.state().get("focused"))
+        xdo("windowactivate", "--sync", self.window)
+        wait(self.role + " active X11 window", lambda: xdo("getactivewindow").strip() == self.window)
+        wait(self.role + " telemetry", self.state)
 
     def screenshot(self, label):
         file = EVIDENCE / (label + ".png")
@@ -184,6 +184,13 @@ def run(executable):
         joined(host, 2, True)
         measured("client_disconnect_and_rejoin", {"new_client_id": rejoined["owner"]})
     finally:
+        for player in processes:
+            if player.process.poll() is None and player.window is not None:
+                try:
+                    measured(player.role + "_final_sample", player.state())
+                    player.screenshot(player.role + "-final")
+                except (subprocess.SubprocessError, OSError):
+                    pass
         for player in processes:
             if player.process.poll() is None:
                 player.process.terminate()

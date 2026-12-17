@@ -25,14 +25,47 @@ jobs:
           customImage: unityci/editor:ubuntu-6000.6.7f1-base-3
           buildMethod: AnnexQaBuild.Build
           versioning: None
+      - name: Package the Linux player for test retries
+        run: tar -czf annex-linux.tar.gz -C build Annex
+      - uses: actions/upload-artifact@v4
+        with:
+          name: annex-linux-player
+          path: annex-linux.tar.gz
+          retention-days: 3
       - name: Install virtual desktop and input tools
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends xvfb xauth xdotool imagemagick tesseract-ocr libgl1-mesa-dri libglu1-mesa
+          sudo apt-get install -y --no-install-recommends xvfb xauth x11-utils xdotool openbox imagemagick tesseract-ocr libgl1-mesa-dri libglu1-mesa
       - name: Drive the host and client windows
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
-        run: xvfb-run -a -s '-screen 0 1280x800x24 +extension GLX' python3 -u tools/qa/annex_playtest.py build/Annex/Annex.x86_64
+        run: |
+          mkdir -p annex-evidence
+          xvfb-run -a -s '-screen 0 1280x800x24 +extension GLX' bash -e -c '
+            openbox --sm-disable >annex-evidence/openbox.log 2>&1 &
+            manager=$!
+            trap "kill $manager 2>/dev/null || true" EXIT
+            for attempt in {1..30}; do
+              if xprop -root _NET_SUPPORTING_WM_CHECK | grep -q "window id #"; then break; fi
+              sleep .2
+            done
+            python3 -u tools/qa/annex_playtest.py build/Annex/Annex.x86_64
+          '
+      - name: Publish measurements and failure details
+        if: always()
+        run: |
+          if test -s annex-evidence/results.json; then
+            python3 - <<'PYTHON'
+          import json, os
+          from pathlib import Path
+          values = json.loads(Path("annex-evidence/results.json").read_text())
+          for check, value in values.items():
+              text = json.dumps(value).replace("%", "%25")
+              print(f"::notice title=Annex {check}::{text}")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              summary.write("## Annex playtest\n\n```json\n" + json.dumps(values, indent=2) + "\n```\n")
+          PYTHON
+          fi
       - name: Upload playtest evidence
         if: always()
         uses: actions/upload-artifact@v4
