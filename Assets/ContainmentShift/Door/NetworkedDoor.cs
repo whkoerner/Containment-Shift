@@ -162,9 +162,10 @@ namespace ContainmentShift.Door
         {
             Vector3 delta = to - from;
             float length = delta.magnitude;
-            if (length < 1e-4f) return true;
+            const float surfaceSkin = 0.05f; // stop just short of the door so a wall touching its edge is not counted as in the way
+            if (length <= surfaceSkin) return true;
 
-            int count = Physics.RaycastNonAlloc(from, delta / length, HitBuffer, length, obstructionMask,
+            int count = Physics.RaycastNonAlloc(from, delta / length, HitBuffer, length - surfaceSkin, obstructionMask,
                 QueryTriggerInteraction.Ignore);
             if (count >= HitBuffer.Length) return false; // too cluttered to judge; refuse rather than guess
 
