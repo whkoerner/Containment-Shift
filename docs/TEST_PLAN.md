@@ -1,4 +1,11 @@
-# Local verification procedure (no tests claimed by this plan)
+# Verification by project layout
+
+For the root-layout Annex use ProjectSettings/ProjectVersion.txt, the saved Assets/ContainmentShift/Scenes/Annex_Greybox.unity, its referenced prefab and active build profile. Verify those paths on the candidate. Reuse the [hosted harness](https://github.com/whkoerner/Containment-Shift/tree/c77fe225df15b80339b4f3d7f2204a4655688ee9/tools/qa) and its [workflow](https://github.com/whkoerner/Containment-Shift/blob/c77fe225df15b80339b4f3d7f2204a4655688ee9/.github/workflows/annex-cloud-playtest.yml). The push trigger is scoped to its QA branch. Review trigger and secret availability before porting. Keep secret-backed builds on trusted code.
+
+Use the Linux standalone checks in TEST_RESULTS.md for compatible revisions. For Windows, build with matching standalone support, launch host and client in separate processes and retain separate logs. Record spawn, input focus, Escape → W stationary → Resume → W moves, collision, mutual visibility, disconnect and fresh session. Save console errors, OS, UTC, SHA and reproduction. Repeat at four processes for Gate A. Use independent human observation for readability, comfort and fun.
+
+## Historical nested-project test procedure
+
 
 1. Install **Unity Hub**, Unity **6000.3.25f1** with **Windows Build Support (IL2CPP)** on a compatible PC.
 2. Clone branch feat/phase1a-graybox-foundation and open its **UnityProject** subdirectory in Unity Hub.

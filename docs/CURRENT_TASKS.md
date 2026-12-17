@@ -1,24 +1,13 @@
-# CURRENT TASKS — 2026-10-08
+# Annex development queue
 
-Canonical definitions and criteria: [PROJECT_EXECUTION_PLAN.md](PROJECT_EXECUTION_PLAN.md). This is a queue, not a competing roadmap. **Source-only work does not earn a TESTED gameplay status.**
+**Current owner role:** integration lead. Verify live heads before claiming the first item. The coordination base is main. PRs [#3](https://github.com/whkoerner/Containment-Shift/pull/3), [#4](https://github.com/whkoerner/Containment-Shift/pull/4) and [#6](https://github.com/whkoerner/Containment-Shift/pull/6) form the import → workforce → session-controls stack. PR [#5](https://github.com/whkoerner/Containment-Shift/pull/5) targets main separately and proposes the creative direction. No branch named Annex was listed on December 17.
 
-## CURRENT
-- **P01-M01-T01 (BLOCKED, Critical)** — clean Unity 6000.3.25f1 import + zero compiler errors, package lock evidence. Code fixes may proceed without Editor; actual acceptance needs Unity. Expected player-visible result: an Editor project opens ready for graybox generation. After compile, proceed to P01-M01-T02.
+| Order | Task and owner | Exit evidence |
+|---|---|---|
+| Current | P01-M01-T04, Sol lead with independent QA. Validate the Windows Annex player and the session UI on a candidate derived from PR #6. | One saved-scene Windows build from the root project starts, Host and Join work in two processes, Escape suspends movement, Resume restores it, both can disconnect and start again. Record SHA, configuration, platform and logs. Link the existing Linux run as baseline. If access blocks Windows, record the exact dependency and advance independent evidence work. |
+| 2 | P01-M02-T01–T04 and P01-M03-T01–T05, lead. Reconcile the imported scene, solo interactions, package provenance and movement coverage against the original criteria. | Map each criterion to a measured pass, observed failure or missing test. Fix the first blocking failure on its own branch. Retain outstanding bilateral movement, collision and ownership checks. |
+| 3 | P01-M03-T06–T11, one implementation owner per feature, independent QA. | Both peers see the same door and grabbable. Conflicting requests resolve once, dropped connections release ownership, later joiners get current state. Confirm four processes and record impaired-network behavior before closing Gate A. |
+| 4 | P01-M04-T01–T03, Sol medium. First cooperative engineering demonstration. | In one room a player reroutes one pressure path at a valve. A gauge and alarm show a reproducible change on host and client. The same action works solo. Unit-test the model and capture a two-player run. |
+| 5 | P03/P04, after the mechanism and creative approval. | Turn the routing choice into one forecast surge, consequence and extraction. Ask two players to explain the alarm, their decision and why they would replay. Use their observations to prioritize the next iteration. |
 
-## NEXT
-- **P01-M01-T02 (IMPLEMENTED — UNVERIFIED)** — generate and commit the two-room scene from the actual Editor. Verify 12 props, interactive door/switch and build inclusion; generator never overwrites.
-- **P01-M02-T03 (BLOCKED)** — run four real InteractionRules EditMode tests; capture passing/failing results.
-- **P01-M01-T04 / P01-M02-T04 (BLOCKED)** — Windows build and fresh-checkout playable interaction smoke test.
-- **P01-M03-T01 (PLANNED)** — only after local gate: pin and import FishNet; test real host and remote client.
-
-## BLOCKED
-- Unity Editor and Windows build runner are absent in the available execution environment; package resolution, scene serialization, actual compilation, physics and PlayMode cannot be certified here.
-- No Unity-authored .unity scene or packages-lock.json has been generated yet; do not hand-write either.
-- GitHub connector allows edits and PR commentary but does not expose an Issues creation action; track task IDs here rather than manufacturing issue URLs.
-
-## COMPLETED (with narrow evidence)
-- **P00-M01-T01:** repository access, main/PR #1 readback and nine architecture docs inspected. Main `86a0ab473422531a5e2be815390c41fb9999fe51`, draft PR #1 originally `48cb648205f5230038ffda75a98e702abbd60867`. GitHub audit only; not Unity validation.
-- Initial Phase 1A/1B **source authored** in PR #1, status IMPLEMENTED — UNVERIFIED. **Not** a completed playable milestone.
-
-## DEFERRED
-- Facility cascades P01-M04+, procedural generation P05, Steam and content expansion until local/remote proof; see task dependencies.
+Hold full template migration, procedural breadth, voice, Steam, new workforce infrastructure and purchases until a measured blocker or accepted milestone needs them. Review the stacked PRs individually and port the narrow QA harness with provenance before relying on it as a shared gate.
