@@ -1,0 +1,42 @@
+name: Annex hosted playtest
+on:
+  push:
+    branches: [qa/annex-cloud-playtest]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  playtest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Activate Unity and build the saved Annex scene
+        uses: game-ci/unity-builder@4423ee75828dff56037d1d1cfdac6b68e3a6ba00
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: 6000.6.7f1
+          targetPlatform: StandaloneLinux64
+          customImage: unityci/editor:ubuntu-6000.6.7f1-base-3
+          buildMethod: AnnexQaBuild.Build
+          versioning: None
+      - name: Install virtual desktop and input tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth xdotool imagemagick tesseract-ocr libgl1-mesa-dri libglu1-mesa
+      - name: Drive the host and client windows
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: xvfb-run -a -s '-screen 0 1280x800x24 +extension GLX' python3 -u tools/qa/annex_playtest.py build/Annex/Annex.x86_64
+      - name: Upload playtest evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: annex-playtest-evidence
+          path: annex-evidence/
+          if-no-files-found: ignore
