@@ -32,5 +32,14 @@
   "max_tasks_per_run": 0,
   "studio": {
     "supervisor_auto": false
+  },
+  "comfyui": {
+    "enabled": true,
+    "root": "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\comfyui",
+    "port": 8188,
+    "keep_running": false,
+    "template": "trellis2_image_to_mesh",
+    "default_target_resolution": 1024,
+    "max_attempts": 2
   }
 }
