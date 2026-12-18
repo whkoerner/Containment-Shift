@@ -23,3 +23,5 @@ See [[Architecture]] for the current contracts and [[CurrentStatus]] for the nex
 ## ProcGen profile implementation
 
 The owner JSON imports through schema 1. Runtime schema 2 serializes an immutable rating snapshot. Profile identity is separate from calibration identity and seed derivation. New wire metadata requires a coordinated schema revision with Claude.
+
+The first coolant model uses integer mL/tick and joules above ambient. The closed loop returns coolant and moves losses into a tracked spill. A protected pickup reserve lets players recover from a late response. The overlay version is independent of CSPG 1. See the detailed [canonical decision](../docs/DECISIONS.md#d-012-owner-profile-and-coolant-overlay).

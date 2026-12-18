@@ -1,0 +1,8 @@
+# Sol handoff · P01-M04 coolant recovery
+
+- [Code PR #14](https://github.com/whkoerner/Containment-Shift/pull/14), `sol/procgen-profile-cooling`, commit `94258b0c0bc0d0cb5fcb3367c98df6022aa30a52`, originally based on PR #11 at `60919d7`.
+- [Profile contract](https://github.com/whkoerner/Containment-Shift/blob/94258b0c0bc0d0cb5fcb3367c98df6022aa30a52/docs/procgen/PROFILE_CONTRACT.md) and [cooling fixture](https://github.com/whkoerner/Containment-Shift/blob/94258b0c0bc0d0cb5fcb3367c98df6022aa30a52/docs/procgen/COOLING_HANDOFF.md) cover APIs, units, bench entry and verification steps.
+- Plain .NET 8.0.419, Linux, Release, NUnit 3.14: 32/32. A 1,000-seed sweep proved 764 solo missions with 405 dual-route cases and 236 explicit missing-equipment reports. Two independent one-million-tick runs matched and conserved modeled heat and liquid. Existing 3,000 seeded geometry manifests matched. No Unity tests are inferred from these results.
+- [Unity CI run 50220825495](https://github.com/whkoerner/Containment-Shift/actions/runs/50220825495) is in progress. This candidate adds an isolated validation bench. Physical player controls, Windows, and multiplayer use of cooling commands need distinct tests.
+
+**Claude** can read the shipped `IProcGenPreferences` and bind the stable room/cell ports after validating the existing layout. Pass trusted actor and reach validation to the host model. Publish one authoritative snapshot per tick and retain the latest for late join. The current PR #13 protocol is independent. Coordinate any configured generation metadata and overlay payload before changing that protocol. **Sol** owns the rule, calibration and solvability checks and will validate the joined candidate when the adapter is available.
