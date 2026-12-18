@@ -56,6 +56,9 @@ namespace ContainmentShift.Door
             Block("Divider Right", new Vector3(8f, 2f, 6f), new Vector3(14f, 4f, 0.5f));
             Block("Divider Lintel", new Vector3(0f, 3.3f, 6f), new Vector3(2f, 1.4f, 0.5f));
             Block("Far Room Marker", new Vector3(0f, 0.5f, 11f), new Vector3(1f, 1f, 1f));
+            // Within interaction range of the door but between it and the scripted obstruction test position (-4.2, 0, 7).
+            // A first CI run showed the old position (3, 0, 4.5) was simply out of range, so the obstruction check never ran.
+            Block("Obstruction Pillar", new Vector3(-2.6f, 1.5f, 7f), new Vector3(1f, 3f, 1f));
 
             GameObject door = new GameObject("Networked Door");
             door.transform.position = new Vector3(-1f, 0f, 6f); // hinge on the left edge of the opening

@@ -85,7 +85,7 @@ def judge(scenario, procs, expected):
 
 
 def state_subset(scenario, host_log, client_log):
-    pat = r"\[Door\] state door=\S+ role=\S+ client=\d+ open=(True|False) rev=(\d+)"
+    pat = r"\[Door\] state door=.+? role=\S+ client=\d+ open=(True|False) rev=(\d+)"
     host = {(m.group(2), m.group(1)) for m in re.finditer(pat, read(host_log))}
     client = [(m.group(2), m.group(1)) for m in re.finditer(pat, read(client_log))]
     if not host or not client:

@@ -168,7 +168,7 @@ namespace ContainmentShift.Door
             yield return new WaitForSeconds(1.5f);
             Result("range_rejected", door.Revision == before, "rev " + before + " -> " + door.Revision);
 
-            Teleport(new Vector3(3f, 0f, 4.5f)); // 2.5 m away, but the divider wall is in the way
+            Teleport(new Vector3(-4.2f, 0f, 7f)); // about 3.1 m from the door (in range), but the Obstruction Pillar is in the line of sight
             yield return new WaitForSeconds(0.8f);
             before = door.Revision;
             door.RequestToggle();

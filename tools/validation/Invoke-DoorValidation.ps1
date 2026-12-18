@@ -212,7 +212,7 @@ if (-not $hostText) { $st = 'NOT RUN' }
 Add-Result 'host_log_reject_simultaneous_loser' $st 'host log shows one of the two simultaneous presses refused'
 
 # every state a client saw must be a state the host wrote
-$pair = '\[Door\] state door=\S+ role=\S+ client=\d+ open=(True|False) rev=(\d+)'
+$pair = '\[Door\] state door=.+? role=\S+ client=\d+ open=(True|False) rev=(\d+)'
 $hostPairs = @{}
 foreach ($m in [regex]::Matches($hostText, $pair)) { $hostPairs[$m.Groups[2].Value + ':' + $m.Groups[1].Value] = $true }
 $clientLog = Join-Path $OutDir 'basic-client1.log'
