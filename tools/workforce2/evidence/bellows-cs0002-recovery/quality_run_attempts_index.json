@@ -1,0 +1,344 @@
+{
+ "concept_id": "CS-0002",
+ "revision": 1,
+ "task_id": 7,
+ "profile": "quality",
+ "budget": {
+  "attempts": 12,
+  "round": 4,
+  "repairs": 4,
+  "keep": 2
+ },
+ "class": "organic",
+ "tolerance": [
+  0.15,
+  0.25
+ ],
+ "attempts": [
+  {
+   "attempt": 1,
+   "dir": "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\output\\CS-0002\\rev-001\\run-20261218-102754\\attempt-01",
+   "reference": "crop_01.png",
+   "reference_path": "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\output\\CS-0002\\rev-001\\run-20261218-102754\\refs\\crop_01.png",
+   "seed": 56,
+   "status": "validated",
+   "prompt_id": "089269c6-f7f0-4e75-ab2a-b0e4a1686111",
+   "template_sha256": "32ff7a1355fda8a281a598a33860459e57f36abe47735fee7d2340315ac70da9",
+   "gen_seconds": 98.4,
+   "peak_vram_mb": 11201,
+   "params": {
+    "seed": 56,
+    "target_resolution": 1024,
+    "prefix": "cs/CS-0002_r001_a01"
+   },
+   "comfy_files": [
+    "ComfyUI_temp_pjlbh_00001_.png",
+    "ComfyUI_temp_mpbpv_00001_.png",
+    "CS-0002_r001_a01_00002_.glb"
+   ],
+   "generation_retries": 0,
+   "raw_glb": "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\output\\CS-0002\\rev-001\\run-20261218-102754\\attempt-01\\comfy\\CS-0002_r001_a01_00002_.glb",
+   "refined_dir": "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\output\\CS-0002\\rev-001\\run-20261218-102754\\attempt-01\\refined",
+   "repairs": 0,
+   "repair_history": [
+    {
+     "repair": 0,
+     "dir": "refined",
+     "options": {
+      "isolate": "none",
+      "surface_smooth": 0
+     },
+     "failures": [],
+     "warnings": [
+      "provisional size: 23% off (organic preferred 15%)"
+     ]
+    }
+   ],
+   "warnings": [
+    "provisional size: 23% off (organic preferred 15%)"
+   ],
+   "failures": null,
+   "dims_m": [
+    1.8536,
+    1.7194,
+    1.4668
+   ],
+   "tris": 50000,
+   "dims_rel_err": 0.228,
+   "components": {
+    "main": 1,
+    "attached": 0,
+    "separate_subject": 0,
+    "debris": 0
+   },
+   "previews": [
+    "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\output\\CS-0002\\rev-001\\run-20261218-102754\\attempt-01\\refined\\CS-0002_a01_three_quarter.png",
+    "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\output\\CS-0002\\rev-001\\run-20261218-102754\\attempt-01\\refined\\CS-0002_a01_front.png",
+    "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\output\\CS-0002\\rev-001\\run-20261218-102754\\attempt-01\\refined\\CS-0002_a01_side.png",
+    "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\output\\CS-0002\\rev-001\\run-20261218-102754\\attempt-01\\refined\\CS-0002_a01_rear.png",
+    "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\output\\CS-0002\\rev-001\\run-20261218-102754\\attempt-01\\refined\\CS-0002_a01_top.png"
+   ],
+   "blend": "CS-0002_a01.blend",
+   "fbx": "CS-0002_a01.fbx",
+   "glb": "CS-0002_a01.glb",
+   "judge": {
+    "score": 5,
+    "same_creature_or_object": true,
+    "duplicate_or_extra_bodies": false,
+    "missing_features": [],
+    "notes": "The 3D model in images 2, 3, and 4 is a direct digital sculpting of the concept art shown in image 1. It accurately replicates all key features: the quadrupedal stance, the row of spines along the back, the muscular build, the large open mouth with sharp teeth, and the long claws on its feet. The different angles provided (side view in image 3, front-three-quarter view in images 2 and 4) confirm that the model is a complete and faithful representation of the original concept."
+   },
+   "score": 5
+  },
+  {
+   "attempt": 2,
+   "dir": "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\output\\CS-0002\\rev-001\\run-20261218-102754\\attempt-02",
+   "reference": "crop_01.png",
+   "reference_path": "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\output\\CS-0002\\rev-001\\run-20261218-102754\\refs\\crop_01.png",
+   "seed": 73,
+   "status": "failed_validation",
+   "prompt_id": "f3f1c227-80b7-461f-8173-15ef1bc35716",
+   "template_sha256": "32ff7a1355fda8a281a598a33860459e57f36abe47735fee7d2340315ac70da9",
+   "gen_seconds": 78.2,
+   "peak_vram_mb": 11621,
+   "params": {
+    "seed": 73,
+    "target_resolution": 1024,
+    "prefix": "cs/CS-0002_r001_a02"
+   },
+   "comfy_files": [
+    "ComfyUI_temp_bhmyn_00001_.png",
+    "ComfyUI_temp_mpbpv_00002_.png",
+    "CS-0002_r001_a02_00001_.glb"
+   ],
+   "generation_retries": 0,
+   "raw_glb": "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\output\\CS-0002\\rev-001\\run-20261218-102754\\attempt-02\\comfy\\CS-0002_r001_a02_00001_.glb",
+   "refined_dir": "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\output\\CS-0002\\rev-001\\run-20261218-102754\\attempt-02\\refined-r2",
+   "repairs": 2,
+   "repair_history": [
+    {
+     "repair": 0,
+     "dir": "refined",
+     "options": {
+      "isolate": "none",
+      "surface_smooth": 0
+     },
+     "failures": [
+      "non-manifold edges: 1"
+     ],
+     "warnings": []
+    },
+    {
+     "repair": 1,
+     "dir": "refined-r1",
+     "options": {
+      "isolate": "none",
+      "surface_smooth": 1
+     },
+     "failures": [
+      "non-manifold edges: 1"
+     ],
+     "warnings": []
+    },
+    {
+     "repair": 2,
+     "dir": "refined-r2",
+     "options": {
+      "isolate": "none",
+      "surface_smooth": 2
+     },
+     "failures": [
+      "non-manifold edges: 1"
+     ],
+     "warnings": []
+    }
+   ],
+   "warnings": [],
+   "failures": [
+    "non-manifold edges: 1"
+   ],
+   "dims_m": [
+    2.0949,
+    1.4524,
+    1.3527
+   ],
+   "tris": 50000,
+   "dims_rel_err": 0.127,
+   "components": {
+    "main": 1,
+    "attached": 0,
+    "separate_subject": 0,
+    "debris": 0
+   },
+   "previews": [
+    "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\output\\CS-0002\\rev-001\\run-20261218-102754\\attempt-02\\refined-r2\\CS-0002_a02_r2_three_quarter.png",
+    "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\output\\CS-0002\\rev-001\\run-20261218-102754\\attempt-02\\refined-r2\\CS-0002_a02_r2_front.png",
+    "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\output\\CS-0002\\rev-001\\run-20261218-102754\\attempt-02\\refined-r2\\CS-0002_a02_r2_side.png",
+    "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\output\\CS-0002\\rev-001\\run-20261218-102754\\attempt-02\\refined-r2\\CS-0002_a02_r2_rear.png",
+    "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\output\\CS-0002\\rev-001\\run-20261218-102754\\attempt-02\\refined-r2\\CS-0002_a02_r2_top.png"
+   ],
+   "blend": "CS-0002_a02_r2.blend",
+   "fbx": "CS-0002_a02_r2.fbx",
+   "glb": "CS-0002_a02_r2.glb",
+   "judge": {
+    "score": 4,
+    "same_creature_or_object": true,
+    "duplicate_or_extra_bodies": false,
+    "missing_features": [
+     "The model in the renders lacks the detailed skin texture and color variation (lighter, fleshy tones) present in the concept art. It appears as a more uniform dark brown/black material.",
+     "The intricate details of the mouth's interior, including the tongue-like structures and finer teeth, are less defined in the 3D models compared to the high-resolution concept art."
+    ],
+    "notes": "The 3D model accurately captures the creature's silhouette, proportions, and all major distinctive features such as the spine of horns/spikes, muscular build, clawed hands and feet, and overall menacing posture. The primary difference is the level of textural detail and color fidelity."
+   },
+   "score": 4
+  },
+  {
+   "attempt": 3,
+   "dir": "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\output\\CS-0002\\rev-001\\run-20261218-102754\\attempt-03",
+   "reference": "crop_02.png",
+   "reference_path": "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\output\\CS-0002\\rev-001\\run-20261218-102754\\refs\\crop_02.png",
+   "seed": 90,
+   "status": "validated",
+   "prompt_id": "678af94b-2395-4fb4-85c7-1d16125ef73b",
+   "template_sha256": "32ff7a1355fda8a281a598a33860459e57f36abe47735fee7d2340315ac70da9",
+   "gen_seconds": 68.2,
+   "peak_vram_mb": 11727,
+   "params": {
+    "seed": 90,
+    "target_resolution": 1024,
+    "prefix": "cs/CS-0002_r001_a03"
+   },
+   "comfy_files": [
+    "ComfyUI_temp_epyul_00001_.png",
+    "ComfyUI_temp_mpbpv_00003_.png",
+    "CS-0002_r001_a03_00002_.glb"
+   ],
+   "generation_retries": 0,
+   "raw_glb": "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\output\\CS-0002\\rev-001\\run-20261218-102754\\attempt-03\\comfy\\CS-0002_r001_a03_00002_.glb",
+   "refined_dir": "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\output\\CS-0002\\rev-001\\run-20261218-102754\\attempt-03\\refined",
+   "repairs": 0,
+   "repair_history": [
+    {
+     "repair": 0,
+     "dir": "refined",
+     "options": {
+      "isolate": "none",
+      "surface_smooth": 0
+     },
+     "failures": [],
+     "warnings": [
+      "provisional size: 15% off (organic preferred 15%)"
+     ]
+    }
+   ],
+   "warnings": [
+    "provisional size: 15% off (organic preferred 15%)"
+   ],
+   "failures": null,
+   "dims_m": [
+    2.0294,
+    1.5866,
+    1.3849
+   ],
+   "tris": 50000,
+   "dims_rel_err": 0.154,
+   "components": {
+    "main": 1,
+    "attached": 0,
+    "separate_subject": 0,
+    "debris": 0
+   },
+   "previews": [
+    "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\output\\CS-0002\\rev-001\\run-20261218-102754\\attempt-03\\refined\\CS-0002_a03_three_quarter.png",
+    "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\output\\CS-0002\\rev-001\\run-20261218-102754\\attempt-03\\refined\\CS-0002_a03_front.png",
+    "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\output\\CS-0002\\rev-001\\run-20261218-102754\\attempt-03\\refined\\CS-0002_a03_side.png",
+    "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\output\\CS-0002\\rev-001\\run-20261218-102754\\attempt-03\\refined\\CS-0002_a03_rear.png",
+    "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\output\\CS-0002\\rev-001\\run-20261218-102754\\attempt-03\\refined\\CS-0002_a03_top.png"
+   ],
+   "blend": "CS-0002_a03.blend",
+   "fbx": "CS-0002_a03.fbx",
+   "glb": "CS-0002_a03.glb",
+   "judge": {
+    "score": 5,
+    "same_creature_or_object": true,
+    "duplicate_or_extra_bodies": false,
+    "missing_features": [],
+    "notes": "The 3D model in images 2, 3, and 4 is a direct and accurate representation of the concept art shown in image 1. All key features are present and correctly modeled across all views:\n- **Silhouette:** The overall shape, including the hunched posture, long limbs, and spiky back, is identical to the concept art.\n- **Proportions:** The relative sizes of the head, torso, legs, and claws match the original design perfectly.\n- **Distinctive Features:** All unique elements from the concept are faithfully reproduced in the 3D model:\n    - The row of sharp spines running down the back.\n    - The large, fleshy pouch on the chest.\n    - The wide-open mouth filled with numerous sharp teeth.\n    - The long, multi-clawed limbs and feet.\n    - The textured skin with its blue-grey base color and reddish-brown markings."
+   },
+   "score": 5
+  },
+  {
+   "attempt": 4,
+   "dir": "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\output\\CS-0002\\rev-001\\run-20261218-102754\\attempt-04",
+   "reference": "crop_03.png",
+   "reference_path": "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\output\\CS-0002\\rev-001\\run-20261218-102754\\refs\\crop_03.png",
+   "seed": 107,
+   "status": "validated",
+   "prompt_id": "e948c126-ac97-465e-bf15-dd12a4ad1ab6",
+   "template_sha256": "32ff7a1355fda8a281a598a33860459e57f36abe47735fee7d2340315ac70da9",
+   "gen_seconds": 60.2,
+   "peak_vram_mb": 11644,
+   "params": {
+    "seed": 107,
+    "target_resolution": 1024,
+    "prefix": "cs/CS-0002_r001_a04"
+   },
+   "comfy_files": [
+    "ComfyUI_temp_bpfbc_00001_.png",
+    "ComfyUI_temp_mpbpv_00004_.png",
+    "CS-0002_r001_a04_00001_.glb"
+   ],
+   "generation_retries": 0,
+   "raw_glb": "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\output\\CS-0002\\rev-001\\run-20261218-102754\\attempt-04\\comfy\\CS-0002_r001_a04_00001_.glb",
+   "refined_dir": "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\output\\CS-0002\\rev-001\\run-20261218-102754\\attempt-04\\refined",
+   "repairs": 0,
+   "repair_history": [
+    {
+     "repair": 0,
+     "dir": "refined",
+     "options": {
+      "isolate": "none",
+      "surface_smooth": 0
+     },
+     "failures": [],
+     "warnings": []
+    }
+   ],
+   "warnings": [],
+   "failures": null,
+   "dims_m": [
+    2.1735,
+    1.5154,
+    1.3132
+   ],
+   "tris": 50000,
+   "dims_rel_err": 0.094,
+   "components": {
+    "main": 1,
+    "attached": 0,
+    "separate_subject": 0,
+    "debris": 0
+   },
+   "previews": [
+    "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\output\\CS-0002\\rev-001\\run-20261218-102754\\attempt-04\\refined\\CS-0002_a04_three_quarter.png",
+    "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\output\\CS-0002\\rev-001\\run-20261218-102754\\attempt-04\\refined\\CS-0002_a04_front.png",
+    "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\output\\CS-0002\\rev-001\\run-20261218-102754\\attempt-04\\refined\\CS-0002_a04_side.png",
+    "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\output\\CS-0002\\rev-001\\run-20261218-102754\\attempt-04\\refined\\CS-0002_a04_rear.png",
+    "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\output\\CS-0002\\rev-001\\run-20261218-102754\\attempt-04\\refined\\CS-0002_a04_top.png"
+   ],
+   "blend": "CS-0002_a04.blend",
+   "fbx": "CS-0002_a04.fbx",
+   "glb": "CS-0002_a04.glb",
+   "judge": {
+    "score": 4,
+    "same_creature_or_object": true,
+    "duplicate_or_extra_bodies": false,
+    "missing_features": [
+     "The greenish-yellow mottled texture on the creature's back and head is missing in the 3D model renders (Images 2, 3, and 4). The model has a more uniform dark brown/black coloration."
+    ],
+    "notes": "The silhouette, proportions, and all major distinctive features such as the spines along the back, the large mouth with sharp teeth, the clawed hands and feet, and the overall quadrupedal stance are accurately represented in the 3D models. The primary difference is the surface texture and coloration."
+   },
+   "score": 4
+  }
+ ]
+}
