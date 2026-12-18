@@ -181,7 +181,7 @@ def main():
     mo = load_mesh(req["source"]); mo.name = name + "_LOD0"; V, T = mesh_arrays(mo); n_orig = len(V)
     tol = 1e-5 * float(np.linalg.norm(V.max(0) - V.min(0)))
     Vw, Fw, mp = R.weld(V, T, max(tol, 1e-7)); rep["mesh"] = {"vertices": n_orig, "welded_vertices": len(Vw), "triangles": len(T), "dims_m": [round(float(x), 4) for x in V.max(0) - V.min(0)]}
-    fwd = req.get("forward"); opts = {"forward": np.array(fwd, float) if fwd else None}
+    fwd = req.get("forward"); opts = {"forward": np.array(fwd, float) if fwd else None, "crotch_z": req.get("crotch_z")}
     warn = rep["warnings"]
     bones, lm = R.TEMPLATES[template](Vw, opts, warn); rep["timings_s"]["skeleton"] = round(time.time() - T0, 1)
     fingers = {}
@@ -190,7 +190,7 @@ def main():
     rep["skeleton"] = {"bones": len(bones), "deforming": sum(1 for b in bones if b["deform"]), "fingers": {k: len(v) for k, v in fingers.items()}, "forward": [round(float(x), 3) for x in lm["F"]],
                        "names": [b["name"] for b in bones]}
     ao, info = build_armature(name, bones, lm)
-    W, names, lab = R.skin_weights(Vw, Fw, bones, lm, {}); rep["timings_s"]["weights"] = round(time.time() - T0, 1)
+    W, names, lab = R.skin_weights(Vw, Fw, bones, lm, {"blend_scale": req.get("blend_scale", 1.0)}); rep["timings_s"]["weights"] = round(time.time() - T0, 1)
     rep["weights"] = R.influences_stats(W, names, lab)
     assign_weights(mo, ao, W, names, mp, n_orig)
     # weight sanity

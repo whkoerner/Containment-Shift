@@ -73,7 +73,21 @@ def landmarks_humanoid(V, opts, warn):
     mid = V[(z > zmin + 0.62 * H) & (z < zmin + 0.70 * H) & (np.abs(l) < 0.22 * H)]
     l0 = float(np.median(((mid - V.mean(0)) @ Lt))) if len(mid) else 0.0
     lc = l - l0
-    half = float(np.percentile(np.abs(lc[(z > zmin + 0.62 * H) & (z < zmin + 0.70 * H) & (np.abs(lc) < 0.22 * H)]), 95)) if len(mid) else 0.15 * H
+    slab_l = lc[(z > zmin + 0.62 * H) & (z < zmin + 0.70 * H) & (np.abs(lc) < 0.30 * H)]
+    half = 0.15 * H
+    if len(slab_l):
+        cs = [c for c in clusters_1d(slab_l, 0.012 * H) if c[2] > 12]
+        # torso = the cluster that contains (or is nearest to) the centre line; arms hanging beside the body are separate clusters when there is air between
+        if cs:
+            # torso = centre-line cluster plus neighbouring shells while the air gap stays small relative to the extent so far (hollow, surface-only meshes);
+            # an arm hanging beside the body is separated by a larger gap and stays out
+            cs.sort(key=lambda c: c[0]); k0 = min(range(len(cs)), key=lambda i: 0.0 if cs[i][0] <= 0 <= cs[i][1] else min(abs(cs[i][0]), abs(cs[i][1])))
+            lo, hi = cs[k0][0], cs[k0][1]; i, j = k0 - 1, k0 + 1; grew = True
+            while grew:
+                grew = False; ext = max(abs(lo), abs(hi))
+                if j < len(cs) and cs[j][0] - hi < max(0.025 * H, 0.6 * ext): hi = cs[j][1]; j += 1; grew = True
+                if i >= 0 and lo - cs[i][1] < max(0.025 * H, 0.6 * ext): lo = cs[i][0]; i -= 1; grew = True
+            half = float(max(abs(lo), abs(hi)))
     P = lambda lat, dep, zz: (V.mean(0) + (l0 + lat) * Lt) * np.array([1, 1, 0]) + F * (dep - (V.mean(0) @ F)) * 0 + np.array([0, 0, zz]) if False else None
     base = V.mean(0)
     def world(lat, dep, zz):
@@ -81,8 +95,9 @@ def landmarks_humanoid(V, opts, warn):
         p = base - (base @ Lt) * Lt - (base @ F) * F
         return p + (l0 + lat) * Lt + dep * F + np.array([0, 0, zz - p[2]])
     # --- legs: crotch = highest z (scanning down) where two leg clusters exist near the midline
-    crotch = None
-    for zz in np.arange(zmin + 0.62 * H, zmin + 0.2 * H, -0.005 * H):
+    crotch = opts.get("crotch_z")
+    if crotch is not None: warn.append("crotch height supplied by the request (%.3f m), not detected" % crotch)
+    for zz in (np.arange(zmin + 0.62 * H, zmin + 0.2 * H, -0.005 * H) if crotch is None else []):
         sl = lc[(np.abs(z - zz) < 0.006 * H) & (np.abs(lc) < 0.2 * H)]
         cl = [c for c in clusters_1d(sl, 0.012 * H) if c[2] > 12]
         if len(cl) >= 2: crotch = zz; break
@@ -91,7 +106,13 @@ def landmarks_humanoid(V, opts, warn):
     legs = {}
     for s, nm in ((1, "L"), (-1, "R")):
         m = (s * lc > 0.01 * H) & (z < crotch - 0.02 * H) & (np.abs(lc) < 0.2 * H)
-        pts = V[m]; ctr = lambda zz, w=0.012 * H: (pts[np.abs(pts[:, 2] - zz) < w].mean(0) if (np.abs(pts[:, 2] - zz) < w).any() else None)
+        pts = V[m]; lcs = s * lc[m]
+        def ctr(zz, w=0.012 * H):
+            sel = np.abs(pts[:, 2] - zz) < w
+            if not sel.any(): return None
+            q = pts[sel]; ql = lcs[sel]; cl = [c for c in clusters_1d(ql, 0.012 * H) if c[2] >= 12]
+            if not cl: return q.mean(0)
+            c0 = cl[0]; return q[(ql >= c0[0]) & (ql <= c0[1])].mean(0)  # the cluster nearest the centre line is the leg; arms hanging further out are other clusters
         top = ctr(crotch - 0.03 * H) if ctr(crotch - 0.03 * H) is not None else pts.mean(0)
         ank_z = zmin + 0.052 * H; a = ctr(ank_z)
         a = top * 0 + (a if a is not None else pts.mean(0))
@@ -105,13 +126,14 @@ def landmarks_humanoid(V, opts, warn):
     # --- arms
     arms = {}
     for s, nm in ((1, "L"), (-1, "R")):
-        m = (s * lc > half + 0.035 * H) & (z > zmin + 0.45 * H)
+        m = (s * lc > half + 0.035 * H) & (z > zmin + 0.08 * H)
         pts = V[m]
         if len(pts) < 200: warn.append("arm %s not found" % nm); continue
         c = pts.mean(0); u = unit(np.linalg.svd(pts - c, full_matrices=False)[2][0]); u = u if (u @ Lt) * s > 0 else -u
         t = (pts - c) @ u; tip = pts[np.argmax(t)]; tmax = t.max()
         # shoulder joint: where the arm axis enters the torso (lateral offset = 0.85 * torso half width)
         t_sh = ((s * (l0 + s * half * 0.85) - (c @ Lt) * s) / ((u @ Lt) * s)) if abs(u @ Lt) > 1e-6 else -0.3 * H
+        t_sh = max(t_sh, float(t.min()) - 0.03 * H)  # arms hanging beside the body: the shoulder cannot lie far above the highest arm point
         sh = c + u * t_sh
         span = tmax - t_sh; hand = max(0.10 * H, 0.0); wr = c + u * (tmax - hand)
         # refine the arm line through elbow/wrist slab centroids
@@ -284,6 +306,8 @@ def skin_weights(Vw, Fw, bones, lm, opts):
     deform = [b for b in bones if b["deform"]]; nb = len(deform); nv = len(Vw); H = lm["H"]
     D = np.stack([seg_dist(Vw, b["head"], b["tail"]) for b in deform], axis=1)
     rad = np.array([{"finger": 0.55, "face": 0.9}.get(b["group"], 1.0) for b in deform])
+    fing = np.array([b["group"] == "finger" for b in deform])
+    D = np.where(fing[None, :] & (D > 0.02 * H), 1e9, D)   # a finger bone may only claim vertices close to it (hands hang beside thighs/hips)
     lab = np.argmin(D * rad[None, :], axis=1)
     names = [b["name"] for b in deform]
     if "jaw" in names:
@@ -304,7 +328,7 @@ def skin_weights(Vw, Fw, bones, lm, opts):
     elen_p = float(np.linalg.norm(np.zeros(1)) or 1.0)
     cen = np.zeros((nc, 3)); np.add.at(cen, cl, Vw); cen /= np.bincount(cl, minlength=nc)[:, None]
     elen_p = float(np.linalg.norm(cen[Ep[:, 0]] - cen[Ep[:, 1]], axis=1).mean())
-    blend = np.array([GROUP_BLEND_M.get(deform[i]["group"], 0.06) * (H / 1.75) for i in labp])
+    blend = np.array([GROUP_BLEND_M.get(deform[i]["group"], 0.06) * (H / 1.75) * float(opts.get("blend_scale", 1.0)) for i in labp])
     Kp = np.maximum(1, np.round(0.9 * (blend / max(elen_p, 1e-6)) ** 2)).astype(int)
     Wp = _diffuse(Wp, Ep, degp, Kp)
     W = Wp[cl].astype(np.float32)
