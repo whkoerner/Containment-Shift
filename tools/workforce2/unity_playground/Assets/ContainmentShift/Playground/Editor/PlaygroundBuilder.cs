@@ -1,0 +1,197 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using ContainmentShift.Playground;
+
+namespace ContainmentShift.PlaygroundEditor
+{
+    [Serializable]
+    class ImportSpec { public string id, name, status, warnings, source, basecolor, normal, ao; public float height_m; public string[] models; }
+
+    [Serializable]
+    class BuildReport2 { public string unity, result, scene, exe, built; public string[] assets, warnings; public int clips; }
+
+    /// <summary>
+    /// Batch entry: imports the assets the Studio staged under Assets/ContainmentShift/Playground/Assets/&lt;id&gt;/ (with import.json),
+    /// configures importers and materials, builds the playground scene and a Windows development player.
+    /// -executeMethod ContainmentShift.PlaygroundEditor.PlaygroundBuilder.BuildPlayer
+    /// </summary>
+    public static class PlaygroundBuilder
+    {
+        const string Root = "Assets/ContainmentShift/Playground";
+        static readonly Dictionary<string, Material> matCache = new Dictionary<string, Material>();
+        static readonly List<string> warnings = new List<string>();
+
+        static Material Mat(string key, Color c, float smooth = 0.15f, bool emissive = false)
+        {
+            if (matCache.TryGetValue(key, out var m)) return m;
+            Directory.CreateDirectory(Root + "/Generated");
+            m = new Material(Shader.Find("Standard")) { color = c };
+            m.SetFloat("_Glossiness", smooth);
+            if (emissive) { m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", c * 2f); }
+            AssetDatabase.CreateAsset(m, Root + "/Generated/" + key + ".mat");
+            matCache[key] = m; return m;
+        }
+
+        static GameObject Box(string n, Vector3 p, Vector3 s, Material m, Transform parent, bool phys = false, PrimitiveType t = PrimitiveType.Cube)
+        {
+            var g = GameObject.CreatePrimitive(t); g.name = n; g.transform.SetParent(parent, false); g.transform.localPosition = p; g.transform.localScale = s;
+            g.GetComponent<Renderer>().sharedMaterial = m;
+            if (phys) { var rb = g.AddComponent<Rigidbody>(); rb.mass = 8f; }
+            g.isStatic = !phys; return g;
+        }
+
+        static Light Lamp(string n, LightType lt, Vector3 p, Color c, float intensity, float range, Transform parent)
+        {
+            var g = new GameObject(n); g.transform.SetParent(parent, false); g.transform.localPosition = p;
+            var l = g.AddComponent<Light>(); l.type = lt; l.color = c; l.intensity = intensity; l.range = range; l.shadows = LightShadows.Soft; return l;
+        }
+
+        static Transform Spawn(string name, Vector3 p, float yaw, Transform parent)
+        {
+            var g = new GameObject(name + " spawn"); g.transform.SetParent(parent, false); g.transform.localPosition = p; g.transform.localRotation = Quaternion.Euler(0, yaw, 0); return g.transform;
+        }
+
+        static string Arg(string key, string fb)
+        {
+            var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, key); return i >= 0 && i + 1 < a.Length ? a[i + 1] : fb;
+        }
+
+        public static void BuildPlayer()
+        {
+            AssetDatabase.Refresh();
+            var assets = StageAssets();
+            string scenePath = BuildScene(assets);
+            string exe = Path.GetFullPath(Arg("-csOut", "Builds/Playground/AssetPlayground.exe"));
+            Directory.CreateDirectory(Path.GetDirectoryName(exe));
+            PlayerSettings.productName = "Containment Shift - Asset Playground";
+            PlayerSettings.companyName = "Containment Shift";
+            PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
+            PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
+            PlayerSettings.defaultScreenWidth = 1600; PlayerSettings.defaultScreenHeight = 900;
+            var rep = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { scenePath }, locationPathName = exe, target = BuildTarget.StandaloneWindows64, options = BuildOptions.Development });
+            int clipCount = 0; foreach (var a in assets) clipCount += a.clips == null ? 0 : a.clips.Length;
+            var names = new List<string>(); foreach (var a in assets) names.Add(a.id + " (" + a.status + ", lods " + (a.lods == null ? 0 : a.lods.Length) + ", clips " + (a.clips == null ? 0 : a.clips.Length) + ")");
+            File.WriteAllText(Path.Combine(Path.GetDirectoryName(exe), "playground_report.json"), JsonUtility.ToJson(new BuildReport2 { unity = Application.unityVersion, result = rep.summary.result.ToString(), scene = scenePath, exe = exe, built = DateTime.Now.ToString("s"), assets = names.ToArray(), warnings = warnings.ToArray(), clips = clipCount }, true));
+            Debug.Log("PLAYGROUND_BUILD unity=" + Application.unityVersion + " result=" + rep.summary.result + " errors=" + rep.summary.totalErrors + " assets=" + assets.Count + " exe=" + exe);
+            if (rep.summary.result != BuildResult.Succeeded || !File.Exists(exe)) throw new Exception("Playground build failed: " + rep.summary.result);
+        }
+
+        static List<PlaygroundAsset> StageAssets()
+        {
+            var list = new List<PlaygroundAsset>();
+            string dirRoot = Root + "/Assets";
+            if (!Directory.Exists(dirRoot)) return list;
+            foreach (var d in Directory.GetDirectories(dirRoot))
+            {
+                string dir = d.Replace('\\', '/'); string specFile = dir + "/import.json";
+                if (!File.Exists(specFile)) { warnings.Add(dir + ": no import.json, skipped"); continue; }
+                var spec = JsonUtility.FromJson<ImportSpec>(File.ReadAllText(specFile));
+                var pa = new PlaygroundAsset { id = spec.id, displayName = spec.name, status = spec.status, warnings = spec.warnings, source = spec.source, heightM = spec.height_m };
+                var lods = new List<GameObject>(); AnimationClip[] clips = new AnimationClip[0];
+                foreach (var m in spec.models ?? new string[0])
+                {
+                    string p = dir + "/" + m;
+                    if (!File.Exists(p)) { warnings.Add(spec.id + ": model missing " + m); continue; }
+                    var mi = AssetImporter.GetAtPath(p) as ModelImporter;
+                    if (mi != null)
+                    {
+                        mi.animationType = ModelImporterAnimationType.Generic; mi.importAnimation = true;
+                        mi.materialImportMode = ModelImporterMaterialImportMode.None; mi.globalScale = 1f; mi.useFileScale = true;
+                        mi.SaveAndReimport();
+                    }
+                    var go = AssetDatabase.LoadAssetAtPath<GameObject>(p);
+                    if (go == null) { warnings.Add(spec.id + ": Unity could not import " + m); continue; }
+                    if (lods.Count == 0)
+                    {
+                        var found = new List<AnimationClip>();
+                        foreach (var o in AssetDatabase.LoadAllAssetsAtPath(p)) { var c = o as AnimationClip; if (c != null && !c.name.StartsWith("__preview__")) found.Add(c); }
+                        clips = found.ToArray();
+                    }
+                    lods.Add(go);
+                }
+                pa.lods = lods.ToArray(); pa.clips = clips; pa.material = MakeMaterial(spec, dir);
+                if (pa.lods.Length == 0) warnings.Add(spec.id + ": no importable model, asset listed without mesh");
+                list.Add(pa);
+            }
+            return list;
+        }
+
+        static Material MakeMaterial(ImportSpec s, string dir)
+        {
+            var m = new Material(Shader.Find("Standard")); m.SetFloat("_Glossiness", 0.25f); m.SetFloat("_Metallic", 0f);
+            // Heuristic material only: the packed ORM map is not a Unity Standard-shader input, so roughness/metallic are NOT mapped (reported, not hidden).
+            if (!string.IsNullOrEmpty(s.basecolor) && File.Exists(dir + "/" + s.basecolor)) m.mainTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(dir + "/" + s.basecolor);
+            else warnings.Add(s.id + ": no base colour texture staged");
+            if (!string.IsNullOrEmpty(s.normal) && File.Exists(dir + "/" + s.normal))
+            {
+                var ti = AssetImporter.GetAtPath(dir + "/" + s.normal) as TextureImporter; if (ti != null && ti.textureType != TextureImporterType.NormalMap) { ti.textureType = TextureImporterType.NormalMap; ti.SaveAndReimport(); }
+                m.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>(dir + "/" + s.normal)); m.EnableKeyword("_NORMALMAP");
+            }
+            if (!string.IsNullOrEmpty(s.ao) && File.Exists(dir + "/" + s.ao)) m.SetTexture("_OcclusionMap", AssetDatabase.LoadAssetAtPath<Texture2D>(dir + "/" + s.ao));
+            Directory.CreateDirectory(Root + "/Generated");
+            AssetDatabase.CreateAsset(m, Root + "/Generated/mat_" + s.id + ".mat");
+            return m;
+        }
+
+        static string BuildScene(List<PlaygroundAsset> assets)
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var grey = Mat("floor", new Color(0.55f, 0.56f, 0.58f)); var dark = Mat("wall", new Color(0.22f, 0.23f, 0.25f)); var metal = Mat("metal", new Color(0.35f, 0.38f, 0.4f), 0.5f);
+            var orange = Mat("ref", new Color(1f, 0.5f, 0.1f)); var warn = Mat("warn", new Color(0.9f, 0.8f, 0.1f));
+            var sunG = new GameObject("Sun"); sunG.transform.rotation = Quaternion.Euler(50, -30, 0);
+            var sun = sunG.AddComponent<Light>(); sun.type = LightType.Directional; sun.intensity = 1f; sun.shadows = LightShadows.Soft;
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            var names = new[] { "Inspection studio", "Industrial corridor", "Dark containment chamber", "Animation stage", "Physics area" };
+            var spawns = new List<Transform>();
+            // 1 studio
+            var a0 = new GameObject("Area 1 " + names[0]).transform; a0.position = Vector3.zero;
+            Box("floor", new Vector3(0, -0.25f, 0), new Vector3(40, 0.5f, 40), grey, a0); Box("backdrop", new Vector3(0, 4, 16), new Vector3(40, 8, 0.5f), Mat("backdrop", new Color(0.7f, 0.7f, 0.72f)), a0);
+            Box("scale reference 1.8 m", new Vector3(4, 0.9f, 2), new Vector3(0.4f, 1.8f, 0.4f), orange, a0);
+            for (int i = 0; i < 3; i++) Box("1 m block " + (i + 1), new Vector3(-4, 0.5f + i, 2), new Vector3(0.5f, 1f, 0.5f), i % 2 == 0 ? warn : grey, a0);
+            spawns.Add(Spawn(names[0], new Vector3(0, 0, -8), 0, a0));
+            // 2 corridor
+            var a1 = new GameObject("Area 2 " + names[1]).transform; a1.position = new Vector3(100, 0, 0);
+            Box("floor", new Vector3(0, -0.25f, 20), new Vector3(3.2f, 0.5f, 44), metal, a1); Box("ceiling", new Vector3(0, 3.25f, 20), new Vector3(3.2f, 0.5f, 44), dark, a1);
+            Box("wall L", new Vector3(-1.85f, 1.5f, 20), new Vector3(0.5f, 3f, 44), dark, a1); Box("wall R", new Vector3(1.85f, 1.5f, 20), new Vector3(0.5f, 3f, 44), dark, a1); Box("end wall", new Vector3(0, 1.5f, 42.5f), new Vector3(3.2f, 3f, 0.5f), dark, a1);
+            for (int i = 0; i < 4; i++) { Box("door frame L " + i, new Vector3(-1.5f, 1.2f, 6 + i * 10), new Vector3(0.3f, 2.4f, 0.3f), warn, a1); Box("door frame R " + i, new Vector3(1.5f, 1.2f, 6 + i * 10), new Vector3(0.3f, 2.4f, 0.3f), warn, a1); Lamp("corridor light " + i, LightType.Point, new Vector3(0, 2.8f, 4 + i * 10), new Color(1f, 0.85f, 0.6f), 1.1f, 9f, a1); }
+            spawns.Add(Spawn(names[1], new Vector3(0, 0, 0), 0, a1));
+            // 3 dark chamber
+            var a2 = new GameObject("Area 3 " + names[2]).transform; a2.position = new Vector3(200, 0, 0);
+            Box("floor", new Vector3(0, -0.25f, 7), new Vector3(16, 0.5f, 16), dark, a2); Box("ceiling", new Vector3(0, 5.25f, 7), new Vector3(16, 0.5f, 16), dark, a2);
+            Box("wall N", new Vector3(0, 2.5f, 15.25f), new Vector3(16, 5, 0.5f), dark, a2); Box("wall S", new Vector3(0, 2.5f, -1.25f), new Vector3(16, 5, 0.5f), dark, a2);
+            Box("wall E", new Vector3(8.25f, 2.5f, 7), new Vector3(0.5f, 5, 16), dark, a2); Box("wall W", new Vector3(-8.25f, 2.5f, 7), new Vector3(0.5f, 5, 16), dark, a2);
+            Lamp("emergency light", LightType.Point, new Vector3(0, 4.6f, 12), new Color(1f, 0.1f, 0.05f), 1.6f, 14f, a2);
+            spawns.Add(Spawn(names[2], new Vector3(0, 0, 0), 0, a2));
+            // 4 animation stage
+            var a3 = new GameObject("Area 4 " + names[3]).transform; a3.position = new Vector3(300, 0, 0);
+            Box("floor", new Vector3(0, -0.25f, 0), new Vector3(40, 0.5f, 40), dark, a3); Box("podium", new Vector3(0, 0.05f, 4), new Vector3(8, 0.1f, 8), grey, a3, false, PrimitiveType.Cylinder);
+            Lamp("stage spot", LightType.Spot, new Vector3(0, 7, 2), Color.white, 3f, 16f, a3).spotAngle = 70; a3.GetComponentInChildren<Light>().transform.localRotation = Quaternion.Euler(90, 0, 0);
+            spawns.Add(Spawn(names[3], new Vector3(0, 0, -6), 0, a3));
+            // 5 physics
+            var a4 = new GameObject("Area 5 " + names[4]).transform; a4.position = new Vector3(400, 0, 0);
+            Box("floor", new Vector3(0, -0.25f, 0), new Vector3(30, 0.5f, 30), grey, a4);
+            for (int i = 0; i < 12; i++) Box("crate " + i, new Vector3(-3 + (i % 4) * 1.2f, 0.5f + (i / 4) * 1.05f, 6), Vector3.one, warn, a4, true);
+            for (int i = 0; i < 6; i++) Box("barrel " + i, new Vector3(4 + (i % 3) * 1.1f, 0.6f, 5 + (i / 3) * 1.1f), new Vector3(0.8f, 0.6f, 0.8f), metal, a4, true, PrimitiveType.Cylinder);
+            var ramp = Box("ramp", new Vector3(-6, 0.6f, 2), new Vector3(3, 0.2f, 6), metal, a4); ramp.transform.localRotation = Quaternion.Euler(-15, 0, 0);
+            spawns.Add(Spawn(names[4], new Vector3(0, 0, -4), 0, a4));
+            // player
+            var pl = new GameObject("Player"); var cc = pl.AddComponent<CharacterController>(); cc.height = 1.8f; cc.radius = 0.3f; cc.center = new Vector3(0, 0.9f, 0);
+            var camG = new GameObject("Camera"); camG.tag = "MainCamera"; camG.transform.SetParent(pl.transform, false); camG.transform.localPosition = new Vector3(0, 1.6f, 0);
+            var cam = camG.AddComponent<Camera>(); cam.nearClipPlane = 0.05f; cam.farClipPlane = 300f; camG.AddComponent<AudioListener>();
+            var fl = new GameObject("Flashlight"); fl.transform.SetParent(camG.transform, false); var f = fl.AddComponent<Light>(); f.type = LightType.Spot; f.range = 28f; f.spotAngle = 55; f.intensity = 2.5f; f.enabled = false; f.shadows = LightShadows.Soft;
+            pl.AddComponent<PlaygroundController>();
+            var catG = new GameObject("Catalog"); var cat = catG.AddComponent<PlaygroundCatalog>();
+            cat.assets = assets.ToArray(); cat.areaNames = names; cat.areaSpawns = spawns.ToArray();
+            cat.buildInfo = "Playground build " + DateTime.Now.ToString("yyyy-MM-dd HH:mm") + "  Unity " + Application.unityVersion + "\nAssets staged: " + assets.Count;
+            string path = Root + "/AssetPlayground.unity";
+            EditorSceneManager.SaveScene(scene, path); AssetDatabase.SaveAssets();
+            return path;
+        }
+    }
+}
