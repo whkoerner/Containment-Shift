@@ -16,4 +16,15 @@ project: Containment Shift
 
 The [facility simulation design](../docs/architecture/FACILITY_SIMULATION.md) proposes host-side pure C# solvers over typed graphs with stable IDs. ScriptableObjects author definitions that become immutable runtime records. The initial design uses a 10 Hz facility tick, bounded flow and heat transfer, explicit units, and mass/energy accounting. Consult the [networking architecture](../docs/architecture/NETWORKING_ARCHITECTURE.md) for command validation, ownership, and replication. These are design contracts awaiting implementation and validation.
 
+## Procedural generation (implemented foundation, not yet run in Unity)
+
+`ContainmentShift.ProcGen` (no engine references) generates bounded multi-floor facilities from a 64-bit seed hierarchy: topology, grid layout, interiors, gameplay data, validation, then a canonical manifest. `ContainmentShift.ProcGen.Unity` builds placeholder geometry offline. Networking is a written contract only. Details in [[ProcGen]].
+
 See [[Decisions]] for the separation of player and facility authority and [[CurrentStatus]] for verified behavior.
+
+
+## Networked grabbables (Claude, PR #12; Linux CI verified)
+`Assets/ContainmentShift/Grab/`: engine-free lease rules, `NetworkedGrabbable` (host body and lease), `NetworkedGrabUser` (local input and prompts), `Annex_GrabTest.unity` builder, `CS_GRAB_AUTOMATION` multi-process tests. Contract D-013. Design notes in [[Handoffs/2026-12-17-claude-grab-procgen-net]].
+
+## Interaction backbone (proposal, not implemented)
+Door and grab users duplicate targeting, cursor rule, prompt and E key. Proposed `IInteractable` (Prompt, IsAvailable, MaxDistance, Interact) plus one `LocalInteractor`, with host validation helpers shared. To be agreed with Sol and done after the Windows runs. Details in the handoff above.
