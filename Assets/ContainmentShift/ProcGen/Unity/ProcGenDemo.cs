@@ -318,21 +318,16 @@ namespace ContainmentShift.ProcGen.Unity
             return go;
         }
 
-        private Material templateMaterial;
+        private Shader flatShader;
 
         private Material Mat(Color c)
         {
             if (materials.TryGetValue(c, out Material m) && m != null) return m;
-            if (templateMaterial == null)
-            {
-                // Shader.Find is unreliable in players (the shader is stripped unless referenced), which left the CI demo
-                // with a null shader. A primitive's default renderer material is always present in a build.
-                GameObject probe = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                templateMaterial = probe.GetComponent<Renderer>().sharedMaterial;
-                Destroy(probe);
-            }
-            m = new Material(templateMaterial) { name = "ProcGen " + ColorUtility.ToHtmlStringRGB(c) };
-            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
+            // Shader.Find("Standard") is unreliable in players (stripped; rendered magenta in the Linux CI player), so the demo
+            // ships its own shader in a Resources folder, which is always included in builds.
+            if (flatShader == null) flatShader = Resources.Load<Shader>("ProcGenFlat");
+            if (flatShader == null) flatShader = Shader.Find("Unlit/Color");
+            m = new Material(flatShader) { name = "ProcGen " + ColorUtility.ToHtmlStringRGB(c) };
             if (m.HasProperty("_Color")) m.SetColor("_Color", c);
             materials[c] = m;
             return m;
