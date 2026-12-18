@@ -4,7 +4,7 @@ name: ProcGen validation (Unity EditMode + demo screenshots)
 # Uses the repository's existing Unity activation secrets, the same way annex-cloud-playtest.yml does.
 on:
   push:
-    branches: [claude/procgen-foundation]
+    branches: [claude/procgen-walkable]
   workflow_dispatch:
 permissions:
   contents: read
@@ -76,6 +76,29 @@ jobs:
           sudo chown -R "$(id -u):$(id -g)" build   # the Unity container writes the player as root
           chmod +x build/ProcGenDemo/ProcGenDemo.x86_64
           bash tools/procgen/capture_shots.sh build/ProcGenDemo/ProcGenDemo.x86_64 procgen-shots 4
+      - name: Physical traversal of generated facilities (Unity colliders + CharacterController)
+        if: success() || failure()
+        run: |
+          export HOME="$(mktemp -d)"
+          mkdir -p procgen-walk
+          set +e
+          # Absolute -logFile: a relative path left no log at all in the first run (player exited 1 after 5 s).
+          timeout 1500 build/ProcGenDemo/ProcGenDemo.x86_64 -batchmode -nographics -logFile "$PWD/procgen-walk/walk.log" -pgWalkTest 12 -pgWalkStyles Ramp,Switchback > procgen-walk/stdout.txt 2>&1
+          code=$?
+          set -e
+          grep -h "\[ProcGenWalk\] SUMMARY\|\[ProcGenWalk\] DONE" procgen-walk/walk.log | tee procgen-walk/summary.txt | while read -r l; do echo "::notice title=Walk::$l"; done
+          grep -h "\[ProcGenWalk\] RESULT" procgen-walk/walk.log > procgen-walk/results.txt || true
+          grep -h "style=Switchback" procgen-walk/results.txt | grep -v "walked=True" | head -10 | while read -r l; do echo "::warning title=Walk failure::$l"; done
+          echo "exit=$code" | tee procgen-walk/exit.txt
+          tail -20 procgen-walk/stdout.txt || true
+          grep -q "DONE switchbackAllPass" procgen-walk/walk.log || { echo "::error title=Walk::player did not finish"; exit 1; }
+          [ "$code" -eq 0 ] || { echo "::error title=Walk::some Switchback facilities are not physically traversable (see procgen-walk)"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: procgen-walk
+          path: procgen-walk/
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         if: always()
         with:

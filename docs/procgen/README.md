@@ -1,4 +1,4 @@
-# Procedural generation foundation (pg-0.1.0)
+# Procedural generation foundation (pg-0.2.0)
 
 Status, 2026-12-17: **implemented and tested in plain .NET; nothing has been run inside Unity yet.**
 Long-term goal (owner directive): Minecraft-scale *variety* through layered, deterministic generation, combined with
@@ -101,3 +101,8 @@ Determinism re-checks (1,000 per archetype) and manifest round trips: 0 mismatch
 3. Replace placeholder primitives with snap-together modules (sockets per wall cell); keep the manifest as the contract.
 4. More facility and room archetypes; then region-scale generation (`SeedTree.Region`) with on-demand facility lists.
 5. Typed infrastructure graphs (power, coolant, vents) per `docs/architecture/PROCEDURAL_GENERATION.md` before hazards become simulated.
+
+## Version history and compatibility
+
+- **pg-0.2.0** (2026-12-17): stairwell doors only on the stairwell's short walls, so the walkable switchback stairs (two flights, a landing and an opening in the slab above, built by `ProcGenDemo` in Switchback style) are never blocked. Every facility changes: saved pg-0.1.0 seeds build different layouts. Golden hash, `hashes-dotnet-1000.txt` and `SWEEP_10000.md` regenerated (30,000 / 30,000 valid, 0 fallbacks; research_wing mean attempts 2.06 → 2.13). Clients running pg-0.1.0 fetch the host's manifest instead of regenerating (see the manifest join protocol), so mixed versions stay playable as long as the content catalog matches.
+- **pg-0.1.0**: first foundation.

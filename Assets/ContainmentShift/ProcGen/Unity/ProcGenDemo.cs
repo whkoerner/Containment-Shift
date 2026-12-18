@@ -21,6 +21,31 @@ namespace ContainmentShift.ProcGen.Unity
         [Tooltip("Lay floors out side by side instead of stacked, so a top-down view shows every floor.")]
         [SerializeField] private bool floorsSideBySide = true;
         [SerializeField] private bool frameCamera = true;
+        [Tooltip("Ramp: one straight ramp per shaft (overview only). Switchback: two walkable flights with a landing and an opening in the slab above.")]
+        [SerializeField] private StairStyle stairStyle = StairStyle.Ramp;
+
+        public enum StairStyle { Ramp, Switchback }
+
+        /// <summary>Stack floors at their real spacing with walkable stairs, for physical traversal (no overview framing).</summary>
+        public void ConfigureWalkable(StairStyle style)
+        {
+            floorsSideBySide = false;
+            extraFloorSpacing = 0f;
+            frameCamera = false;
+            showPanel = false;
+            buildOnStart = false;
+            stairStyle = style;
+        }
+
+        public void SetFacility(string master, string archetype, int index)
+        {
+            masterSeed = master;
+            facilityArchetype = archetype;
+            facilityIndex = index;
+        }
+
+        public FacilityLayout CurrentLayout => layout;
+        public Vector3 FloorOrigin(int floor) => transform.TransformPoint(FloorOffset(floor));
 
         private ContentCatalog catalog;
         private FacilityLayout layout;
@@ -203,7 +228,12 @@ namespace ContainmentShift.ProcGen.Unity
             GridRect g = r.Rect;
             Color floorColor = r.Role == RoomRole.Entry ? EntryColor : r.Role == RoomRole.Extraction ? ExitColor : r.Role == RoomRole.Stair ? StairColor
                 : r.Role == RoomRole.Landmark ? LandmarkColor : FloorColor;
-            Box(root, "floor", new Vector3(g.X + g.W / 2f, y - 0.1f, g.Z + g.D / 2f), new Vector3(g.W, 0.2f, g.D), floorColor);
+            bool switchback = stairStyle == StairStyle.Switchback && !floorsSideBySide && r.Role == RoomRole.Stair && r.StairPartner >= 0;
+            Room lowerOfPair = switchback ? LowerOfPair(r) : null;
+            if (switchback && lowerOfPair != r) StairSlabWithOpening(root, lowerOfPair, y, floorColor);
+            else Box(root, "floor", new Vector3(g.X + g.W / 2f, y - 0.1f, g.Z + g.D / 2f), new Vector3(g.W, 0.2f, g.D), floorColor);
+            if (!floorsSideBySide) h = Mathf.Min(h, layout.FloorHeightM - 0.2f); // stacked: never poke through the slab above (walk test found a 6 m column in a doorway upstairs)
+            if (switchback && lowerOfPair == r) h = Mathf.Max(h, StairRise(r)); // shaft walls reach the slab above
 
             // Walls: each edge minus its openings. Thin walls are inset so shared walls do not z-fight.
             const float t = 0.15f;
@@ -212,7 +242,11 @@ namespace ContainmentShift.ProcGen.Unity
             Edge(root, r, false, g.Z, g.X, g.MaxX, y, h, new Vector3(0, 0, g.Z + t / 2), t);
             Edge(root, r, false, g.MaxZ, g.X, g.MaxX, y, h, new Vector3(0, 0, g.MaxZ - t / 2), t);
 
-            if (r.Role == RoomRole.Stair && r.StairPartner >= 0 && layout.Rooms[r.StairPartner].Floor > r.Floor)
+            if (switchback)
+            {
+                if (lowerOfPair == r) BuildSwitchback(root, r, y, StairRise(r));
+            }
+            else if (r.Role == RoomRole.Stair && r.StairPartner >= 0 && layout.Rooms[r.StairPartner].Floor > r.Floor)
             {
                 // One ramp per shaft, from this floor to the partner's floor (downward for underground facilities).
                 float rise = floorsSideBySide ? 0f : FloorOffset(layout.Rooms[r.StairPartner].Floor).y - FloorOffset(r.Floor).y;
@@ -238,6 +272,99 @@ namespace ContainmentShift.ProcGen.Unity
                 else { s.z = 2f; c.z = r.PlatformSide == 2 ? g.MaxZ - 1f : g.Z + 1f; }
                 Box(root, "platform", c, s, ColumnColor);
             }
+        }
+
+        // ------------------------------------------------------------ walkable switchback stairwell
+        // Long axis L (the room's longer side), short axis S. Flight A climbs half the rise along lane A from the near end to a
+        // full-width landing at the far end; flight B climbs the other half back along lane B. The upper room's slab is open
+        // only above flight B, so flight A and the landing keep their headroom under it. Mirroring the lanes keeps doors off
+        // the blocked parts: the lower room needs its long-wall doors on lane B's side, the upper room on lane A's side.
+
+        private const float LaneWidth = 1.6f, LaneMargin = 0.25f, LandingDepth = 1.5f, FlightStart = 0.5f;
+
+        private Room LowerOfPair(Room r)
+        {
+            Room p = layout.Rooms[r.StairPartner];
+            return FloorOffset(p.Floor).y < FloorOffset(r.Floor).y ? p : r;
+        }
+
+        private float StairRise(Room lower) => Mathf.Abs(FloorOffset(layout.Rooms[lower.StairPartner].Floor).y - FloorOffset(lower.Floor).y);
+
+        private struct ShaftFrame { public GridRect G; public bool LongZ, MirrorS; public float L, S; }
+
+        private ShaftFrame Frame(Room lower)
+        {
+            var f = new ShaftFrame { G = lower.Rect, LongZ = lower.Rect.D >= lower.Rect.W };
+            f.L = f.LongZ ? f.G.D : f.G.W;
+            f.S = f.LongZ ? f.G.W : f.G.D;
+            // Count long-wall doors that each lane choice would block (lower room: lane A side; upper room: lane B side).
+            int Blocked(bool mirror)
+            {
+                int n = 0;
+                Room upper = layout.Rooms[lower.StairPartner];
+                foreach (Connection c in layout.Connections)
+                {
+                    if (c.Kind == ConnectionKind.Stair) continue;
+                    foreach (Room room in new[] { lower, upper })
+                    {
+                        if (c.A != room.Id && c.B != room.Id) continue;
+                        if (c.AlongZ != f.LongZ) continue; // only long walls matter
+                        int sideLine = f.LongZ ? (c.Line == f.G.X ? 0 : c.Line == f.G.MaxX ? 1 : -1) : (c.Line == f.G.Z ? 0 : c.Line == f.G.MaxZ ? 1 : -1);
+                        if (sideLine < 0) continue;
+                        bool onLaneASide = (sideLine == 0) != mirror;
+                        float l0 = c.Start - (f.LongZ ? f.G.Z : f.G.X), l1 = l0 + c.Width;
+                        bool midSpan = l1 > FlightStart + 1f && l0 < f.L - LandingDepth;
+                        if (!midSpan) continue;
+                        if (room == lower && onLaneASide) n++;
+                        if (room == upper && !onLaneASide) n++;
+                    }
+                }
+                return n;
+            }
+            f.MirrorS = Blocked(true) < Blocked(false);
+            int blocked = Blocked(f.MirrorS);
+            if (blocked > 0) Debug.Log($"[ProcGen] stairwell room {lower.Id}: {blocked} door(s) open onto a flight or the opening");
+            return f;
+        }
+
+        private Vector3 P(in ShaftFrame f, float l, float sCoord, float y)
+        {
+            float s2 = f.MirrorS ? f.S - sCoord : sCoord;
+            return f.LongZ ? new Vector3(f.G.X + s2, y, f.G.Z + l) : new Vector3(f.G.X + l, y, f.G.Z + s2);
+        }
+
+        private Vector3 Size(in ShaftFrame f, float lLen, float sLen, float h) => f.LongZ ? new Vector3(sLen, h, lLen) : new Vector3(lLen, h, sLen);
+
+        private void BuildSwitchback(Transform root, Room lower, float y, float rise)
+        {
+            ShaftFrame f = Frame(lower);
+            float half = rise / 2f, landing0 = f.L - LandingDepth;
+            float aS0 = LaneMargin, aS1 = LaneMargin + LaneWidth, bS1 = f.S - LaneMargin, bS0 = bS1 - LaneWidth;
+            Flight(root, f, "flight A", FlightStart, landing0, aS0, aS1, y, y + half);
+            Flight(root, f, "flight B", landing0, FlightStart, bS0, bS1, y + half, y + rise);
+            Box(root, "landing", P(f, (landing0 + f.L) / 2f, f.S / 2f, y + half - 0.1f), Size(f, LandingDepth, f.S, 0.2f), StairColor);
+        }
+
+        private void Flight(Transform root, in ShaftFrame f, string name, float l0, float l1, float s0, float s1, float y0, float y1)
+        {
+            float dl = l1 - l0, dy = y1 - y0, length = Mathf.Sqrt(dl * dl + dy * dy);
+            float slope = Mathf.Atan(dy / dl) * Mathf.Rad2Deg;           // signed: negative when it climbs toward -L
+            Vector3 mid = P(f, (l0 + l1) / 2f, (s0 + s1) / 2f, (y0 + y1) / 2f);
+            Vector3 normalUp = Quaternion.Euler(-slope, 0f, 0f) * Vector3.up;
+            GameObject ramp = Box(root, name, Vector3.zero, new Vector3(s1 - s0, 0.2f, length), StairColor);
+            Quaternion pitch = Quaternion.Euler(-slope, 0f, 0f);
+            Quaternion yaw = f.LongZ ? Quaternion.identity : Quaternion.Euler(0f, 90f, 0f);
+            ramp.transform.localRotation = yaw * pitch;
+            ramp.transform.localPosition = mid - (yaw * normalUp) * 0.1f; // top surface on the walking line
+        }
+
+        private void StairSlabWithOpening(Transform root, Room lower, float y, Color color)
+        {
+            ShaftFrame f = Frame(lower);
+            float landing0 = f.L - LandingDepth, holeS0 = f.S - LaneMargin - LaneWidth - 0.1f;
+            Box(root, "floor", P(f, f.L / 2f, holeS0 / 2f, y - 0.1f), Size(f, f.L, holeS0, 0.2f), color);
+            Box(root, "floor", P(f, FlightStart / 2f, (holeS0 + f.S) / 2f, y - 0.1f), Size(f, FlightStart, f.S - holeS0, 0.2f), color);
+            Box(root, "floor", P(f, (landing0 + f.L) / 2f, (holeS0 + f.S) / 2f, y - 0.1f), Size(f, LandingDepth, f.S - holeS0, 0.2f), color);
         }
 
         private void Edge(Transform root, Room r, bool alongZ, int line, int from, int to, float y, float h, Vector3 fixedAxis, float t)

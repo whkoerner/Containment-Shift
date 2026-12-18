@@ -33,12 +33,12 @@ namespace ContainmentShift.ProcGen.Tests
         [Test]
         public void GeneratorOutputMatchesGolden()
         {
-            // Pinned output of pg-0.1.0 with content-0.1.0. A change here means saved seeds now build different
+            // Pinned output of pg-0.2.0 with content-0.1.0 (pg-0.1.0 was 0x86022B737CB958B6; 0.2.0 moved stairwell doors to short walls). A change here means saved seeds now build different
             // facilities: bump FacilityGenerator.Version and record it in the vault before updating this value.
             // Running this test in Unity (Mono/IL2CPP) as well as .NET is the cross-runtime determinism check.
             GenerationResult res = FacilityGenerator.Generate(Cat(), "pump_annex", 0xC0FFEE);
             Assert.AreEqual(25, res.Layout.Rooms.Count);
-            Assert.AreEqual(0x86022B737CB958B6UL, Manifest.Hash(res.Layout));
+            Assert.AreEqual(0x95CAC9477FF0677BUL, Manifest.Hash(res.Layout));
             Assert.AreEqual(0x6CA766AB0A91CD05UL, Cat().Hash());
         }
 
@@ -309,7 +309,7 @@ namespace ContainmentShift.ProcGen.Tests
                 for (int i = 0; i < 200; i++) rep.Features.Add(LayoutMetrics.Measure(FacilityGenerator.Generate(cat, a, SeedFor(i)).Layout, cat));
                 int shapes = rep.Features.Select(f => f.ShapeSignature).Distinct().Count();
                 rep.Diversity(200, out double pair, out double dup, out double nearest);
-                // Regression floors measured on pg-0.1.0 (sweep: >99% distinct shapes, mean pair distance about 0.2).
+                // Regression floors measured on pg-0.1.0 and re-checked on pg-0.2.0 (sweep: >99% distinct shapes, mean pair distance about 0.2).
                 Assert.IsTrue(shapes >= 190, a + ": only " + shapes + " distinct room-graph shapes in 200");
                 Assert.IsTrue(pair > 0.12, a + ": mean pair distance " + pair);
                 Assert.IsTrue(dup < 0.02, a + ": near-duplicate share " + dup);
