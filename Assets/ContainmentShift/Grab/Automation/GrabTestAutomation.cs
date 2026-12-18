@@ -103,7 +103,9 @@ namespace ContainmentShift.Grab
             yield return WaitFor(() => nm.ConnectedClients.Count >= expect, 120f, "players");
             Result("players_connected", lastWaitOk && nm.ConnectedClients.Count == expect, "count=" + nm.ConnectedClients.Count + " expected=" + expect);
             if (!lastWaitOk) yield break;
-            ulong c1 = FirstRemote();
+            // Client ids follow connection order, not process start order: the lead client announces its id.
+            yield return WaitMsg(m => m.StartsWith("lead:"), 60f);
+            ulong c1 = ulong.Parse(Take(m => m.StartsWith("lead:")).Substring(5));
             NetworkedGrabbable a = Find("Crate A");
             yield return new WaitForSeconds(1f);
 
@@ -163,6 +165,7 @@ namespace ContainmentShift.Grab
         {
             NetworkedGrabbable a = Find("Crate A");
             Teleport(new Vector3(lead ? 0f : 3f + nm.LocalClientId, 0f, lead ? 1.5f : -3f), 0f);
+            if (lead) Send("lead:" + nm.LocalClientId);
             while (true)
             {
                 yield return WaitMsg(m => m.StartsWith("go:"), 600f);
@@ -488,10 +491,11 @@ namespace ContainmentShift.Grab
             Result("rejoin_sees_free_object", c.Holder == GrabLease.NoHolder && c.LastReleaseReason == ReleaseReason.Disconnected, Describe(c));
             Result("rejoin_one_avatar_per_client_local", CountPlayers() == 2, "playerObjects=" + CountPlayers());
             Vector3 p = c.transform.position;
-            Teleport(new Vector3(p.x, 0f, p.z - 1.3f), 0f);
+            Teleport(new Vector3(p.x, 0f, p.z + 1.4f), 180f); // the Obstruction Pillar is on the -z side of the toolbox
             yield return new WaitForSeconds(1f);
             c.RequestGrab();
             yield return WaitFor(() => c.Holder == nm.LocalClientId, 10f, "rejoin grab");
+            if (!lastWaitOk) Say("rejoin-grab", "last=" + c.LastRejection);
             Result("rejoin_grab", lastWaitOk, Describe(c));
             Send("done:rejoin");
             yield return WaitMsg(m => m == "go:quit", 60f);
@@ -661,7 +665,7 @@ namespace ContainmentShift.Grab
         {
             ulong best = ulong.MaxValue;
             foreach (ulong id in nm.ConnectedClientsIds) if (id != nm.LocalClientId && id < best) best = id;
-            return best;
+            return best; // only for two-process scenarios, where there is exactly one remote client
         }
 
         private static int CountPlayers()

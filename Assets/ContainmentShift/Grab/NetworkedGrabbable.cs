@@ -251,7 +251,9 @@ namespace ContainmentShift.Grab
             if (!IsServer || lease == null) return;
             GrabResult r = lease.CheckAim(sender, expectedRevision, ToN(direction));
             if (r == GrabResult.Accepted) { holderAim = direction.normalized; hasHolderAim = true; }
-            else if (r != GrabResult.StaleRevision) Reject(sender, expectedRevision, r, "aim"); // stale aims are normal after a release
+            // Aims are unreliable and keep arriving for a moment after a release (NotHolder / StaleRevision): drop them
+            // silently. Only a malformed direction from the current holder is worth an explicit rejection.
+            else if (r == GrabResult.InvalidAim) Reject(sender, expectedRevision, r, "aim");
         }
 
         private void HandleClientDisconnect(ulong clientId)
