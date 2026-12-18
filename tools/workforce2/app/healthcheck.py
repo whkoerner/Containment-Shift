@@ -85,15 +85,8 @@ if a.gpu_probe:
     check("ComfyUI starts and reports a CUDA device", probe)
 
 def screenshots():
-    edge = next((p for p in (r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe", r"C:\Program Files\Microsoft\Edge\Application\msedge.exe") if os.path.exists(p)), None)
-    if not edge: return False, "msedge.exe not found"
-    d = WF / "reports" / "screenshots"; d.mkdir(parents=True, exist_ok=True); out = {}
-    for tab in ("mon", "prod", "import"):
-        f = d / ("studio_%s.png" % tab)
-        if f.exists(): f.unlink()
-        subprocess.run([edge, "--headless=new", "--disable-gpu", "--no-first-run", "--user-data-dir=" + str(d / "edge-profile"), "--window-size=1500,1000", "--virtual-time-budget=9000", "--screenshot=" + str(f), "http://127.0.0.1:8765/#" + tab], capture_output=True, timeout=90)
-        out[tab] = f.stat().st_size if f.exists() else None
-    return all(out.values()), out
+    o = subprocess.run([sys.executable, str(WF / "app" / "uishot.py")], capture_output=True, text=True, timeout=600); r = json.loads((WF / "reports" / "uishot.json").read_text())
+    return bool(r.get("working_variant")), {"variant": r.get("working_variant"), "tabs": {k: [x["status"] for x in v] for k, v in r["tabs"].items()}}
 check("automated UI screenshots (headless Edge, no human click)", screenshots)
 R["all_ok"] = all(c["ok"] for c in R["checks"]); R["finished"] = time.strftime("%Y-%m-%dT%H:%M:%S")
 pathlib.Path(a.out).parent.mkdir(parents=True, exist_ok=True); json.dump(R, open(a.out, "w"), indent=1, default=str); print("ALL OK" if R["all_ok"] else "SOME FAILED")
