@@ -37,3 +37,7 @@ Owner: Claude owns local Workforce 2.0 / Asset Studio / laptop production; Astra
 
 ## 2026-12-18 — Application-first development protocol (owner decision, permanent)
 Claude builds the application; the application produces assets. Production tests originate from Studio or its queue/API. Standalone scripts, sandbox runs and manual Blender work are development aids, not acceptance evidence. See `Vault/Audits/2026-12-18-application-first-audit.md`.
+
+
+## D-Claude-2026-12-18: playground and Unity build live in Studio-owned overlay
+The Asset Testing Playground sources are kept under `tools/workforce2/unity_playground` and copied only into isolated clones; gameplay branches and shared Unity files are not modified. Baseline for the playable build is PR #6 until the owner chooses a different integration branch.
