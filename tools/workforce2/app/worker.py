@@ -401,6 +401,10 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--config", default=str(HERE.parent / "config.json")); ap.add_argument("--once", action="store_true")
     a = ap.parse_args()
     cfg = json.load(open(a.config))
+    # test/ops overrides (never loosen safety: only shorten limits or point at the local Ollama)
+    for env, key, cast in (("WF_MAX_HOURS", "max_hours", float), ("WF_BLENDER_TIMEOUT_S", "blender_timeout_s", float), ("WF_OLLAMA_URL", "ollama_url", str)):
+        if os.environ.get(env):
+            cfg[key] = cast(os.environ[env])
     Worker(cfg).run(once=a.once)
 
 
