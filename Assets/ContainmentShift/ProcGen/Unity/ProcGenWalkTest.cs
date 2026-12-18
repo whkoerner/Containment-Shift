@@ -8,23 +8,12 @@ using Debug = UnityEngine.Debug;
 namespace ContainmentShift.ProcGen.Unity
 {
     /// <summary>
-    /// Physical traversal check of generated facilities using Unity's own colliders, not the generator's grid.
-    /// "-pgWalkTest N [-pgWalkStyles Ramp,Switchback]" builds N seeds of every archetype with floors stacked at their real
-    /// spacing, then for each facility (0.5 m grid; a 0.25 m grid broke stair transitions in run 50227435333, and 0.5 m misses 1 m equipment aisles):
-    ///   1. samples standing spots on a 0.5 m grid: downward raycasts find upward-facing surfaces, and a capsule the size of
-    ///      a player (radius 0.35 m, height 1.8 m) must fit at each one;
-    ///   2. links neighbouring spots whose height differs by at most a step (0.45 m), without cutting corners;
-    ///   3. checks the entry spawn is clear, then which rooms are reachable from it (extraction, objectives, all rooms);
-    ///   4. walks a real CharacterController along the found route to the extraction room.
-    /// One "[ProcGenWalk] RESULT" line per facility and one "[ProcGenWalk] SUMMARY" line per style and archetype; exit 0
-    /// when every Switchback facility passes spawn, extraction reachability and the physical walk.
-    /// </summary>
+    /// <summary>Checks generated geometry against the Annex player capsule and walks extraction routes using Unity physics.</summary>
     public sealed class ProcGenWalkTest : MonoBehaviour
     {
-        // Probe radius is 5 cm wider than the player for margin; the walker uses NetworkPlayer.prefab's controller values exactly.
-        private const float Cell = 0.5f, Radius = 0.35f, Height = 1.8f, Step = 0.3f;
+        private const float Cell = 0.5f, Height = 1.8f, Step = 0.3f;
         private const float PlayerRadius = 0.3f, PlayerStep = 0.3f, PlayerSlope = 45f, PlayerSkin = 0.08f;
-        // Gap between the probe capsule and the surface. On a slope the capsule's perpendicular clearance is (Radius + Lift) * cos(slope),
+        // Gap between the probe capsule and the surface. On a slope the capsule's perpendicular clearance is (radius + Lift) * cos(slope),
         // which must exceed Radius: 0.06 m was too little for a 32-degree flight (first CI run: no standing spots on any stair).
         private const float Lift = 0.15f;
         private static readonly string[] Archetypes = { "pump_annex", "research_wing", "deep_plant" };
@@ -47,6 +36,8 @@ namespace ContainmentShift.ProcGen.Unity
         private System.Collections.IEnumerator Start()
         {
             int seeds = int.TryParse(Arg("-pgWalkTest", "10"), out int n) ? n : 10;
+            int first = int.TryParse(Arg("-pgWalkStart", "0"), out int start) ? start : 0;
+            float radius = Arg("-pgWalkProbe", "player") == "margin" ? 0.35f : PlayerRadius;
             string[] styles = Arg("-pgWalkStyles", "Ramp,Switchback").Split(',');
             ProcGenDemo demo = FindAnyObjectByType<ProcGenDemo>();
             if (demo == null) demo = new GameObject("Facility").AddComponent<ProcGenDemo>();
@@ -59,7 +50,7 @@ namespace ContainmentShift.ProcGen.Unity
                 {
                     int ok = 0, spawnOk = 0, reachExit = 0, walkOk = 0, objTotal = 0, objReached = 0, roomsTotal = 0, roomsReached = 0;
                     long ms = 0;
-                    for (int i = 0; i < seeds; i++)
+                    for (int i = first; i < first + seeds; i++)
                     {
                         demo.ConfigureWalkable(style);
                         demo.SetFacility("1", arch, i);
@@ -69,21 +60,22 @@ namespace ContainmentShift.ProcGen.Unity
                         if (layout == null) { Debug.Log($"[ProcGenWalk] RESULT style={style} archetype={arch} index={i} generated=False"); continue; }
                         Physics.SyncTransforms();
                         var sw = Stopwatch.StartNew();
-                        Report r = Check(demo, layout);
+                        Report r = Check(demo, layout, radius);
                         ms += sw.ElapsedMilliseconds;
                         if (r.SpawnClear) spawnOk++;
                         if (r.ExtractionReachable) reachExit++;
                         if (r.Walked) walkOk++;
                         objTotal += r.Objectives; objReached += r.ObjectivesReached;
                         roomsTotal += r.Rooms; roomsReached += r.RoomsReached;
-                        bool pass = r.SpawnClear && r.ExtractionReachable && r.Walked;
+                        bool pass = r.SpawnClear && r.ExtractionReachable && r.Walked &&
+                            r.ObjectivesReached == r.Objectives && r.RoomsReached == r.Rooms;
                         if (pass) ok++;
                         Debug.Log($"[ProcGenWalk] RESULT style={style} archetype={arch} index={i} seed={Seeds.Hex(layout.FacilitySeed)} floors={layout.FloorCount} " +
                                   $"spawnClear={r.SpawnClear} extractionReachable={r.ExtractionReachable} walked={r.Walked} objectives={r.ObjectivesReached}/{r.Objectives} " +
                                   $"rooms={r.RoomsReached}/{r.Rooms} spots={r.Spots} walkDetail={r.WalkDetail} unreached={r.Unreached}");
                     }
                     if (style == ProcGenDemo.StairStyle.Switchback && ok != seeds) switchbackAllPass = false;
-                    Debug.Log($"[ProcGenWalk] SUMMARY style={style} archetype={arch} facilities={seeds} pass={ok} spawnClear={spawnOk} extractionReachable={reachExit} " +
+                    Debug.Log($"[ProcGenWalk] SUMMARY style={style} probeRadius={radius:F2} archetype={arch} facilities={seeds} pass={ok} spawnClear={spawnOk} extractionReachable={reachExit} " +
                               $"walked={walkOk} objectivesReached={objReached}/{objTotal} roomsReached={roomsReached}/{roomsTotal} checkMs={ms}");
                 }
             }
@@ -100,7 +92,7 @@ namespace ContainmentShift.ProcGen.Unity
 
         private struct Spot { public Vector3 P; public int Room; }
 
-        private static Report Check(ProcGenDemo demo, FacilityLayout layout)
+        private static Report Check(ProcGenDemo demo, FacilityLayout layout, float radius)
         {
             var rep = new Report { WalkDetail = "-", Unreached = "" };
             var spots = new List<Spot>();
@@ -122,8 +114,8 @@ namespace ContainmentShift.ProcGen.Unity
                         {
                             if (hits[h].normal.y < 0.7f) continue;
                             Vector3 p = hits[h].point;
-                            Vector3 a = p + Vector3.up * (Radius + Lift), b = p + Vector3.up * (Height - Radius);
-                            if (Physics.CheckCapsule(a, b, Radius, ~0, QueryTriggerInteraction.Ignore)) continue;
+                            Vector3 a = p + Vector3.up * (radius + Lift), b = p + Vector3.up * (Height - radius);
+                            if (Physics.CheckCapsule(a, b, radius, ~0, QueryTriggerInteraction.Ignore)) continue;
                             long key = Key(Mathf.RoundToInt((p.x - Cell / 2f) / Cell), Mathf.RoundToInt((p.z - Cell / 2f) / Cell));
                             if (!byColumn.TryGetValue(key, out List<int> list)) byColumn[key] = list = new List<int>();
                             bool dup = false;
@@ -151,7 +143,7 @@ namespace ContainmentShift.ProcGen.Unity
                         if (!Climbable(spots[i].P, spots[j].P)) continue;
                         if (dx != 0 && dz != 0 && (Near(byColumn, spots, cx + dx, cz, spots[i].P.y, SlopeReach(dx, 0)) < 0 || Near(byColumn, spots, cx, cz + dz, spots[i].P.y, SlopeReach(0, dz)) < 0)) continue;
                         Vector3 mid = (spots[i].P + spots[j].P) / 2f + Vector3.up * 0.05f;
-                        if (Physics.CheckCapsule(mid + Vector3.up * (Radius + Lift), mid + Vector3.up * (Height - Radius), Radius, ~0, QueryTriggerInteraction.Ignore)) continue;
+                        if (Physics.CheckCapsule(mid + Vector3.up * (radius + Lift), mid + Vector3.up * (Height - radius), radius, ~0, QueryTriggerInteraction.Ignore)) continue;
                         adj[i].Add(j);
                     }
             }
@@ -233,6 +225,7 @@ namespace ContainmentShift.ProcGen.Unity
             cc.stepOffset = PlayerStep;
             cc.slopeLimit = PlayerSlope;
             cc.skinWidth = PlayerSkin;
+            cc.minMoveDistance = 0.001f;
             go.transform.position = path[0] + Vector3.up * 0.05f;
             Physics.SyncTransforms();
             const float dt = 0.02f, speed = 3.5f;
