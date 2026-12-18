@@ -323,7 +323,7 @@ def main():
     (ACC / "prod").mkdir(parents=True, exist_ok=True)
     if not (ACC / "config.json").exists():
         c = json.loads((WF / "config.json").read_text())
-        c.update(workspace=str(ACC / "prod"), concepts_root=str(ACC / "prod" / "Concepts"), candidate_variants=2, max_hours=1, idle_poll_s=5, exit_when_queue_empty=True, view_mode="background")
+        c.update(workspace=str(ACC / "prod"), concepts_root=str(ACC / "prod" / "Concepts"), candidate_variants=2, quality_profile="fast", max_hours=1, idle_poll_s=5, exit_when_queue_empty=True, view_mode="background")
         (ACC / "config.json").write_text(json.dumps(c, indent=2))
     (REP / "progress.log").write_text("")
     log("server pid %d; workspace %s" % (start_server(), ACC))
