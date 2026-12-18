@@ -20,8 +20,26 @@ namespace ContainmentShift.ProcGen.Unity
             string[] args = Environment.GetCommandLineArgs();
             int i = Array.IndexOf(args, "-pgHashCheck");
             if (i < 0 || i + 1 >= args.Length) return;
-            int code = Run(args[i + 1]);
-            Application.Quit(code);
+            // Run and quit from a component a few frames in: quitting from inside this callback crashed the IL2CPP release
+            // player with SIGSEGV after it had logged its summary (CI run 50220828290).
+            var go = new GameObject("ProcGenHashCheck");
+            UnityEngine.Object.DontDestroyOnLoad(go);
+            go.AddComponent<Runner>().File = args[i + 1];
+        }
+
+        private sealed class Runner : MonoBehaviour
+        {
+            public string File;
+
+            private System.Collections.IEnumerator Start()
+            {
+                yield return null;
+                int code = Run(File);
+                yield return null;
+                yield return null;
+                Debug.Log("[ProcGenHash] QUIT code=" + code);
+                Application.Quit(code);
+            }
         }
 
         public static string Backend =>
