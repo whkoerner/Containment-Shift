@@ -65,11 +65,31 @@ namespace ContainmentShift.ProcGen.Unity
                 Build();
                 for (int f = 0; f < 3; f++) yield return null;
                 string file = System.IO.Path.Combine(dir, $"{facilityArchetype}_{facilityIndex:D3}.png");
-                ScreenCapture.CaptureScreenshot(file);
-                for (int f = 0; f < 3; f++) yield return null;
+                yield return new WaitForEndOfFrame();
+                SaveCameraImage(file, 1600, 900);   // ScreenCapture module is not in this project; render the camera instead (no panel text)
                 Debug.Log("[ProcGen] screenshot " + file);
             }
             Application.Quit(0);
+        }
+
+        private static void SaveCameraImage(string file, int width, int height)
+        {
+            Camera cam = Camera.main;
+            if (cam == null) { Debug.LogWarning("[ProcGen] no main camera for screenshot"); return; }
+            var rt = new RenderTexture(width, height, 24);
+            RenderTexture previousTarget = cam.targetTexture, previousActive = RenderTexture.active;
+            cam.targetTexture = rt;
+            cam.Render();
+            RenderTexture.active = rt;
+            var tex = new Texture2D(width, height, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+            tex.Apply();
+            System.IO.File.WriteAllBytes(file, tex.EncodeToPNG());
+            cam.targetTexture = previousTarget;
+            RenderTexture.active = previousActive;
+            Destroy(tex);
+            rt.Release();
+            Destroy(rt);
         }
 
         private void FrameAll()
