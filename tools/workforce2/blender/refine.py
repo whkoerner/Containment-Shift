@@ -254,6 +254,24 @@ def unwrap_low(low, angle_deg=89.0, margin=0.003, proxy_smooth=5):
     bpy.ops.object.mode_set(mode="OBJECT")
 
 
+def repair_nonmanifold_edges(o, rep):
+    """Edges shared by >2 faces: keep the two largest faces, delete the rest, then fill resulting small holes (<=8 sides). Recorded in the report."""
+    bm = bmesh.new(); bm.from_mesh(o.data); bm.edges.ensure_lookup_table()
+    bad = [e for e in bm.edges if len(e.link_faces) > 2]; kill = set()
+    for e in bad:
+        fs = sorted(e.link_faces, key=lambda f: -f.calc_area())
+        for f in fs[2:]: kill.add(f)
+    before = len(bm.faces)
+    if kill: bmesh.ops.delete(bm, geom=list(kill), context="FACES_ONLY")
+    filled = 0
+    if kill:
+        b = [e for e in bm.edges if len(e.link_faces) == 1]
+        if b:
+            r = bmesh.ops.holes_fill(bm, edges=b, sides=8); filled = len(r.get("faces", []))
+    rep["nonmanifold_repair"] = {"edges_with_more_than_2_faces": len(bad), "faces_deleted": len(kill), "faces_filled": filled, "faces_before": before, "faces_after": len(bm.faces)}
+    bm.to_mesh(o.data); bm.free(); o.data.update()
+
+
 def shade_by_angle(o, sharp_deg):
     """Smooth shading everywhere except edges sharper than sharp_deg (stored as sharp edges, exported by glTF and FBX)."""
     bm = bmesh.new(); bm.from_mesh(o.data); bm.normal_update(); lim = math.radians(sharp_deg); n = 0
@@ -290,6 +308,22 @@ def bake_maps(high, low, attr, size, outdir, name, rep, margin_px):
     t = time.time(); times = {}
     lnt.nodes.active = tb; bpy.ops.object.bake(type="EMIT"); times["basecolor"] = round(time.time() - t, 1)
     t = time.time(); lnt.nodes.active = tn; bpy.ops.object.bake(type="NORMAL"); times["normal"] = round(time.time() - t, 1)
+    if os.environ.get("CS_BAKE_AO", "1") == "1":
+        try:
+            t = time.time(); ao = bpy.data.images.new(name + "_ao", size, size, alpha=False); ao.colorspace_settings.name = "Non-Color"
+            ta = lnt.nodes.new("ShaderNodeTexImage"); ta.image = ao; lnt.nodes.active = ta
+            sc.cycles.samples = 16; b.max_ray_distance = 0.0; bpy.ops.object.bake(type="AO"); times["ao"] = round(time.time() - t, 1)
+            pa = os.path.join(outdir, name + "_ao.png"); ao.filepath_raw = pa; ao.file_format = "PNG"; ao.save()
+            import numpy as _np
+            A = _np.array(ao.pixels[:], dtype=_np.float32).reshape(size, size, 4)[..., 0]
+            B = _np.array(base.pixels[:], dtype=_np.float32).reshape(size, size, 4)[..., :3]; lum = B @ _np.array([0.2126, 0.7152, 0.0722], dtype=_np.float32)
+            rough = _np.clip(0.80 - 0.30 * lum + 0.10 * (1 - A), 0.35, 0.95)  # HEURISTIC (no measured roughness exists in the generator output)
+            orm = _np.stack([A, rough, _np.zeros_like(A), _np.ones_like(A)], -1).astype(_np.float32)
+            om = bpy.data.images.new(name + "_orm", size, size, alpha=False); om.colorspace_settings.name = "Non-Color"; om.pixels = orm.ravel().tolist()
+            po = os.path.join(outdir, name + "_orm.png"); om.filepath_raw = po; om.file_format = "PNG"; om.save()
+            rep.setdefault("pbr_extra", {})[name] = {"ao": os.path.basename(pa), "orm": os.path.basename(po), "orm_channels": "R=AO(baked from source), G=roughness(HEURISTIC from albedo luminance and AO, not measured), B=metallic(0, organic, not measured)", "emission": "not generated: generator output has no emissive data"}
+        except Exception as ex:
+            rep.setdefault("pbr_extra_errors", []).append(repr(ex)[:200])
     pb = os.path.join(outdir, name + "_basecolor.png"); base.filepath_raw = pb; base.file_format = "PNG"; base.save(); base.pack()
     pn = os.path.join(outdir, name + "_normal.png"); nrm.filepath_raw = pn; nrm.file_format = "PNG"; nrm.save(); nrm.pack()
     rep.setdefault("bake_seconds_by_lod", {})[name] = times
@@ -344,7 +378,7 @@ def main():
     bpy.ops.import_scene.gltf(filepath=req["source_glb"]); stamp(rep, "import")
     o = join_all(); o.name = tag + "_hi"
     rep["source_mesh"] = {"triangles": tri_count(o), "attributes": [a.name for a in o.data.color_attributes]}
-    clean(o, rep); stamp(rep, "cleanup")
+    clean(o, rep); repair_nonmanifold_edges(o, rep); stamp(rep, "cleanup")
     iso = req.get("isolate", "none")
     if iso not in ("none", "main_subject"): raise ValueError("isolate must be none|main_subject")
     classify_components(o, rep, iso)

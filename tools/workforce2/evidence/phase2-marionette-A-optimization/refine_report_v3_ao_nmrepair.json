@@ -1,0 +1,281 @@
+{
+ "source": "/mnt/user-data/uploads/ContainmentShift-Workforce2/reports/marionette-trellis/cand_A_s0/comfy/marionette_A_s0_00001_.glb",
+ "tag": "marionette_A",
+ "timings_s": {
+  "import": 0.4,
+  "cleanup": 1.8,
+  "components": 2.7,
+  "lod0": 32.4,
+  "lods": 82.1,
+  "export": 82.4,
+  "done": 84.6
+ },
+ "source_mesh": {
+  "triangles": 199992,
+  "attributes": [
+   "Color"
+  ]
+ },
+ "cleanup": {
+  "vertices_before": 99786,
+  "vertices_after": 99783,
+  "islands_removed": 0
+ },
+ "nonmanifold_repair": {
+  "edges_with_more_than_2_faces": 1,
+  "faces_deleted": 2,
+  "faces_filled": 1,
+  "faces_before": 199992,
+  "faces_after": 199991
+ },
+ "components": {
+  "count": 1,
+  "by_kind": {
+   "main": 1,
+   "attached": 0,
+   "separate_subject": 0,
+   "debris": 0
+  },
+  "isolate": "none",
+  "removed_faces": 0,
+  "main_share": 1.0,
+  "list": [
+   {
+    "faces": 199991,
+    "kind": "main",
+    "size": [
+     0.5034,
+     0.2171,
+     1.0007
+    ]
+   }
+  ]
+ },
+ "surface_smooth_level": 1,
+ "yaw_alignment_deg": 3.0,
+ "fit": {
+  "measured_before": [
+   0.5029,
+   0.2071,
+   1.0003
+  ],
+  "expected": [
+   1.257,
+   0.542,
+   2.5
+  ],
+  "rotation_z_deg": 0,
+  "uniform_scale": 2.55708,
+  "max_axis_error_after": 0.0232
+ },
+ "color_attribute": "Color",
+ "pipeline": "v2",
+ "sharp_angle_deg": 60.0,
+ "pbr_extra": {
+  "marionette_A_LOD0": {
+   "ao": "marionette_A_LOD0_ao.png",
+   "orm": "marionette_A_LOD0_orm.png",
+   "orm_channels": "R=AO(baked from source), G=roughness(HEURISTIC from albedo luminance and AO, not measured), B=metallic(0, organic, not measured)",
+   "emission": "not generated: generator output has no emissive data"
+  },
+  "marionette_A_LOD1": {
+   "ao": "marionette_A_LOD1_ao.png",
+   "orm": "marionette_A_LOD1_orm.png",
+   "orm_channels": "R=AO(baked from source), G=roughness(HEURISTIC from albedo luminance and AO, not measured), B=metallic(0, organic, not measured)",
+   "emission": "not generated: generator output has no emissive data"
+  },
+  "marionette_A_LOD2": {
+   "ao": "marionette_A_LOD2_ao.png",
+   "orm": "marionette_A_LOD2_orm.png",
+   "orm_channels": "R=AO(baked from source), G=roughness(HEURISTIC from albedo luminance and AO, not measured), B=metallic(0, organic, not measured)",
+   "emission": "not generated: generator output has no emissive data"
+  },
+  "marionette_A_LOD3": {
+   "ao": "marionette_A_LOD3_ao.png",
+   "orm": "marionette_A_LOD3_orm.png",
+   "orm_channels": "R=AO(baked from source), G=roughness(HEURISTIC from albedo luminance and AO, not measured), B=metallic(0, organic, not measured)",
+   "emission": "not generated: generator output has no emissive data"
+  },
+  "marionette_A_LOD4": {
+   "ao": "marionette_A_LOD4_ao.png",
+   "orm": "marionette_A_LOD4_orm.png",
+   "orm_channels": "R=AO(baked from source), G=roughness(HEURISTIC from albedo luminance and AO, not measured), B=metallic(0, organic, not measured)",
+   "emission": "not generated: generator output has no emissive data"
+  },
+  "marionette_A_LOD5": {
+   "ao": "marionette_A_LOD5_ao.png",
+   "orm": "marionette_A_LOD5_orm.png",
+   "orm_channels": "R=AO(baked from source), G=roughness(HEURISTIC from albedo luminance and AO, not measured), B=metallic(0, organic, not measured)",
+   "emission": "not generated: generator output has no emissive data"
+  }
+ },
+ "bake_seconds_by_lod": {
+  "marionette_A_LOD0": {
+   "basecolor": 3.0,
+   "normal": 2.8,
+   "ao": 15.9
+  },
+  "marionette_A_LOD1": {
+   "basecolor": 1.2,
+   "normal": 1.2,
+   "ao": 6.1
+  },
+  "marionette_A_LOD2": {
+   "basecolor": 0.8,
+   "normal": 0.8,
+   "ao": 2.8
+  },
+  "marionette_A_LOD3": {
+   "basecolor": 0.9,
+   "normal": 0.8,
+   "ao": 2.9
+  },
+  "marionette_A_LOD4": {
+   "basecolor": 1.0,
+   "normal": 1.0,
+   "ao": 3.3
+  },
+  "marionette_A_LOD5": {
+   "basecolor": 0.8,
+   "normal": 0.7,
+   "ao": 3.4
+  }
+ },
+ "lod0": {
+  "triangles": 25000,
+  "dims_m": [
+   1.2876,
+   0.5298,
+   2.558
+  ],
+  "bbox_min": [
+   -0.6434,
+   -0.265,
+   0.0003
+  ],
+  "integrity": {
+   "vertices": 12287,
+   "edges": 37499,
+   "faces": 25000,
+   "non_manifold_edges": 1,
+   "loose_vertices": 0,
+   "components": 1
+  },
+  "texture": "marionette_A_LOD0_basecolor.png",
+  "normal_map": "marionette_A_LOD0_normal.png",
+  "texture_size": 2048,
+  "sharp_edges": 3204
+ },
+ "high_poly_reference_triangles": 199992,
+ "lods": [
+  {
+   "name": "marionette_A_LOD1",
+   "triangles": 12000,
+   "sharp_edges": 3572,
+   "texture_size": 1024,
+   "basecolor": "marionette_A_LOD1_basecolor.png",
+   "normal": "marionette_A_LOD1_normal.png"
+  },
+  {
+   "name": "marionette_A_LOD2",
+   "triangles": 5000,
+   "sharp_edges": 2465,
+   "texture_size": 512,
+   "basecolor": "marionette_A_LOD2_basecolor.png",
+   "normal": "marionette_A_LOD2_normal.png"
+  },
+  {
+   "name": "marionette_A_LOD3",
+   "triangles": 1500,
+   "sharp_edges": 1152,
+   "texture_size": 512,
+   "basecolor": "marionette_A_LOD3_basecolor.png",
+   "normal": "marionette_A_LOD3_normal.png"
+  },
+  {
+   "name": "marionette_A_LOD4",
+   "triangles": 2500,
+   "sharp_edges": 1559,
+   "texture_size": 512,
+   "basecolor": "marionette_A_LOD4_basecolor.png",
+   "normal": "marionette_A_LOD4_normal.png"
+  },
+  {
+   "name": "marionette_A_LOD5",
+   "triangles": 3500,
+   "sharp_edges": 1984,
+   "texture_size": 512,
+   "basecolor": "marionette_A_LOD5_basecolor.png",
+   "normal": "marionette_A_LOD5_normal.png"
+  }
+ ],
+ "collider_recommendation": {
+  "primary": "box (or 2-3 box/capsule compounds for a long body)",
+  "bounds_box_m": [
+   1.2876,
+   0.5298,
+   2.558
+  ],
+  "note": "Recommendation only; the generator output has no authored colliders."
+ },
+ "rigging": {
+  "status": "unrigged static mesh",
+  "note": "Organic anatomy from an image model has no skeleton; rigging preparation = grounded pivot, uniform scale, applied transforms, clean topology. A rig must be authored separately.",
+  "pivot": "bottom centre at origin",
+  "forward_axis": "unverified: rotated only to best match the expected footprint"
+ },
+ "fbx": "marionette_A.fbx",
+ "glb": "marionette_A.glb",
+ "previews": [
+  "marionette_A_three_quarter.png",
+  "marionette_A_front.png",
+  "marionette_A_side.png",
+  "marionette_A_rear.png",
+  "marionette_A_top.png"
+ ],
+ "blend": "marionette_A.blend",
+ "files": [
+  "marionette_A.blend",
+  "marionette_A.fbx",
+  "marionette_A.glb",
+  "marionette_A_LOD0_ao.png",
+  "marionette_A_LOD0_basecolor.png",
+  "marionette_A_LOD0_normal.png",
+  "marionette_A_LOD0_orm.png",
+  "marionette_A_LOD1.fbx",
+  "marionette_A_LOD1.glb",
+  "marionette_A_LOD1_ao.png",
+  "marionette_A_LOD1_basecolor.png",
+  "marionette_A_LOD1_normal.png",
+  "marionette_A_LOD1_orm.png",
+  "marionette_A_LOD2.fbx",
+  "marionette_A_LOD2.glb",
+  "marionette_A_LOD2_ao.png",
+  "marionette_A_LOD2_basecolor.png",
+  "marionette_A_LOD2_normal.png",
+  "marionette_A_LOD2_orm.png",
+  "marionette_A_LOD3.fbx",
+  "marionette_A_LOD3.glb",
+  "marionette_A_LOD3_ao.png",
+  "marionette_A_LOD3_basecolor.png",
+  "marionette_A_LOD3_normal.png",
+  "marionette_A_LOD3_orm.png",
+  "marionette_A_LOD4.fbx",
+  "marionette_A_LOD4.glb",
+  "marionette_A_LOD4_ao.png",
+  "marionette_A_LOD4_basecolor.png",
+  "marionette_A_LOD4_normal.png",
+  "marionette_A_LOD4_orm.png",
+  "marionette_A_LOD5.fbx",
+  "marionette_A_LOD5.glb",
+  "marionette_A_LOD5_ao.png",
+  "marionette_A_LOD5_basecolor.png",
+  "marionette_A_LOD5_normal.png",
+  "marionette_A_LOD5_orm.png",
+  "marionette_A_front.png",
+  "marionette_A_rear.png",
+  "marionette_A_side.png",
+  "marionette_A_three_quarter.png",
+  "marionette_A_top.png"
+ ]
+}

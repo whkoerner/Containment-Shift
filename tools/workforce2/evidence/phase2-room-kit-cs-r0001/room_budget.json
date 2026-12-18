@@ -1,0 +1,367 @@
+{
+ "schema": 1,
+ "per_piece": {
+  "floor_3x3": {
+   "category": "modular_wall",
+   "lod0_tris": 24,
+   "budget_lod0": 500,
+   "within_budget": true,
+   "materials": 2,
+   "static_materials": 2,
+   "parts": 1,
+   "lods": [
+    0
+   ]
+  },
+  "floor_drain_3x3": {
+   "category": "modular_wall",
+   "lod0_tris": 120,
+   "budget_lod0": 500,
+   "within_budget": true,
+   "materials": 2,
+   "static_materials": 2,
+   "parts": 1,
+   "lods": [
+    0
+   ]
+  },
+  "floor_damaged_3x3": {
+   "category": "modular_wall",
+   "lod0_tris": 36,
+   "budget_lod0": 500,
+   "within_budget": true,
+   "materials": 2,
+   "static_materials": 2,
+   "parts": 1,
+   "lods": [
+    0
+   ]
+  },
+  "wall_3m": {
+   "category": "modular_wall",
+   "lod0_tris": 72,
+   "budget_lod0": 500,
+   "within_budget": true,
+   "materials": 2,
+   "static_materials": 2,
+   "parts": 1,
+   "lods": [
+    0
+   ]
+  },
+  "wall_door_3m": {
+   "category": "modular_wall",
+   "lod0_tris": 72,
+   "budget_lod0": 500,
+   "within_budget": true,
+   "materials": 2,
+   "static_materials": 2,
+   "parts": 1,
+   "lods": [
+    0
+   ]
+  },
+  "wall_window_3m": {
+   "category": "modular_wall",
+   "lod0_tris": 120,
+   "budget_lod0": 500,
+   "within_budget": true,
+   "materials": 3,
+   "static_materials": 2,
+   "parts": 2,
+   "lods": [
+    0
+   ]
+  },
+  "wall_window_broken_3m": {
+   "category": "modular_wall",
+   "lod0_tris": 156,
+   "budget_lod0": 500,
+   "within_budget": true,
+   "materials": 3,
+   "static_materials": 2,
+   "parts": 2,
+   "lods": [
+    0
+   ]
+  },
+  "corner_post": {
+   "category": "modular_wall",
+   "lod0_tris": 24,
+   "budget_lod0": 500,
+   "within_budget": true,
+   "materials": 2,
+   "static_materials": 2,
+   "parts": 1,
+   "lods": [
+    0
+   ]
+  },
+  "ceiling_3x3": {
+   "category": "modular_wall",
+   "lod0_tris": 48,
+   "budget_lod0": 500,
+   "within_budget": true,
+   "materials": 2,
+   "static_materials": 2,
+   "parts": 1,
+   "lods": [
+    0
+   ]
+  },
+  "vent_duct_3m": {
+   "category": "medium_prop",
+   "lod0_tris": 60,
+   "budget_lod0": 3000,
+   "within_budget": true,
+   "materials": 2,
+   "static_materials": 2,
+   "parts": 1,
+   "lods": [
+    0
+   ]
+  },
+  "pipe_straight_3m": {
+   "category": "medium_prop",
+   "lod0_tris": 328,
+   "budget_lod0": 3000,
+   "within_budget": true,
+   "materials": 2,
+   "static_materials": 2,
+   "parts": 1,
+   "lods": [
+    0,
+    1,
+    2
+   ]
+  },
+  "pipe_elbow": {
+   "category": "medium_prop",
+   "lod0_tris": 228,
+   "budget_lod0": 3000,
+   "within_budget": true,
+   "materials": 1,
+   "static_materials": 1,
+   "parts": 1,
+   "lods": [
+    0,
+    1,
+    2
+   ]
+  },
+  "pipe_broken": {
+   "category": "medium_prop",
+   "lod0_tris": 176,
+   "budget_lod0": 3000,
+   "within_budget": true,
+   "materials": 1,
+   "static_materials": 1,
+   "parts": 1,
+   "lods": [
+    0,
+    1,
+    2
+   ]
+  },
+  "valve_wheel": {
+   "category": "small_prop",
+   "lod0_tris": 252,
+   "budget_lod0": 800,
+   "within_budget": true,
+   "materials": 3,
+   "static_materials": 2,
+   "parts": 2,
+   "lods": [
+    0
+   ]
+  },
+  "emergency_light": {
+   "category": "small_prop",
+   "lod0_tris": 24,
+   "budget_lod0": 800,
+   "within_budget": true,
+   "materials": 2,
+   "static_materials": 1,
+   "parts": 2,
+   "lods": [
+    0
+   ]
+  },
+  "warning_sign": {
+   "category": "small_prop",
+   "lod0_tris": 24,
+   "budget_lod0": 800,
+   "within_budget": true,
+   "materials": 2,
+   "static_materials": 2,
+   "parts": 1,
+   "lods": [
+    0
+   ]
+  },
+  "electrical_cabinet": {
+   "category": "medium_prop",
+   "lod0_tris": 84,
+   "budget_lod0": 3000,
+   "within_budget": true,
+   "materials": 3,
+   "static_materials": 1,
+   "parts": 4,
+   "lods": [
+    0
+   ]
+  },
+  "electrical_cabinet_damaged": {
+   "category": "medium_prop",
+   "lod0_tris": 96,
+   "budget_lod0": 3000,
+   "within_budget": true,
+   "materials": 3,
+   "static_materials": 1,
+   "parts": 4,
+   "lods": [
+    0
+   ]
+  },
+  "research_station": {
+   "category": "medium_prop",
+   "lod0_tris": 96,
+   "budget_lod0": 3000,
+   "within_budget": true,
+   "materials": 3,
+   "static_materials": 2,
+   "parts": 2,
+   "lods": [
+    0
+   ]
+  },
+  "storage_rack": {
+   "category": "medium_prop",
+   "lod0_tris": 132,
+   "budget_lod0": 3000,
+   "within_budget": true,
+   "materials": 2,
+   "static_materials": 2,
+   "parts": 1,
+   "lods": [
+    0,
+    1,
+    2
+   ]
+  },
+  "containment_chamber": {
+   "category": "large_machinery",
+   "lod0_tris": 216,
+   "budget_lod0": 12000,
+   "within_budget": true,
+   "materials": 6,
+   "static_materials": 3,
+   "parts": 4,
+   "lods": [
+    0,
+    1,
+    2
+   ]
+  },
+  "debris_pile": {
+   "category": "medium_prop",
+   "lod0_tris": 36,
+   "budget_lod0": 3000,
+   "within_budget": true,
+   "materials": 2,
+   "static_materials": 2,
+   "parts": 1,
+   "lods": [
+    0
+   ]
+  },
+  "door_security": {
+   "category": "medium_prop",
+   "lod0_tris": 72,
+   "budget_lod0": 3000,
+   "within_budget": true,
+   "materials": 2,
+   "static_materials": 1,
+   "parts": 4,
+   "lods": [
+    0
+   ]
+  },
+  "door_maintenance": {
+   "category": "medium_prop",
+   "lod0_tris": 60,
+   "budget_lod0": 3000,
+   "within_budget": true,
+   "materials": 1,
+   "static_materials": 1,
+   "parts": 4,
+   "lods": [
+    0
+   ]
+  }
+ },
+ "pieces_over_budget": {},
+ "variants": {
+  "operational": {
+   "placements": 74,
+   "unique_meshes": 18,
+   "reuse_ratio": 4.11,
+   "triangles_total": 5992,
+   "objects": 106,
+   "colliders": 81,
+   "shared_materials": 5,
+   "draw_calls_naive_est": 106,
+   "draw_calls_instanced_est": 50,
+   "note": "ESTIMATES from counts (no Unity measurement): instanced = one call per unique static mesh + non-instanced separate parts"
+  },
+  "abandoned": {
+   "placements": 76,
+   "unique_meshes": 20,
+   "reuse_ratio": 3.8,
+   "triangles_total": 6076,
+   "objects": 108,
+   "colliders": 83,
+   "shared_materials": 5,
+   "draw_calls_naive_est": 108,
+   "draw_calls_instanced_est": 52,
+   "note": "ESTIMATES from counts (no Unity measurement): instanced = one call per unique static mesh + non-instanced separate parts"
+  },
+  "breach": {
+   "placements": 77,
+   "unique_meshes": 22,
+   "reuse_ratio": 3.5,
+   "triangles_total": 5960,
+   "objects": 108,
+   "colliders": 84,
+   "shared_materials": 5,
+   "draw_calls_naive_est": 108,
+   "draw_calls_instanced_est": 53,
+   "note": "ESTIMATES from counts (no Unity measurement): instanced = one call per unique static mesh + non-instanced separate parts"
+  },
+  "emergency_power": {
+   "placements": 74,
+   "unique_meshes": 18,
+   "reuse_ratio": 4.11,
+   "triangles_total": 5992,
+   "objects": 106,
+   "colliders": 81,
+   "shared_materials": 5,
+   "draw_calls_naive_est": 106,
+   "draw_calls_instanced_est": 50,
+   "note": "ESTIMATES from counts (no Unity measurement): instanced = one call per unique static mesh + non-instanced separate parts"
+  },
+  "damaged": {
+   "placements": 75,
+   "unique_meshes": 23,
+   "reuse_ratio": 3.26,
+   "triangles_total": 5948,
+   "objects": 107,
+   "colliders": 82,
+   "shared_materials": 5,
+   "draw_calls_naive_est": 107,
+   "draw_calls_instanced_est": 55,
+   "note": "ESTIMATES from counts (no Unity measurement): instanced = one call per unique static mesh + non-instanced separate parts"
+  }
+ },
+ "evidence_type": "static data analysis of kit_manifest/assembly_summary; no Unity, no render timing"
+}

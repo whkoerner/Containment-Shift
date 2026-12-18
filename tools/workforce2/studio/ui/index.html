@@ -104,6 +104,7 @@ button:disabled{cursor:not-allowed}
 </div></section>
 <!-- PRODUCTION -->
 <section class="tab" id="t-prod">
+ <div class="card" id="optCard"><h2>Optimization reports</h2><div class="small muted">Measured values from each optimization run. Unmeasured items are listed, never estimated silently.</div><button id="optBtn" onclick="loadOpt()">Load reports</button><div id="optOut" class="small"></div></div>
  <div class="card" id="progCard"><h2>Live progress</h2><div id="prog" class="small muted">Waiting for the first update…</div></div>
  <div class="card"><h2>Viewing mode and run settings</h2>
   <div id="modes"></div>
@@ -190,6 +191,7 @@ function show(k){TAB=k;localStorage.setItem("tab",k);nav();document.querySelecto
 // ---------- live progress panel (real percentages only when measured; otherwise an indeterminate indicator)
 const fmtS=s=>s==null?"-":fmtT(s);
 function bar(pct,label){return `<div class="pbar"><div class="pfill ${pct==null?"indet":""}" ${pct==null?"":`style="width:${pct}%"`}></div><span>${esc(label)}</span></div>`}
+async function loadOpt(){const b=$("#optBtn");b.disabled=true;b.textContent="Loading…";try{const r=await get("/api/optimization_reports");const rs=r.reports||[];$("#optOut").innerHTML=rs.length?rs.map(x=>{if(x.error)return `<p class="warnline">${esc(x.file)}: ${esc(x.error)}</p>`;const q=x.report;return `<h3>${esc(x.file)}</h3><table class="small"><tr><th>LOD</th><th>Triangles</th><th>Reduction</th><th>Texture</th></tr>${(q.lods||[]).map(l=>`<tr><td>${esc(l.name)}</td><td>${l.triangles}</td><td>${l.reduction_pct}%</td><td>${l.texture_size||"-"}</td></tr>`).join("")}</table><div>Source: ${q.source_triangles} tris. Bones: ${q.rig?q.rig.bones:"not rigged"}. Deformation: ${q.rig?q.rig.deformation.passed+"/"+q.rig.deformation.tests:"-"}. Not measured: ${esc((q.not_measured||[]).join("; "))}</div>`}).join(""):"No optimization reports found yet."}catch(e){$("#optOut").innerHTML=`<span class="warnline">Cannot load reports: ${esc(e.message)}</span>`}finally{b.disabled=false;b.textContent="Load reports"}}
 async function cancelTask(id){if(!confirm("Cancel the current task? The attempt in progress stops; candidates already produced are kept and you can retry later."))return;const r=await post("/api/progress/cancel",{task_id:id});toast(r.detail)}
 function paintProgress(p){
  const run=p.worker!="stopped"&&p.task_id&&p.stage&&p.stage!="idle";
