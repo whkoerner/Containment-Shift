@@ -36,5 +36,15 @@ Rectangles on a 1 m grid; platform is metadata; navigation checked on cells, not
 
 ## Next
 1. EditMode tests and the Mono hash diff are DONE in CI (20/20). Remaining: IL2CPP hash diff, open the demo scene in the Editor and view 20 seeds, tighten the demo camera framing.
-2. NGO manifest handshake in an isolated test scene.
+2. DONE on PR #13 (Linux CI): NGO manifest handshake in an isolated test scene; see "Multiplayer join" below.
 3. Modular wall/door sockets replacing primitives; more archetypes; region-scale facility lists; typed infrastructure graphs before simulated hazards.
+
+
+## Multiplayer join (implemented, PR #13; Linux CI only)
+`Core/ManifestSync.cs` + `Net/ProcGenSessionSync.cs`, decision D-014. [Run 50219579613](https://github.com/whkoerner/Containment-Shift/actions/runs/50219579613) at `20379c6`: 49 PASS / 0 FAIL / 2 NOT RUN. Matching clients (all archetypes, 4 staggered players) rebuild geometry identical to the host's; diverged and generator-mismatched clients fetch and validate; incompatible, corrupted and oversized manifests are refused with nothing built. Generator output unchanged.
+
+## Cross-backend determinism (PR #11)
+IL2CPP release Linux player regenerated all 3,000 facilities of `hashes-dotnet-1000.txt` with 0 mismatches ([run 50222320963](https://github.com/whkoerner/Containment-Shift/actions/runs/50222320963) at `942adae`, 2.9 s). With the earlier Mono EditMode result this covers .NET 8, Mono and IL2CPP on Linux. Windows IL2CPP: NOT RUN.
+
+## Walkable facility (PR #16, in progress)
+`ProcGenWalkTest` checks generated facilities with Unity colliders and a CharacterController using the player prefab's values (r 0.3, step 0.3, slope 45). Findings: the overview ramp is not walkable between floors (passes only single-floor facilities, 5/36); switchback stairs raised this to 22/36 on pg-0.1.0, then generator pg-0.2.0 (stairwell doors on short walls, D-015) to 27/36 ([run 50223689266](https://github.com/whkoerner/Containment-Shift/actions/runs/50223689266); research_wing 12/12). Remaining failures are single doorways between reached and unreached rooms; the test now names the blocking colliders. pg-0.2.0 sweep: 30,000/30,000 valid, 0 fallbacks.

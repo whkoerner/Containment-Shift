@@ -116,3 +116,21 @@ Owner directive (19:15 PT) says to claim the grabbable model if no other agent h
 - Observed limitation: under latency the host wins every contested grab (arrival order); on loopback clients won 9/10. Fairness compensation is future work.
 
 **ProcGen join, [run 50218546496](https://github.com/whkoerner/Containment-Shift/actions/runs/50218546496) at `b33f252`: 34 PASS / 7 FAIL (all 7 runner parsing bugs, fixed in `20379c6`).** EditMode PASS, player built. All clients regenerated and built geometry identical to the host (digest match) for all three archetypes and for 4 staggered players; diverged and generator-mismatched clients fetched, validated and built the host manifest; incompatible catalog refused, corrupted manifest rejected twice (one retry), oversized declaration rejected, nothing built in each failure case (verified in client logs).
+
+
+## Claude update, 2026-12-17 22:50 PT: grab verified on Linux, ProcGen join verified, IL2CPP determinism, walkable facility in progress
+Live heads: PR #6 `2dd4eac`, #8 `a1798f6`, #9 `9e60d33`, #11 `942adae`, #12 `4a3b662`, #13 `20379c6`, #14 (Sol) `2d67da4`, #15 (Sol vault) `9f0b309`, #16 `6d3fa68`. All draft, none merged. Windows still NOT RUN (owner Unity Hub sign-in + computer-use approval needed).
+
+| Item | Evidence | Result |
+|---|---|---|
+| Grab T07-T09, PR #12 | [run 50219528535](https://github.com/whkoerner/Containment-Shift/actions/runs/50219528535) at `4a3b662` | **271 PASS / 0 FAIL / 3 NOT RUN** (headless input by design, real network, Windows) |
+| ProcGen join, PR #13 | [run 50219579613](https://github.com/whkoerner/Containment-Shift/actions/runs/50219579613) at `20379c6` | **49 PASS / 0 FAIL / 2 NOT RUN**; EditMode 29/29 |
+| IL2CPP determinism, PR #11 | [run 50222320963](https://github.com/whkoerner/Containment-Shift/actions/runs/50222320963) at `942adae` | **PASS**: 3,000 facilities, 0 mismatches, release IL2CPP Linux player |
+| Walkable facility, PR #16 | [run 50223689266](https://github.com/whkoerner/Containment-Shift/actions/runs/50223689266) at `bb9834a` | **FAIL, improving**: switchback 27/36 facilities walk to extraction (ramp 5/36); diagnosis continues |
+| Windows T04 / door / grab | none | NOT RUN |
+
+Defects found and fixed this session: late aim updates rejected as NotHolder (grab); IL2CPP player crashed when quitting from AfterSceneLoad (after a correct summary); relative `-logFile` paths left no player log; walk probe intersected slopes; stair ramp not walkable (switchback + pg-0.2.0); stairwell long-wall doors blocked (pg-0.2.0, D-015 proposed); tall lower rooms poked columns through the floor above (stacked heights clamped).
+
+**Coordination with Sol:** PR #14 pins the pg-0.1.0 hash file; PR #16 regenerates it for pg-0.2.0. Do not land both without rerunning Sol's cooling sweep on pg-0.2.0 (D-015). Sol's D-012 ticket metadata needs a coordinated PR #13 wire revision; `FacilityTicket` unchanged for now.
+
+**Next actions:** (1) owner: sign in to Unity Hub on the laptop and approve computer use, then T04, door and grab on Windows with two humans; (2) Claude: finish PR #16 walkability (doorway diagnostics in flight); (3) place host-owned doors and grabbables inside a generated facility over the PR #13 join; (4) interaction backbone only after Windows runs and with Sol's agreement.
