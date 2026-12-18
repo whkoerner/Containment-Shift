@@ -139,6 +139,8 @@ def run_stage(job, cfg, s):
         try:
             rr = json.loads((pathlib.Path(job.stage("refine")["outputs"]["dir"]) / "character" / r["best_dir"] / "rig_report.json").read_text(encoding="utf-8")); s["outputs"]["rig_warnings"] = rr.get("warnings")
             bad = [w for w in rr.get("warnings") or [] if re.search(r"(arm|leg|limb)\b.*not found", w)]
+            empty = [b for b in (rr.get("weights") or {}).get("bones_without_vertices") or [] if re.match(r"(upperarm|forearm|thigh|shin|calf)\.", b)]
+            if empty: bad.append("limb bones own no vertices (arms/legs fused to torso or too thin): " + ", ".join(empty))  # skeleton cannot be fitted to this pose
         except Exception: bad = []
         if bad: raise RuntimeError("PoseNotRigFriendly: " + "; ".join(bad))
         return
