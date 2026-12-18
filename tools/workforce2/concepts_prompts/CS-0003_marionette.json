@@ -1,0 +1,8 @@
+{"id": "CS-0003",
+ "positive_common": "single full-body character concept art of an original stylized horror creature, entire body visible head to feet, centered, three-quarter front view, standing, plain flat light grey background, soft even studio lighting, unnaturally thin tall humanoid 2.5 meters, narrow ribbed torso, very long arms reaching below the knees, long articulated fingers, slightly backward-bending digitigrade legs, elongated neck, pale smooth ivory face, recessed dark eyes, irregular articulating mouth, pale ivory skin with charcoal gray and muted purple accents, subtle tendon details, slight asymmetry, unsettling posture, grounded industrial sci-fi horror, detailed, high quality",
+ "negative": "spikes, horns, large teeth, fangs, claws, blood, gore, text, watermark, logo, signature, multiple characters, cropped, cut off, extra limbs, extra fingers, fused fingers, cartoon, cute, background scenery, motion blur, low quality",
+ "candidates": [
+  {"name": "A", "text": "posture slightly hunched forward with head tilted, arms hanging loosely, calm blank expression"},
+  {"name": "B", "text": "extremely elongated neck and torso, standing very upright and rigid, head tilted sharply to one side, mouth slightly open"},
+  {"name": "C", "text": "asymmetric build with one arm noticeably longer, crouched low on bent backward legs, fingers splayed near the floor"}],
+ "width": 832, "height": 1216, "steps": 30, "cfg": 6.5}
