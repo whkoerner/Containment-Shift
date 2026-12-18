@@ -183,7 +183,7 @@ def process_comfy(w, t, c, out, reason, t_start, expected, max_tris, n_var):
             n = min(prof["round"], prof["attempts"] - len(attempts))
             batch = []
             for crop, seed in plan_round(pool, scores, n, seed0, len(attempts)):
-                k = len(attempts) + len(batch) + 1
+                k = len(attempts) + 1  # attempts already includes this round's earlier entries
                 ad = run / ("attempt-%02d" % k); ad.mkdir(parents=True, exist_ok=True)
                 rec = {"attempt": k, "dir": str(ad), "reference": crop["name"], "reference_path": crop["path"], "seed": seed, "status": "generating"}
                 gpusched.unload_ollama(cfg["ollama_url"], w.log)
