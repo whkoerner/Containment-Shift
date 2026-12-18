@@ -4,7 +4,7 @@ $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $rep = Join-Path $root 'reports'; New-Item -ItemType Directory -Force $rep | Out-Null
 $log = Join-Path $rep 'ollama-lockdown.txt'
 function L($m){ $t="$(Get-Date -Format 'HH:mm:ss') $m"; Add-Content $log $t; Write-Host $t }
-Set-Content $log "Ollama localhost lockdown $(Get-Date)"
+Add-Content $log "----"; Add-Content $log "Ollama localhost lockdown $(Get-Date)"
 $bk = Join-Path $root ("backups\ollama-lockdown-" + (Get-Date -Format 'yyyyMMdd-HHmm')); New-Item -ItemType Directory -Force $bk | Out-Null
 # backup: user env vars, ollama config files (not models), firewall rules
 Get-ChildItem Env: | Where-Object { $_.Name -like 'OLLAMA*' } | Out-File (Join-Path $bk 'process-env.txt')
@@ -20,6 +20,7 @@ L "ollama ps:`n$ps"
 if (($ps -split "`n").Count -gt 3 -and $ps -match 'UNTIL|MINUTES|FOREVER|SECONDS|HOURS') { L "ABORT: a model is loaded; not restarting a possibly-busy Ollama."; exit 2 }
 L "listeners before:"; Get-NetTCPConnection -LocalPort 11434 -State Listen -ErrorAction SilentlyContinue | ForEach-Object { L ("  " + $_.LocalAddress + ":" + $_.LocalPort + " pid " + $_.OwningProcess) }
 [Environment]::SetEnvironmentVariable('OLLAMA_HOST','127.0.0.1:11434','User')
+$env:OLLAMA_HOST='127.0.0.1:11434'   # also in this process so the restarted app inherits it now
 L "set user env OLLAMA_HOST=127.0.0.1:11434"
 # stop only Ollama processes on 11434 owner + tray app (NOT the private worker instance on 11435, identified by pid file)
 $priv = $null; $pf = Join-Path $root 'production\control\ollama.pid'; if (Test-Path $pf) { $priv = [int](Get-Content $pf) }
