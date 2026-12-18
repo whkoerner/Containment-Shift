@@ -35,3 +35,12 @@ owner: Claude (claude/local-workforce-v2)
 - The official Blender Lab setup pages (blender.org/lab/mcp-server, projects.blender.org wiki) cannot be fetched by this session's web tool (robots disallowed). Install steps must come from the owner or the browser, not guesses.
 ## Not yet done
 Steps 1-17 except Step 0. Acceptance tests: all NOT RUN.
+
+## Update 2026-12-17 (late) - Workforce 2.0 worker built, hardware run pending
+- Blender MCP (official v1.0.3) installed in an isolated profile; scripted MCP client test 7/7 PASS on the laptop (RTX 5070 Ti, 12 GB VRAM). Claude Desktop/Code config NOT yet connected.
+- Ollama benchmark on laptop: run 1 hung (no tool timeout) after qwen3.5:9b t1-t2 (~67-70 tok/s, 9.2-9.4 GB VRAM, model-written Blender code mostly erroring). Decision: unattended production uses structured numeric specs + trusted generators only, not model-written code or the MCP socket.
+- Built (branch `claude/local-workforce-v2`): `tools/workforce2/` worker.py (Ollama direct API, vision reference analysis, spec validation, bounded repair, reference comparison, supervisor package), blender/gen.py (families: machinery, modular_wall), blender/validate.py (export->reimport checks), concepts.py (hash-bound owner approval), wfdb.py (SQLite queue with restart recovery), import_concept.py, Approve-Concept.py (human-run), Start/Stop-Workforce.ps1, SUPERVISOR.md.
+- Tested ONLY in a Linux sandbox with the bpy 5.3.1 wheel and a FAKE LLM (4 software tests: unauthorized rejected, outdated approval rejected, repair loop, bounded failure skipped, unsupported blocked, restart recovery). NOT hardware tests; no real Ollama run of the worker yet.
+- Deployed to laptop folder `ContainmentShift-Workforce2` with 3 disposable concepts (pump, wall, unauthorized). Preliminary approvals for owner concepts remain creative feedback only.
+- Blocker: laptop screen locked; Windows launches need the user to unlock.
+- Next: unlock -> stop hung benchmark processes -> lock Ollama to 127.0.0.1 -> run worker `--once` with real Ollama on disposable concepts -> acceptance tests -> overnight run.
