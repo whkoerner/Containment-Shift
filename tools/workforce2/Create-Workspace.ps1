@@ -26,7 +26,7 @@ $items = @(
  @('01 - Open Game Creator Studio', (Join-Path $root 'Asset Studio.cmd'), ''),
  @('02 - Play Latest Game', "$ws\_tools\Play-Latest.cmd", ''),
  @('03 - Open Unity Project', "$ws\_tools\Open-Unity-Project.cmd", $proj),
- @('04 - Launch Asset Playground', "$ws\Playground\build\AssetPlayground.exe", ''),
+ @('04 - Launch Asset Playground', "$ws\Playground\build\AssetPlayground.exe", '-screen-fullscreen 0 -screen-width 1280 -screen-height 720'),
  @('05 - Approved Assets', (Join-Path $root 'production\output'), ''),
  @('06 - Assets Awaiting Review', (Join-Path $root 'production\awaiting_review'), ''),
  @('07 - Latest Development Report', "$ws\Reports\LATEST-DEVELOPMENT-REPORT.md", ''),

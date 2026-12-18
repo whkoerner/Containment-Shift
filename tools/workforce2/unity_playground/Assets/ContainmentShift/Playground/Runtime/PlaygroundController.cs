@@ -125,7 +125,21 @@ namespace ContainmentShift.Playground
             var go = Instantiate(a.lods[Mathf.Clamp(lod, 0, a.lods.Length - 1)], pos, rot);
             if (a.material) foreach (var r in go.GetComponentsInChildren<Renderer>()) r.sharedMaterial = a.material;
             foreach (var sm in go.GetComponentsInChildren<SkinnedMeshRenderer>()) sm.updateWhenOffscreen = true;
+            AddBodyCollider(go);
             return go;
+        }
+
+        // Studio-generated test collider: a capsule fitted to the mesh bounds (the generated FBX has none), so the player and pushable props stop at the body.
+        static void AddBodyCollider(GameObject go)
+        {
+            var rs = go.GetComponentsInChildren<Renderer>(); if (rs.Length == 0) return;
+            var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
+            var cap = go.AddComponent<CapsuleCollider>();
+            Vector3 c = go.transform.InverseTransformPoint(b.center);
+            cap.center = c; cap.direction = 1;
+            cap.height = Mathf.Max(b.size.y, 0.5f);
+            cap.radius = Mathf.Clamp(Mathf.Min(b.size.x, b.size.z) * 0.5f, 0.15f, 0.45f);
+            var rb = go.AddComponent<Rigidbody>(); rb.isKinematic = true;
         }
 
         public void SpawnSelected(int count)
