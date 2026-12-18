@@ -53,3 +53,21 @@ See the [active queue](../docs/CURRENT_TASKS.md), [test plan](../docs/TEST_PLAN.
 - [PR #11](https://github.com/whkoerner/Containment-Shift/pull/11) `claude/procgen-foundation` (draft, base `fix/annex-session-controls`, commit `f3da4bf`): seed hierarchy, generator, validator, manifest, metrics, Unity demo.
 - Executed (plain .NET, not Unity): 19 tests pass; 30,000-seed sweep all valid and deterministic. Unity, demo scene and IL2CPP: NOT RUN.
 - Next executable ProcGen task: run its EditMode tests and the hash diff in Unity on the laptop (same blocker: computer use is off).
+
+
+## Claude update, 2026-12-17 17:30 PT: first real Unity evidence (GitHub Actions)
+Unity now runs in CI using the repository's existing Unity activation secrets (same method as `annex-cloud-playtest.yml`). Runner: GitHub-hosted ubuntu-24.04, image `unityci/editor:ubuntu-6000.6.7f1-base-3`. Linux only, loopback only: **this is not the Windows run (T04 still open).**
+
+**Door, [PR #9](https://github.com/whkoerner/Containment-Shift/pull/9), workflow `door-validation.yml`, run 50200241145 at `350fe4f`: success.**
+- Unity 6000.6.7f1 compiles the door with NGO 2.13.3; EditMode 12/12 pass.
+- Linux development player of `Annex_DoorTest.unity` built (CS_DOOR_AUTOMATION).
+- Scripted headless checks: 67 PASS, 0 FAIL, 2 NOT RUN (aim/E key by hand; real network). Covered: host and client toggle, simultaneous presses apply once (rev 3), out-of-range and obstructed requests rejected by the host (host log reasons OutOfRange and Obstructed), restart resets the door, 4 players (host + 3), late join gets state and snapped pose, every client-observed state was written by the host.
+- SIMULATED LOCAL impairment through the proxy: moderate (configured 50±20 ms one-way, 1% loss) measured 48.7 ms p50 added delay, in-game transport RTT median 94 ms; high (100±40 ms, 3%) measured 96.9 ms, RTT median 194 ms. All door checks passed under both. Loss rate NOT verified (only about 80 packets per run; the check needs 400+).
+- Defects found and fixed by these runs: the obstruction test position was only out of range (new pillar in the test scene, now a real obstruction); the log parser failed on the door name with a space.
+
+**ProcGen, [PR #11](https://github.com/whkoerner/Containment-Shift/pull/11), workflow `procgen-validation.yml`, run 50199149387 at `6852e2e`.**
+- Unity 6000.6.7f1 EditMode 20/20 pass, including `GeneratorMatchesCommittedHashFile`: Unity (Mono) regenerated all 3,000 facilities in `docs/procgen/hashes-dotnet-1000.txt` with identical manifest hashes (cross-runtime determinism proven for Mono; IL2CPP NOT RUN).
+- Real defect found by Unity compile and fixed: `ScreenCapture` module is not installed in this project.
+- Demo player builds, but screenshot capture FAILS: all three players hit the 180 s timeout under xvfb, 0 PNGs, no player logs written (PlayerPrefs folder under ~/.config not writable after the container run). **Open defect, next task.** Likely needs a window manager (the Annex workflow runs openbox) and a writable HOME.
+
+**Still NOT RUN:** Windows anything (T04 baseline, Windows door run), IL2CPP, real two-machine network, aim/E-key path, Unity on the laptop (Hub signed out; needs the owner to sign in).
