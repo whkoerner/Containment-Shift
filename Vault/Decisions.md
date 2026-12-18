@@ -34,3 +34,6 @@ ComfyUI (localhost-only, paid API nodes off, hash-pinned workflows, native TRELL
 
 ## Workforce ownership and quality rules (owner, 2026-12-18 04:00 PT; rules proposed by Claude)
 Owner: Claude owns local Workforce 2.0 / Asset Studio / laptop production; Astra owns gameplay, Unity and advanced algorithms; Sol inactive. Proposed by Claude, pending Astra: organic size tolerance 15 % preferred / 25 % provisional; creatures are never stretched; attached separate parts (teeth, claws, spines) are anatomy; quality default = 12 attempts keeping best + 1 variation; modular architecture is never auto-routed to image-to-3D.
+
+## 2026-12-18 — Application-first development protocol (owner decision, permanent)
+Claude builds the application; the application produces assets. Production tests originate from Studio or its queue/API. Standalone scripts, sandbox runs and manual Blender work are development aids, not acceptance evidence. See `Vault/Audits/2026-12-18-application-first-audit.md`.
