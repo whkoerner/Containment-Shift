@@ -49,6 +49,7 @@ def join_all():
     o = bpy.context.view_layer.objects.active
     bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    o.rotation_mode = "XYZ"  # glTF import uses quaternions; without this every later yaw change was silently ignored (found 2026-12-18)
     return o
 
 
@@ -127,6 +128,27 @@ def surface_smooth(o, level, rep):
     rep["surface_smooth_level"] = int(level)
 
 
+def align_yaw(o, rep):
+    """Image-to-3D models come out turned the way the reference view was drawn (a three-quarter view gives a body rotated ~30-45 degrees),
+    which inflates the bounding box and makes size checks meaningless. Rotate about Z so the footprint's minimum-area rectangle is axis-aligned.
+    Only the yaw changes; proportions are never altered. Which end is the front stays unverified (recorded)."""
+    import numpy as np
+    vs = o.data.vertices; n = len(vs)
+    co = np.empty(n * 3, dtype=np.float32); vs.foreach_get("co", co); xy = co.reshape(-1, 3)[:, :2]
+    if n > 30000: xy = xy[np.random.default_rng(0).choice(n, 30000, replace=False)]
+    best = (None, 0.0)
+    for deg in np.arange(0.0, 90.0, 0.5):
+        a = math.radians(deg); c, s_ = math.cos(a), math.sin(a)
+        x = xy[:, 0] * c - xy[:, 1] * s_; y = xy[:, 0] * s_ + xy[:, 1] * c
+        area = float((x.max() - x.min()) * (y.max() - y.min()))
+        if best[0] is None or area < best[0]: best = (area, float(deg))
+    if best[1]:
+        o.rotation_euler[2] = math.radians(best[1]); bpy.context.view_layer.update()
+        bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o
+        bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
+    rep["yaw_alignment_deg"] = best[1]
+
+
 def best_rotation_and_scale(o, expected, allow_rotate, rep):
     mn, mx = world_bounds(o); d = [mx[i] - mn[i] for i in range(3)]
     best = None
@@ -134,7 +156,8 @@ def best_rotation_and_scale(o, expected, allow_rotate, rep):
     for r in rots:
         dx, dy = (d[0], d[1]) if r in (0, 180) else (d[1], d[0])
         meas = [dx, dy, d[2]]
-        f = math.exp(sum(math.log(expected[i] / max(meas[i], 1e-9)) for i in range(3)) / 3)
+        r_ = [expected[i] / max(meas[i], 1e-9) for i in range(3)]
+        f = 2.0 / (1.0 / min(r_) + 1.0 / max(r_))  # uniform scale that minimises the worst relative axis error (never non-uniform)
         err = max(abs(meas[i] * f - expected[i]) / expected[i] for i in range(3))
         if best is None or err < best[0]: best = (err, r, f, meas)
     err, r, f, meas = best
@@ -241,6 +264,7 @@ def main():
     lvl = int(req.get("surface_smooth", 0))
     if not 0 <= lvl <= 3: raise ValueError("surface_smooth 0..3")
     surface_smooth(o, lvl, rep); stamp(rep, "components")
+    if req.get("align_yaw", True): align_yaw(o, rep)
     if exp: best_rotation_and_scale(o, exp, req.get("allow_rotate", True), rep)
     ground_and_pivot(o)
     attr = color_attr_name(o); rep["color_attribute"] = attr

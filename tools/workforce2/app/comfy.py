@@ -249,6 +249,7 @@ class ComfyServer:
 
     def start(self, wait_s=240):
         if self.client.alive():
+            if self.started_by_us: return self.client  # our own server, already up (reused across attempts of a round)
             self.log("ComfyUI already running on port %d (attached; will not be stopped by the workforce)" % self.port); return self.client
         if not self.installed(): raise ComfyError("ComfyUI is not installed at %s" % self.py)
         io = self.root / "io"; logs = self.root / "logs"
@@ -274,7 +275,7 @@ class ComfyServer:
         exe = exe_of(pid)
         if exe and pathlib.Path(exe).resolve() == self.py.resolve():
             subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True)
-            self.pidf.unlink(missing_ok=True); return "stopped pid %d" % pid
+            self.pidf.unlink(missing_ok=True); self.started_by_us = False; return "stopped pid %d" % pid
         self.pidf.unlink(missing_ok=True)
         return "recorded pid is not our ComfyUI; nothing stopped"
 
