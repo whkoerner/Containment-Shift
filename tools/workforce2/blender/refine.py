@@ -227,6 +227,91 @@ def bake_texture(high, low, attr, size, outdir, tag, rep):
     return p
 
 
+
+def unwrap_low(low, angle_deg=89.0, margin=0.003, proxy_smooth=5):
+    """UV unwrap with far fewer islands than the v1 66-degree unwrap on the noisy surface: unwrap a lightly smoothed proxy with identical
+    topology, copy its UVs back, equalise island scale from the real 3D areas and pack. Measured on CS-0002 a03 LOD0 (50k tris):
+    islands 1790 -> 865, sheet coverage 26% -> 52%, texel-density p5/p95 ratio 1.5 -> 6.2 (the cost; reported by qa_mesh)."""
+    ctx = bpy.context
+    px = low.copy(); px.data = low.data.copy(); ctx.scene.collection.objects.link(px)
+    bpy.ops.object.select_all(action="DESELECT"); px.select_set(True); ctx.view_layer.objects.active = px
+    bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT")
+    if proxy_smooth > 0: bpy.ops.mesh.vertices_smooth(factor=0.5, repeat=int(proxy_smooth))
+    try: bpy.ops.uv.smart_project(angle_limit=math.radians(angle_deg), island_margin=margin, area_weight=0.0)
+    except TypeError: bpy.ops.uv.smart_project(angle_limit=math.radians(angle_deg), island_margin=margin)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    if not low.data.uv_layers: low.data.uv_layers.new(name="UVMap")
+    src = px.data.uv_layers.active.data
+    for k, l in enumerate(low.data.uv_layers.active.data): l.uv = src[k].uv
+    bpy.data.objects.remove(px, do_unlink=True)
+    bpy.ops.object.select_all(action="DESELECT"); low.select_set(True); ctx.view_layer.objects.active = low
+    ctx.scene.tool_settings.use_uv_select_sync = True
+    bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT")
+    try: bpy.ops.uv.average_islands_scale()
+    except Exception: pass
+    try: bpy.ops.uv.pack_islands(rotate=True, margin=margin)
+    except Exception: pass
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+
+def shade_by_angle(o, sharp_deg):
+    """Smooth shading everywhere except edges sharper than sharp_deg (stored as sharp edges, exported by glTF and FBX)."""
+    bm = bmesh.new(); bm.from_mesh(o.data); bm.normal_update(); lim = math.radians(sharp_deg); n = 0
+    for f in bm.faces: f.smooth = True
+    for e in bm.edges:
+        e.smooth = True
+        if len(e.link_faces) == 2 and e.link_faces[0].normal.angle(e.link_faces[1].normal, 0.0) > lim: e.smooth = False; n += 1
+    bm.to_mesh(o.data); bm.free(); o.data.update(); return n
+
+
+def bake_maps(high, low, attr, size, outdir, name, rep, margin_px):
+    """Bake base colour (from the generator's vertex colours) and a tangent-space normal map (from the high-poly surface) onto `low`."""
+    sc = bpy.context.scene
+    hm = bpy.data.materials.new("hp_emit_" + name); hm.use_nodes = True; nt = hm.node_tree
+    for n in list(nt.nodes): nt.nodes.remove(n)
+    out = nt.nodes.new("ShaderNodeOutputMaterial"); em = nt.nodes.new("ShaderNodeEmission")
+    if attr:
+        at = nt.nodes.new("ShaderNodeAttribute"); at.attribute_name = attr; nt.links.new(at.outputs["Color"], em.inputs["Color"])
+    nt.links.new(em.outputs["Emission"], out.inputs["Surface"])
+    high.data.materials.clear(); high.data.materials.append(hm)
+    base = bpy.data.images.new(name + "_basecolor", size, size, alpha=False); base.colorspace_settings.name = "sRGB"
+    nrm = bpy.data.images.new(name + "_normal", size, size, alpha=False, float_buffer=False); nrm.colorspace_settings.name = "Non-Color"
+    lm = bpy.data.materials.new(name + "_mat"); lm.use_nodes = True; lnt = lm.node_tree; bsdf = lnt.nodes.get("Principled BSDF")
+    tb = lnt.nodes.new("ShaderNodeTexImage"); tb.image = base; lnt.links.new(tb.outputs["Color"], bsdf.inputs["Base Color"])
+    tn = lnt.nodes.new("ShaderNodeTexImage"); tn.image = nrm
+    nm = lnt.nodes.new("ShaderNodeNormalMap"); nm.space = "TANGENT"; nm.uv_map = low.data.uv_layers.active.name
+    lnt.links.new(tn.outputs["Color"], nm.inputs["Color"]); lnt.links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
+    bsdf.inputs["Roughness"].default_value = 0.6
+    low.data.materials.clear(); low.data.materials.append(lm)
+    sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.samples = 1; sc.cycles.use_denoising = False
+    b = sc.render.bake; b.use_selected_to_active = True; b.cage_extrusion = 0.01 * max(low.dimensions); b.max_ray_distance = 0.05 * max(low.dimensions)
+    b.margin = int(margin_px); b.margin_type = "EXTEND"; b.normal_space = "TANGENT"
+    bpy.ops.object.select_all(action="DESELECT"); high.select_set(True); low.select_set(True); bpy.context.view_layer.objects.active = low
+    t = time.time(); times = {}
+    lnt.nodes.active = tb; bpy.ops.object.bake(type="EMIT"); times["basecolor"] = round(time.time() - t, 1)
+    t = time.time(); lnt.nodes.active = tn; bpy.ops.object.bake(type="NORMAL"); times["normal"] = round(time.time() - t, 1)
+    pb = os.path.join(outdir, name + "_basecolor.png"); base.filepath_raw = pb; base.file_format = "PNG"; base.save(); base.pack()
+    pn = os.path.join(outdir, name + "_normal.png"); nrm.filepath_raw = pn; nrm.file_format = "PNG"; nrm.save(); nrm.pack()
+    rep.setdefault("bake_seconds_by_lod", {})[name] = times
+    return pb, pn
+
+
+def build_lod_v2(hi, tris, name, size, outdir, attr, rep, sharp_deg, bake=True):
+    """One LOD, decimated straight from the clean high-poly (not from an already UV-split lower LOD), unwrapped, shaded by angle, baked."""
+    d = decimate(hi, tris, name); d.data.materials.clear()
+    unwrap_low(d)
+    nsharp = shade_by_angle(d, sharp_deg)
+    info = {"name": name, "triangles": tri_count(d), "sharp_edges": nsharp, "texture_size": size}
+    if bake and attr:
+        try:
+            pb, pn = bake_maps(hi, d, attr, size, outdir, name, rep, margin_px=max(4, size // 128))
+            info["basecolor"] = os.path.basename(pb); info["normal"] = os.path.basename(pn)
+        except Exception as e:
+            info["bake_error"] = repr(e)[:300]
+            if attr: make_vertex_color_material(d, attr)
+    return d, info
+
+
 def render_previews(objs, outdir, tag):
     sc = bpy.context.scene
     for x in [x for x in bpy.data.objects if x.type in ("CAMERA", "LIGHT")]: bpy.data.objects.remove(x)
@@ -270,26 +355,43 @@ def main():
     if exp: best_rotation_and_scale(o, exp, req.get("allow_rotate", True), rep)
     ground_and_pivot(o)
     attr = color_attr_name(o); rep["color_attribute"] = attr
-    lod0 = decimate(o, max_tris, tag + "_LOD0"); stamp(rep, "decimate_lod0")
-    baked = None
-    if attr and req.get("bake", True):
-        try: baked = bake_texture(o, lod0, attr, size, str(outdir), tag, rep)
-        except Exception as e: rep["bake_error"] = repr(e)[:400]
-    if baked is None and attr:
-        make_vertex_color_material(lod0, attr)
-        # keep colour attribute on the decimated copy (modifier interpolates it)
-    stamp(rep, "texture")
-    lod0.data.update(); bpy.context.view_layer.update()
-    mn, mx = world_bounds(lod0); dims = [round(mx[i] - mn[i], 4) for i in range(3)]
-    rep["lod0"] = {"triangles": tri_count(lod0), "dims_m": dims, "bbox_min": [round(x, 4) for x in mn], "integrity": integrity(lod0), "texture": baked and os.path.basename(baked), "texture_size": baked and size}
-    rep["high_poly_reference_triangles"] = tri_count(o)
-    # LODs
-    lods = []
-    for i, r in enumerate(req.get("lod_ratios", [0.5, 0.2]), start=1):
-        l = decimate(lod0, max(200, int(tri_count(lod0) * r)), "%s_LOD%d" % (tag, i)); l.data.materials.clear()
-        for m in lod0.data.materials: l.data.materials.append(m)
-        lods.append(l); rep.setdefault("lods", []).append({"name": l.name, "triangles": tri_count(l)})
-    stamp(rep, "lods")
+    pipeline = req.get("pipeline", "v2"); rep["pipeline"] = pipeline
+    if pipeline not in ("v1", "v2"): raise ValueError("pipeline must be v1|v2")
+    if pipeline == "v2":
+        sharp = float(req.get("sharp_angle", 60.0)); rep["sharp_angle_deg"] = sharp
+        lods = []
+        lod0, info0 = build_lod_v2(o, max_tris, tag + "_LOD0", size, str(outdir), attr, rep, sharp, bake=req.get("bake", True)); stamp(rep, "lod0")
+        bpy.context.view_layer.update(); mn, mx = world_bounds(lod0); dims = [round(mx[i] - mn[i], 4) for i in range(3)]
+        rep["lod0"] = {"triangles": tri_count(lod0), "dims_m": dims, "bbox_min": [round(x, 4) for x in mn], "integrity": integrity(lod0),
+                       "texture": info0.get("basecolor"), "normal_map": info0.get("normal"), "texture_size": size, "sharp_edges": info0["sharp_edges"]}
+        rep["high_poly_reference_triangles"] = tri_count(o)
+        for i, r in enumerate(req.get("lod_ratios", [0.5, 0.2]), start=1):
+            lsize = max(512, size >> i)
+            l, info = build_lod_v2(o, max(200, int(tri_count(lod0) * r)), "%s_LOD%d" % (tag, i), lsize, str(outdir), attr, rep, sharp, bake=req.get("bake", True))
+            lods.append(l); rep.setdefault("lods", []).append(info)
+        stamp(rep, "lods")
+    else:
+        lod0 = decimate(o, max_tris, tag + "_LOD0"); stamp(rep, "decimate_lod0")
+        baked = None
+        if attr and req.get("bake", True):
+            try: baked = bake_texture(o, lod0, attr, size, str(outdir), tag, rep)
+            except Exception as e: rep["bake_error"] = repr(e)[:400]
+        if baked is None and attr:
+            make_vertex_color_material(lod0, attr)
+            # keep colour attribute on the decimated copy (modifier interpolates it)
+        stamp(rep, "texture")
+        lod0.data.update(); bpy.context.view_layer.update()
+        mn, mx = world_bounds(lod0); dims = [round(mx[i] - mn[i], 4) for i in range(3)]
+        rep["lod0"] = {"triangles": tri_count(lod0), "dims_m": dims, "bbox_min": [round(x, 4) for x in mn], "integrity": integrity(lod0), "texture": baked and os.path.basename(baked), "texture_size": baked and size}
+        rep["high_poly_reference_triangles"] = tri_count(o)
+        # LODs
+        lods = []
+        for i, r in enumerate(req.get("lod_ratios", [0.5, 0.2]), start=1):
+            l = decimate(lod0, max(200, int(tri_count(lod0) * r)), "%s_LOD%d" % (tag, i)); l.data.materials.clear()
+            for m in lod0.data.materials: l.data.materials.append(m)
+            lods.append(l); rep.setdefault("lods", []).append({"name": l.name, "triangles": tri_count(l)})
+        stamp(rep, "lods")
+
     # collider recommendation (never auto-applied)
     d = dims; hull_like = max(d[0], d[1]) / max(d[2], 1e-6)
     rep["collider_recommendation"] = {"primary": "capsule" if (hull_like < 1.6 and min(d[0], d[1]) / max(d[0], d[1]) > 0.55) else "box (or 2-3 box/capsule compounds for a long body)", "bounds_box_m": d,
@@ -308,8 +410,11 @@ def main():
     except Exception as e: rep["glb_error"] = repr(e)[:300]
     for l in lods:
         bpy.ops.object.select_all(action="DESELECT"); l.select_set(True); bpy.context.view_layer.objects.active = l
-        try: bpy.ops.export_scene.fbx(filepath=str(outdir / (l.name + ".fbx")), use_selection=True, apply_scale_options="FBX_SCALE_ALL", axis_forward="-Z", axis_up="Y", bake_space_transform=True)
+        try: bpy.ops.export_scene.fbx(filepath=str(outdir / (l.name + ".fbx")), use_selection=True, apply_scale_options="FBX_SCALE_ALL", axis_forward="-Z", axis_up="Y", bake_space_transform=True, path_mode="COPY", embed_textures=True)
         except Exception as e: rep.setdefault("lod_export_errors", []).append(repr(e)[:200])
+        if rep.get("pipeline") == "v2":
+            try: bpy.ops.export_scene.gltf(filepath=str(outdir / (l.name + ".glb")), use_selection=True, export_format="GLB")
+            except Exception as e: rep.setdefault("lod_export_errors", []).append("glb " + repr(e)[:200])
     for l in lods: l.hide_render = True
     stamp(rep, "export")
     rep["previews"] = [os.path.basename(p) for p in render_previews([lod0], str(outdir), tag)]

@@ -1,0 +1,662 @@
+{
+ "schema": 1,
+ "blender": "5.3.1",
+ "items": [
+  {
+   "label": "CS-0002_a03_raw",
+   "file": "raw_CS-0002_r001_a03_00002_.glb",
+   "mesh_objects": 1,
+   "geometry": {
+    "vertices_as_loaded": 99995,
+    "vertices_split_by_uv_or_normals": 0,
+    "vertices": 99995,
+    "edges": 299991,
+    "faces": 199994,
+    "triangles": 199994,
+    "dims_m": [
+     0.7803,
+     0.9978,
+     0.6803
+    ],
+    "bbox_diag_m": 1.4378,
+    "quads": 0,
+    "ngons": 0,
+    "loose_vertices": 0,
+    "boundary_edges": 0,
+    "non_manifold_edges": 0,
+    "degenerate_faces": 0,
+    "inconsistent_winding_edges": 0,
+    "components": 1,
+    "component_faces_top": [
+     199994
+    ],
+    "tiny_components": 0,
+    "signed_volume": 0.042796,
+    "faces_smooth_flag_pct": 100.0,
+    "has_custom_split_normals": true,
+    "dihedral_deg": {
+     "mean": 7.73,
+     "p90": 17.04,
+     "p99": 35.71,
+     "pct_over_30": 1.9,
+     "pct_over_60": 0.13,
+     "pct_over_90": 0.033
+    },
+    "tri_min_angle_deg": {
+     "mean": 38.1,
+     "p5": 20.2
+    },
+    "triangles_under_10deg_pct": 0.14,
+    "self_intersecting_face_pairs": 1,
+    "color_attributes": [
+     "Color"
+    ],
+    "uv_layers": [],
+    "materials": [
+     "Material_0"
+    ]
+   },
+   "uv": null,
+   "texture": null,
+   "renders": {
+    "textured_3q": "CS-0002_a03_raw_textured_3q.png",
+    "clay_smooth_3q": "CS-0002_a03_raw_clay_smooth_3q.png",
+    "closeup": "CS-0002_a03_raw_closeup.png"
+   },
+   "seconds": 5.9
+  },
+  {
+   "label": "CS-0002_a03_LOD0",
+   "file": "CS-0002_a03.glb",
+   "mesh_objects": 1,
+   "geometry": {
+    "vertices_as_loaded": 39584,
+    "vertices_split_by_uv_or_normals": 14586,
+    "vertices": 24998,
+    "edges": 75000,
+    "faces": 50000,
+    "triangles": 50000,
+    "dims_m": [
+     2.0294,
+     1.5866,
+     1.3849
+    ],
+    "bbox_diag_m": 2.9246,
+    "quads": 0,
+    "ngons": 0,
+    "loose_vertices": 0,
+    "boundary_edges": 0,
+    "non_manifold_edges": 0,
+    "degenerate_faces": 0,
+    "inconsistent_winding_edges": 0,
+    "components": 1,
+    "component_faces_top": [
+     50000
+    ],
+    "tiny_components": 0,
+    "signed_volume": 0.361167,
+    "faces_smooth_flag_pct": 100.0,
+    "has_custom_split_normals": true,
+    "dihedral_deg": {
+     "mean": 13.93,
+     "p90": 28.76,
+     "p99": 56.55,
+     "pct_over_30": 8.91,
+     "pct_over_60": 0.81,
+     "pct_over_90": 0.136
+    },
+    "tri_min_angle_deg": {
+     "mean": 30.2,
+     "p5": 10.6
+    },
+    "triangles_under_10deg_pct": 4.14,
+    "self_intersecting_face_pairs": 0,
+    "color_attributes": [
+     "Color",
+     "Color.001"
+    ],
+    "uv_layers": [
+     "UVMap"
+    ],
+    "materials": [
+     "CS-0002_a03_mat"
+    ]
+   },
+   "uv": {
+    "faces_out_of_0_1": 0,
+    "islands": 1788,
+    "uv_area_total": 0.2293,
+    "coverage_pct": 26.0,
+    "overlap_pct_estimate": 0.0,
+    "texel_density_log_std": 0.122,
+    "texel_density_p5_p95_ratio": 1.47
+   },
+   "texture": {
+    "size": [
+     2048,
+     2048
+    ],
+    "mean_rgb": [
+     38.6,
+     29.8,
+     28.5
+    ],
+    "near_black_pct": 45.55,
+    "seam_edges": 0,
+    "seam_color_diff_mean": 0.0,
+    "seam_color_diff_p90": 0.0,
+    "seam_samples_over_30": 0.0
+   },
+   "renders": {
+    "textured_3q": "CS-0002_a03_LOD0_textured_3q.png",
+    "clay_smooth_3q": "CS-0002_a03_LOD0_clay_smooth_3q.png",
+    "closeup": "CS-0002_a03_LOD0_closeup.png"
+   },
+   "seconds": 3.7
+  },
+  {
+   "label": "CS-0002_a03_LOD1",
+   "file": "CS-0002_a03_LOD1.fbx",
+   "mesh_objects": 1,
+   "geometry": {
+    "vertices_as_loaded": 12498,
+    "vertices_split_by_uv_or_normals": 0,
+    "vertices": 12498,
+    "edges": 37500,
+    "faces": 25000,
+    "triangles": 25000,
+    "dims_m": [
+     2.0287,
+     1.5862,
+     1.3859
+    ],
+    "bbox_diag_m": 2.9244,
+    "quads": 0,
+    "ngons": 0,
+    "loose_vertices": 0,
+    "boundary_edges": 0,
+    "non_manifold_edges": 0,
+    "degenerate_faces": 0,
+    "inconsistent_winding_edges": 0,
+    "components": 1,
+    "component_faces_top": [
+     25000
+    ],
+    "tiny_components": 0,
+    "signed_volume": 0.360874,
+    "faces_smooth_flag_pct": 100.0,
+    "has_custom_split_normals": true,
+    "dihedral_deg": {
+     "mean": 18.83,
+     "p90": 38.12,
+     "p99": 73.52,
+     "pct_over_30": 17.97,
+     "pct_over_60": 2.34,
+     "pct_over_90": 0.381
+    },
+    "tri_min_angle_deg": {
+     "mean": 29.7,
+     "p5": 10.1
+    },
+    "triangles_under_10deg_pct": 4.79,
+    "self_intersecting_face_pairs": 0,
+    "color_attributes": [
+     "Color"
+    ],
+    "uv_layers": [
+     "UVMap"
+    ],
+    "materials": [
+     "CS-0002_a03_mat"
+    ]
+   },
+   "uv": {
+    "faces_out_of_0_1": 0,
+    "islands": 1569,
+    "uv_area_total": 0.2187,
+    "coverage_pct": 24.6,
+    "overlap_pct_estimate": 0.0,
+    "texel_density_log_std": 0.266,
+    "texel_density_p5_p95_ratio": 2.21
+   },
+   "texture": {
+    "size": [
+     2048,
+     2048
+    ],
+    "mean_rgb": [
+     38.6,
+     29.8,
+     28.5
+    ],
+    "near_black_pct": 45.55,
+    "seam_edges": 9133,
+    "seam_color_diff_mean": 4.97,
+    "seam_color_diff_p90": 11.0,
+    "seam_samples_over_30": 1.7
+   },
+   "renders": {
+    "textured_3q": "CS-0002_a03_LOD1_textured_3q.png",
+    "clay_smooth_3q": "CS-0002_a03_LOD1_clay_smooth_3q.png",
+    "closeup": "CS-0002_a03_LOD1_closeup.png"
+   },
+   "seconds": 3.0
+  },
+  {
+   "label": "CS-0002_a03_LOD2",
+   "file": "CS-0002_a03_LOD2.fbx",
+   "mesh_objects": 1,
+   "geometry": {
+    "vertices_as_loaded": 4998,
+    "vertices_split_by_uv_or_normals": 0,
+    "vertices": 4998,
+    "edges": 15000,
+    "faces": 10000,
+    "triangles": 10000,
+    "dims_m": [
+     2.0299,
+     1.586,
+     1.3881
+    ],
+    "bbox_diag_m": 2.9262,
+    "quads": 0,
+    "ngons": 0,
+    "loose_vertices": 0,
+    "boundary_edges": 0,
+    "non_manifold_edges": 0,
+    "degenerate_faces": 0,
+    "inconsistent_winding_edges": 0,
+    "components": 1,
+    "component_faces_top": [
+     10000
+    ],
+    "tiny_components": 0,
+    "signed_volume": 0.359588,
+    "faces_smooth_flag_pct": 100.0,
+    "has_custom_split_normals": true,
+    "dihedral_deg": {
+     "mean": 28.16,
+     "p90": 57.75,
+     "p99": 112.94,
+     "pct_over_30": 35.79,
+     "pct_over_60": 9.14,
+     "pct_over_90": 2.333
+    },
+    "tri_min_angle_deg": {
+     "mean": 29.9,
+     "p5": 10.2
+    },
+    "triangles_under_10deg_pct": 4.77,
+    "self_intersecting_face_pairs": 0,
+    "color_attributes": [
+     "Color"
+    ],
+    "uv_layers": [
+     "UVMap"
+    ],
+    "materials": [
+     "CS-0002_a03_mat"
+    ]
+   },
+   "uv": {
+    "faces_out_of_0_1": 0,
+    "islands": 1248,
+    "uv_area_total": 0.2002,
+    "coverage_pct": 22.4,
+    "overlap_pct_estimate": 0.0,
+    "texel_density_log_std": 0.424,
+    "texel_density_p5_p95_ratio": 3.54
+   },
+   "texture": {
+    "size": [
+     2048,
+     2048
+    ],
+    "mean_rgb": [
+     38.6,
+     29.8,
+     28.5
+    ],
+    "near_black_pct": 45.55,
+    "seam_edges": 5179,
+    "seam_color_diff_mean": 8.42,
+    "seam_color_diff_p90": 19.33,
+    "seam_samples_over_30": 3.7
+   },
+   "renders": {
+    "textured_3q": "CS-0002_a03_LOD2_textured_3q.png",
+    "clay_smooth_3q": "CS-0002_a03_LOD2_clay_smooth_3q.png",
+    "closeup": "CS-0002_a03_LOD2_closeup.png"
+   },
+   "seconds": 2.1
+  },
+  {
+   "label": "CS-0002_a01_raw",
+   "file": "raw_CS-0002_r001_a01_00002_.glb",
+   "mesh_objects": 1,
+   "geometry": {
+    "vertices_as_loaded": 99994,
+    "vertices_split_by_uv_or_normals": 0,
+    "vertices": 99994,
+    "edges": 299994,
+    "faces": 199996,
+    "triangles": 199996,
+    "dims_m": [
+     0.8583,
+     1.0003,
+     0.7438
+    ],
+    "bbox_diag_m": 1.5134,
+    "quads": 0,
+    "ngons": 0,
+    "loose_vertices": 0,
+    "boundary_edges": 0,
+    "non_manifold_edges": 0,
+    "degenerate_faces": 0,
+    "inconsistent_winding_edges": 0,
+    "components": 1,
+    "component_faces_top": [
+     199996
+    ],
+    "tiny_components": 0,
+    "signed_volume": 0.0526,
+    "faces_smooth_flag_pct": 100.0,
+    "has_custom_split_normals": true,
+    "dihedral_deg": {
+     "mean": 9.76,
+     "p90": 20.81,
+     "p99": 41.63,
+     "pct_over_30": 3.45,
+     "pct_over_60": 0.19,
+     "pct_over_90": 0.035
+    },
+    "tri_min_angle_deg": {
+     "mean": 36.8,
+     "p5": 18.8
+    },
+    "triangles_under_10deg_pct": 0.22,
+    "self_intersecting_face_pairs": 1,
+    "color_attributes": [
+     "Color"
+    ],
+    "uv_layers": [],
+    "materials": [
+     "Material_0"
+    ]
+   },
+   "uv": null,
+   "texture": null,
+   "renders": {
+    "textured_3q": "CS-0002_a01_raw_textured_3q.png",
+    "clay_smooth_3q": "CS-0002_a01_raw_clay_smooth_3q.png",
+    "closeup": "CS-0002_a01_raw_closeup.png"
+   },
+   "seconds": 5.5
+  },
+  {
+   "label": "CS-0002_a01_LOD0",
+   "file": "CS-0002_a01.glb",
+   "mesh_objects": 1,
+   "geometry": {
+    "vertices_as_loaded": 44860,
+    "vertices_split_by_uv_or_normals": 19864,
+    "vertices": 24996,
+    "edges": 75000,
+    "faces": 50000,
+    "triangles": 50000,
+    "dims_m": [
+     1.8536,
+     1.7194,
+     1.4668
+    ],
+    "bbox_diag_m": 2.923,
+    "quads": 0,
+    "ngons": 0,
+    "loose_vertices": 0,
+    "boundary_edges": 0,
+    "non_manifold_edges": 0,
+    "degenerate_faces": 0,
+    "inconsistent_winding_edges": 0,
+    "components": 1,
+    "component_faces_top": [
+     50000
+    ],
+    "tiny_components": 0,
+    "signed_volume": 0.402809,
+    "faces_smooth_flag_pct": 100.0,
+    "has_custom_split_normals": true,
+    "dihedral_deg": {
+     "mean": 17.83,
+     "p90": 36.07,
+     "p99": 68.84,
+     "pct_over_30": 15.7,
+     "pct_over_60": 1.84,
+     "pct_over_90": 0.313
+    },
+    "tri_min_angle_deg": {
+     "mean": 30.6,
+     "p5": 11.0
+    },
+    "triangles_under_10deg_pct": 3.68,
+    "self_intersecting_face_pairs": 1,
+    "color_attributes": [
+     "Color",
+     "Color.001"
+    ],
+    "uv_layers": [
+     "UVMap"
+    ],
+    "materials": [
+     "CS-0002_a01_mat"
+    ]
+   },
+   "uv": {
+    "faces_out_of_0_1": 0,
+    "islands": 3060,
+    "uv_area_total": 0.1354,
+    "coverage_pct": 16.9,
+    "overlap_pct_estimate": 0.0,
+    "texel_density_log_std": 0.123,
+    "texel_density_p5_p95_ratio": 1.47
+   },
+   "texture": {
+    "size": [
+     2048,
+     2048
+    ],
+    "mean_rgb": [
+     37.8,
+     18.5,
+     10.8
+    ],
+    "near_black_pct": 53.97,
+    "seam_edges": 0,
+    "seam_color_diff_mean": 0.0,
+    "seam_color_diff_p90": 0.0,
+    "seam_samples_over_30": 0.0
+   },
+   "renders": {
+    "textured_3q": "CS-0002_a01_LOD0_textured_3q.png",
+    "clay_smooth_3q": "CS-0002_a01_LOD0_clay_smooth_3q.png",
+    "closeup": "CS-0002_a01_LOD0_closeup.png"
+   },
+   "seconds": 3.8
+  },
+  {
+   "label": "CS-0002_a01_LOD1",
+   "file": "CS-0002_a01_LOD1.fbx",
+   "mesh_objects": 1,
+   "geometry": {
+    "vertices_as_loaded": 12496,
+    "vertices_split_by_uv_or_normals": 0,
+    "vertices": 12496,
+    "edges": 37500,
+    "faces": 25000,
+    "triangles": 25000,
+    "dims_m": [
+     1.8525,
+     1.7196,
+     1.467
+    ],
+    "bbox_diag_m": 2.9224,
+    "quads": 0,
+    "ngons": 0,
+    "loose_vertices": 0,
+    "boundary_edges": 0,
+    "non_manifold_edges": 0,
+    "degenerate_faces": 0,
+    "inconsistent_winding_edges": 0,
+    "components": 1,
+    "component_faces_top": [
+     25000
+    ],
+    "tiny_components": 0,
+    "signed_volume": 0.402281,
+    "faces_smooth_flag_pct": 100.0,
+    "has_custom_split_normals": true,
+    "dihedral_deg": {
+     "mean": 23.49,
+     "p90": 47.3,
+     "p99": 88.14,
+     "pct_over_30": 26.85,
+     "pct_over_60": 4.91,
+     "pct_over_90": 0.896
+    },
+    "tri_min_angle_deg": {
+     "mean": 31.2,
+     "p5": 11.3
+    },
+    "triangles_under_10deg_pct": 3.53,
+    "self_intersecting_face_pairs": 1,
+    "color_attributes": [
+     "Color"
+    ],
+    "uv_layers": [
+     "UVMap"
+    ],
+    "materials": [
+     "CS-0002_a01_mat"
+    ]
+   },
+   "uv": {
+    "faces_out_of_0_1": 0,
+    "islands": 2679,
+    "uv_area_total": 0.1272,
+    "coverage_pct": 15.6,
+    "overlap_pct_estimate": 0.0,
+    "texel_density_log_std": 0.278,
+    "texel_density_p5_p95_ratio": 2.32
+   },
+   "texture": {
+    "size": [
+     2048,
+     2048
+    ],
+    "mean_rgb": [
+     37.8,
+     18.5,
+     10.8
+    ],
+    "near_black_pct": 53.97,
+    "seam_edges": 11622,
+    "seam_color_diff_mean": 4.76,
+    "seam_color_diff_p90": 11.33,
+    "seam_samples_over_30": 0.9
+   },
+   "renders": {
+    "textured_3q": "CS-0002_a01_LOD1_textured_3q.png",
+    "clay_smooth_3q": "CS-0002_a01_LOD1_clay_smooth_3q.png",
+    "closeup": "CS-0002_a01_LOD1_closeup.png"
+   },
+   "seconds": 2.8
+  },
+  {
+   "label": "CS-0002_a01_LOD2",
+   "file": "CS-0002_a01_LOD2.fbx",
+   "mesh_objects": 1,
+   "geometry": {
+    "vertices_as_loaded": 4996,
+    "vertices_split_by_uv_or_normals": 0,
+    "vertices": 4996,
+    "edges": 15000,
+    "faces": 10000,
+    "triangles": 10000,
+    "dims_m": [
+     1.8487,
+     1.7224,
+     1.4672
+    ],
+    "bbox_diag_m": 2.9218,
+    "quads": 0,
+    "ngons": 0,
+    "loose_vertices": 0,
+    "boundary_edges": 0,
+    "non_manifold_edges": 0,
+    "degenerate_faces": 0,
+    "inconsistent_winding_edges": 0,
+    "components": 1,
+    "component_faces_top": [
+     10000
+    ],
+    "tiny_components": 0,
+    "signed_volume": 0.399829,
+    "faces_smooth_flag_pct": 100.0,
+    "has_custom_split_normals": true,
+    "dihedral_deg": {
+     "mean": 33.0,
+     "p90": 66.4,
+     "p99": 124.54,
+     "pct_over_30": 44.88,
+     "pct_over_60": 13.31,
+     "pct_over_90": 3.847
+    },
+    "tri_min_angle_deg": {
+     "mean": 32.6,
+     "p5": 12.9
+    },
+    "triangles_under_10deg_pct": 2.35,
+    "self_intersecting_face_pairs": 2,
+    "color_attributes": [
+     "Color"
+    ],
+    "uv_layers": [
+     "UVMap"
+    ],
+    "materials": [
+     "CS-0002_a01_mat"
+    ]
+   },
+   "uv": {
+    "faces_out_of_0_1": 0,
+    "islands": 2062,
+    "uv_area_total": 0.1125,
+    "coverage_pct": 13.6,
+    "overlap_pct_estimate": 0.0,
+    "texel_density_log_std": 0.438,
+    "texel_density_p5_p95_ratio": 3.85
+   },
+   "texture": {
+    "size": [
+     2048,
+     2048
+    ],
+    "mean_rgb": [
+     37.8,
+     18.5,
+     10.8
+    ],
+    "near_black_pct": 53.97,
+    "seam_edges": 6438,
+    "seam_color_diff_mean": 8.54,
+    "seam_color_diff_p90": 20.0,
+    "seam_samples_over_30": 3.7
+   },
+   "renders": {
+    "textured_3q": "CS-0002_a01_LOD2_textured_3q.png",
+    "clay_smooth_3q": "CS-0002_a01_LOD2_clay_smooth_3q.png",
+    "closeup": "CS-0002_a01_LOD2_closeup.png"
+   },
+   "seconds": 2.1
+  }
+ ]
+}
