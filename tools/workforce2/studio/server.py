@@ -280,6 +280,31 @@ def ram_total_mb():
         except Exception: return None
 
 
+def _version_file():
+    try: return json.loads((WF / "VERSION.json").read_text(encoding="utf-8"))
+    except Exception: return {}
+_RUNNING_VERSION = _version_file()  # captured at process start: tells whether the running code is older than what is installed on disk
+
+
+def app_health(c):
+    """Application version + dependency health. Everything here is measured on the machine the server runs on."""
+    disk = _version_file(); run = _RUNNING_VERSION; cc = c.get("comfyui") or {}
+    ck = None
+    try:
+        base = pathlib.Path(cc.get("root") or "")
+        ck = (base / "portable" / "ComfyUI_windows_portable" / "ComfyUI" / "models" / "checkpoints" / "sd_xl_base_1.0.safetensors").exists() if str(base) else None
+    except Exception: ck = None
+    mods = {}
+    for m in ("character_stage", "comfy_worker", "worker"):
+        try: __import__(m); mods[m] = "importable"
+        except Exception as e: mods[m] = "import error: %r" % e
+    return {"commit_running": run.get("commit"), "commit_on_disk": disk.get("commit"), "branch": disk.get("branch"), "deployed_at": disk.get("deployed_at"),
+            "restart_required": bool(disk.get("commit") and run.get("commit") != disk.get("commit")), "version_file_present": bool(disk),
+            "rigging_enabled": bool((c.get("rigging") or {}).get("enabled")), "sdxl_checkpoint_present": ck, "modules": mods,
+            "rollback": disk.get("rollback_dir")}
+
+
+
 def monitor():
     c = cfg(); d = db(); counts = d.counts(); w = worker_state()
     private_v = ollama_up(c["ollama_url"]); loaded = []
@@ -290,7 +315,7 @@ def monitor():
     return {"worker": w, "gpu": gpu_full(), "ram": {"free_mb": ram_free_mb(), "total_mb": ram_total_mb()},
             "disk": {"free_gb": round(shutil.disk_usage(c["workspace"]).free / 1e9, 1)},
             "ollama": {"private_url": c["ollama_url"], "private_version": private_v, "loaded_models": loaded, "user_instance_up": bool(ollama_up("http://127.0.0.1:11434", 1))},
-            "model": c["models"]["planner"], "blender": blender_status(), "comfyui": comfy_status(), "counts": counts,
+            "model": c["models"]["planner"], "blender": blender_status(), "comfyui": comfy_status(), "app": app_health(c), "counts": counts,
             "tasks_awaiting_review": counts.get("awaiting_review", 0), "tasks_failed": counts.get("failed", 0),
             "tasks_completed": counts.get("completed", 0) + counts.get("awaiting_review", 0), "limits": c.get("limits"), "max_hours": c["max_hours"]}
 
