@@ -11,7 +11,7 @@ namespace ContainmentShift.Playground
     /// <summary>
     /// First-person asset inspection controller for the Asset Testing Playground (standalone; it does not touch the Annex gameplay code).
     /// WASD / mouse / Shift / Space, F flashlight, G spawn, X remove, [ ] pick asset, , . animation clip, P pause, - = speed, O LOD, N x10, C clear,
-    /// L lighting, 1-5 areas, R reset, E push, Tab help. Run with -cs-autoshot <dir> for unattended screenshot evidence.
+    /// L lighting, 1-6 areas, R reset, E push, Tab help. Run with -cs-autoshot <dir> for unattended screenshot evidence.
     /// </summary>
     public class PlaygroundController : MonoBehaviour
     {
@@ -83,7 +83,7 @@ namespace ContainmentShift.Playground
             if (cc.isGrounded) { vy = -1f; if (Input.GetKeyDown(KeyCode.Space)) vy = 5f; } else vy += Physics.gravity.y * Time.deltaTime;
             move.y = vy; cc.Move(move * Time.deltaTime);
             if (Input.GetKeyDown(KeyCode.F) && flashlight) { flashlight.enabled = !flashlight.enabled; }
-            for (int k = 0; k < 5; k++) if (Input.GetKeyDown(KeyCode.Alpha1 + k) && k < catalog.areaSpawns.Length) Teleport(k);
+            for (int k = 0; k < 6; k++) if (Input.GetKeyDown(KeyCode.Alpha1 + k) && k < catalog.areaSpawns.Length) Teleport(k);
             if (Input.GetKeyDown(KeyCode.R)) Teleport(area);
             if (Input.GetKeyDown(KeyCode.L)) { lighting = (lighting + 1) % 3; ApplyLighting(); Say("Lighting: " + LightNames[lighting]); }
             if (catalog.assets.Length > 0)
@@ -266,7 +266,7 @@ namespace ContainmentShift.Playground
                 "\n" + (1000f / Mathf.Max(ms, 0.01f)).ToString("0") + " fps (" + ms.ToString("0.0") + " ms avg, MEASURED)  mem " + (Profiler.GetTotalAllocatedMemoryLong() / 1048576) + " MB  instances " + spawned.Count + "  tris " + tris + "  clip " + clip + (paused ? " (paused)" : "") + " x" + speed.ToString("0.00"), st);
             if (Time.time < toastUntil) GUI.Label(new Rect(10, Screen.height - 36, 900, 30), "<b>" + toast + "</b>", st);
             if (showHelp && !autoshot)
-                GUI.Box(new Rect(Screen.width - 380, 10, 370, 330), "CONTROLS (Tab hides)\nWASD move  Mouse look  Shift sprint  Space jump\nF flashlight   E push objects\n[ ]  choose asset    G spawn    N spawn x10    X remove    C clear\n, .  previous/next animation    P pause    - =  speed\nO  next LOD    L lighting    1-5 areas    R reset position\n1 Inspection studio  2 Industrial corridor  3 Dark chamber\n4 Animation stage    5 Physics area\n\n" + catalog.buildInfo + "\nBrowser/Blender views are not Unity validation.");
+                GUI.Box(new Rect(Screen.width - 380, 10, 370, 330), "CONTROLS (Tab hides)\nWASD move  Mouse look  Shift sprint  Space jump\nF flashlight   E push objects\n[ ]  choose asset    G spawn    N spawn x10    X remove    C clear\n, .  previous/next animation    P pause    - =  speed\nO  next LOD    L lighting    1-6 areas    R reset position\n1 Inspection studio  2 Industrial corridor  3 Dark chamber\n4 Animation stage    5 Physics area    6 Lab (CS-R0001)\n\n" + catalog.buildInfo + "\nBrowser/Blender views are not Unity validation.");
         }
     }
 }

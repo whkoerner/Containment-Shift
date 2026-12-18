@@ -147,7 +147,7 @@ namespace ContainmentShift.PlaygroundEditor
             var sunG = new GameObject("Sun"); sunG.transform.rotation = Quaternion.Euler(50, -30, 0);
             var sun = sunG.AddComponent<Light>(); sun.type = LightType.Directional; sun.intensity = 1f; sun.shadows = LightShadows.Soft;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            var names = new[] { "Inspection studio", "Industrial corridor", "Dark containment chamber", "Animation stage", "Physics area" };
+            var names = new[] { "Inspection studio", "Industrial corridor", "Dark containment chamber", "Animation stage", "Physics area", "Modular laboratory (CS-R0001)" };
             var spawns = new List<Transform>();
             // 1 studio
             var a0 = new GameObject("Area 1 " + names[0]).transform; a0.position = Vector3.zero;
@@ -180,6 +180,27 @@ namespace ContainmentShift.PlaygroundEditor
             for (int i = 0; i < 6; i++) Box("barrel " + i, new Vector3(4 + (i % 3) * 1.1f, 0.6f, 5 + (i / 3) * 1.1f), new Vector3(0.8f, 0.6f, 0.8f), metal, a4, true, PrimitiveType.Cylinder);
             var ramp = Box("ramp", new Vector3(-6, 0.6f, 2), new Vector3(3, 0.2f, 6), metal, a4); ramp.transform.localRotation = Quaternion.Euler(-15, 0, 0);
             spawns.Add(Spawn(names[4], new Vector3(0, 0, -4), 0, a4));
+            // 6 modular laboratory: assembled kit variants from the Studio (FBX in Playground/Rooms), mesh colliders generated here
+            var a5 = new GameObject("Area 6 " + names[5]).transform; a5.position = new Vector3(500, 0, 0);
+            var labs = new List<string>();
+            if (Directory.Exists(Root + "/Rooms")) foreach (var f in Directory.GetFiles(Root + "/Rooms", "*.fbx")) labs.Add(f.Replace('\\', '/'));
+            labs.Sort(); Vector3 labSpawn = new Vector3(0, 0.1f, 0); int li = 0;
+            foreach (var lp in labs)
+            {
+                var mi = AssetImporter.GetAtPath(lp) as ModelImporter;
+                if (mi != null) { mi.materialImportMode = ModelImporterMaterialImportMode.ImportStandard; mi.globalScale = 1f; mi.useFileScale = true; mi.SaveAndReimport(); }
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(lp); if (prefab == null) { warnings.Add("room not importable: " + lp); continue; }
+                var inst = (GameObject)PrefabUtility.InstantiatePrefab(prefab); inst.name = Path.GetFileNameWithoutExtension(lp); inst.transform.SetParent(a5, false);
+                inst.transform.localPosition = new Vector3(0, 0, li * 30f); // variants side by side
+                int cols = 0; foreach (var mf in inst.GetComponentsInChildren<MeshFilter>()) { if (mf.sharedMesh && mf.GetComponent<Collider>() == null) { mf.gameObject.AddComponent<MeshCollider>(); cols++; } }
+                var rs = inst.GetComponentsInChildren<Renderer>(); var bb = rs[0].bounds; foreach (var r in rs) bb.Encapsulate(r.bounds);
+                if (li == 0) labSpawn = new Vector3(bb.center.x - a5.position.x, bb.min.y + 0.15f, bb.center.z - a5.position.z);
+                for (int k = 0; k < 4; k++) Lamp(inst.name + " light " + k, LightType.Point, new Vector3(bb.center.x - a5.position.x + (k % 2 == 0 ? -3f : 3f), bb.max.y - 0.6f, bb.center.z - a5.position.z + (k < 2 ? -2.5f : 2.5f) + li * 30f), new Color(0.85f, 0.95f, 1f), 1.0f, 8f, a5);
+                warnings.Add("info: " + inst.name + " imported, " + cols + " mesh colliders, bounds " + bb.size.ToString("0.0"));
+                li++;
+            }
+            if (labs.Count == 0) warnings.Add("no lab FBX in Playground/Rooms: area 6 is empty");
+            spawns.Add(Spawn(names[5], labSpawn, 0, a5));
             // player
             var pl = new GameObject("Player"); var cc = pl.AddComponent<CharacterController>(); cc.height = 1.8f; cc.radius = 0.3f; cc.center = new Vector3(0, 0.9f, 0);
             var camG = new GameObject("Camera"); camG.tag = "MainCamera"; camG.transform.SetParent(pl.transform, false); camG.transform.localPosition = new Vector3(0, 1.6f, 0);
