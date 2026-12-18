@@ -1,0 +1,787 @@
+{
+  "profile_id": "cs-owner-procgen-v1",
+  "schema_version": 1,
+  "profile_revision": 1,
+  "status": "owner-selected preferences; interpretations are proposed; not implemented or calibrated",
+  "rating_scale": {
+    "min": 0,
+    "max": 10,
+    "semantics": "relative preference, not a direct probability or quantity"
+  },
+  "setting_count": 104,
+  "categories": [
+    {
+      "name": "Overall generation",
+      "settings": [
+        {
+          "id": "procedural_variety",
+          "label": "Procedural variety",
+          "rating": 10,
+          "kind": "variety",
+          "interpretation": "Maximize meaningful combinations across compatible generation layers; measure play differences, not hashes alone."
+        },
+        {
+          "id": "procedural_content",
+          "label": "Procedural vs. handcrafted content",
+          "rating": 8,
+          "kind": "mix",
+          "interpretation": "Favor algorithmic assembly of authored modules, rules and assets; retain authored onboarding, identity and curated landmarks."
+        },
+        {
+          "id": "mission_unpredictability",
+          "label": "Unpredictability between missions",
+          "rating": 9,
+          "kind": "variation",
+          "interpretation": "Vary initial conditions, event schedules, objectives and routes while retaining readable clues and fair rules."
+        },
+        {
+          "id": "rare_combinations",
+          "label": "Rare and unusual combinations",
+          "rating": 8,
+          "kind": "variety",
+          "interpretation": "Enable surprising compatible cross-layer combinations through a bounded rarity budget; do not make rare events routine."
+        },
+        {
+          "id": "difficulty_variation",
+          "label": "Difficulty variation",
+          "rating": 8,
+          "kind": "spread",
+          "interpretation": "Broaden the difficulty distribution around the selected campaign tier; do not raise the average difficulty automatically."
+        },
+        {
+          "id": "emergent_gameplay",
+          "label": "Emergent gameplay",
+          "rating": 10,
+          "kind": "depth",
+          "interpretation": "Prioritize causal interactions, player choices and multiple recovery paths over scripted sequences."
+        },
+        {
+          "id": "environment_realism",
+          "label": "Realism of generated environments",
+          "rating": 8,
+          "kind": "coherence",
+          "interpretation": "Favor believable industrial adjacency, scale, access and functional infrastructure over arbitrary decoration."
+        }
+      ]
+    },
+    {
+      "name": "Entities and enemies",
+      "settings": [
+        {
+          "id": "enemy_species_variety",
+          "label": "Enemy species variety",
+          "rating": 9,
+          "kind": "variety",
+          "interpretation": "Use a broad catalog of distinct functional enemy families; avoid cosmetic-only differences."
+        },
+        {
+          "id": "enemy_population",
+          "label": "Enemy population",
+          "rating": 4,
+          "kind": "quantity",
+          "interpretation": "Keep active enemy density restrained; scale by area, difficulty and crew size, with host-side caps."
+        },
+        {
+          "id": "creature_appearance",
+          "label": "Procedural creature appearance",
+          "rating": 8,
+          "kind": "variation",
+          "interpretation": "Combine compatible authored rigs, silhouettes, materials and bounded morphs; preserve recognizable threat cues."
+        },
+        {
+          "id": "individual_traits",
+          "label": "Individual creature traits",
+          "rating": 9,
+          "kind": "variation",
+          "interpretation": "Vary senses, aggression, speed, patience and weaknesses within family-specific bounds."
+        },
+        {
+          "id": "behavior_variation",
+          "label": "Intelligence and behavior variation",
+          "rating": 9,
+          "kind": "variation",
+          "interpretation": "Combine validated perception, pursuit, ambush, retreat and response policies; preserve learnable behavior."
+        },
+        {
+          "id": "enemy_abilities",
+          "label": "Enemy abilities and mutations",
+          "rating": 8,
+          "kind": "variety",
+          "interpretation": "Compose compatible ability modules with counterplay, cooldowns and a threat budget; reject impossible combinations."
+        },
+        {
+          "id": "enemy_spawn_variation",
+          "label": "Enemy spawn location variation",
+          "rating": 9,
+          "kind": "variation",
+          "interpretation": "Select reachable, suitable spawn regions based on ecology, visibility, distance and threat budget."
+        },
+        {
+          "id": "enemy_groups",
+          "label": "Enemy group composition",
+          "rating": 6,
+          "kind": "variation",
+          "interpretation": "Permit occasional compatible group combinations; do not override the low population target."
+        },
+        {
+          "id": "rare_boss_entities",
+          "label": "Rare and boss entities",
+          "rating": 4,
+          "kind": "frequency",
+          "interpretation": "Keep major encounters uncommon and telegraphed, with distinct counterplay and optional routes when appropriate."
+        },
+        {
+          "id": "mimicry_deception",
+          "label": "Mimicry and deception",
+          "rating": 8,
+          "kind": "depth",
+          "interpretation": "Use bounded imitation of sounds, behavior and signals with discoverable inconsistencies; no required deception of accessibility or system UI."
+        },
+        {
+          "id": "passive_entities",
+          "label": "Neutral and passive entities",
+          "rating": 3,
+          "kind": "quantity",
+          "interpretation": "Include occasional non-hostile entities; avoid crowding the industrial atmosphere."
+        },
+        {
+          "id": "entity_interactions",
+          "label": "Interactions between entities",
+          "rating": 8,
+          "kind": "depth",
+          "interpretation": "Enable selected compatible reactions such as avoidance, competition, distraction or pursuit, bounded by performance."
+        }
+      ]
+    },
+    {
+      "name": "World and facility generation",
+      "settings": [
+        {
+          "id": "region_variety",
+          "label": "World and region variety",
+          "rating": 9,
+          "kind": "variety",
+          "interpretation": "Generate distinct region identities and facility pools on demand; no requirement for infinite physical streaming."
+        },
+        {
+          "id": "biome_variety",
+          "label": "Biome and environment variety",
+          "rating": 8,
+          "kind": "variety",
+          "interpretation": "Use coherent environmental profiles that affect architecture, weather, equipment and hazard eligibility."
+        },
+        {
+          "id": "facility_types",
+          "label": "Facility types",
+          "rating": 10,
+          "kind": "variety",
+          "interpretation": "Expand data-driven facility archetypes with different topology, function and mission opportunities."
+        },
+        {
+          "id": "facility_size_variation",
+          "label": "Facility size variation",
+          "rating": 8,
+          "kind": "spread",
+          "interpretation": "Vary footprint and exploration scale within mission, performance and travel-time budgets."
+        },
+        {
+          "id": "floor_count",
+          "label": "Number of floors",
+          "rating": 7,
+          "kind": "quantity",
+          "interpretation": "Favor multi-level facilities within reachable stair, elevator or ramp constraints; tune count by archetype."
+        },
+        {
+          "id": "room_shapes",
+          "label": "Room shape variation",
+          "rating": 9,
+          "kind": "variety",
+          "interpretation": "Support modular nonrectangular, irregular and multi-cell room shapes when collision and navigation are proven."
+        },
+        {
+          "id": "room_purposes",
+          "label": "Room purpose variety",
+          "rating": 10,
+          "kind": "variety",
+          "interpretation": "Create many functional room archetypes with associated equipment, access and mission roles."
+        },
+        {
+          "id": "corridor_branching",
+          "label": "Corridors and branching pathways",
+          "rating": 9,
+          "kind": "depth",
+          "interpretation": "Favor branches, loops and junctions with bounded dead ends and clear route readability."
+        },
+        {
+          "id": "alternative_routes",
+          "label": "Alternative routes and shortcuts",
+          "rating": 8,
+          "kind": "availability",
+          "interpretation": "Provide meaningful alternate routes where suitable; avoid cosmetic duplicates and mandatory deadlocks."
+        },
+        {
+          "id": "verticality",
+          "label": "Verticality and elevation changes",
+          "rating": 9,
+          "kind": "depth",
+          "interpretation": "Use mezzanines, shafts, ramps, stairs and elevation changes with validated traversal and clearance."
+        },
+        {
+          "id": "secret_areas",
+          "label": "Secret rooms and hidden areas",
+          "rating": 4,
+          "kind": "frequency",
+          "interpretation": "Keep optional hidden areas occasional; never require secrets for core extraction."
+        },
+        {
+          "id": "landmarks",
+          "label": "Landmarks and recognizable structures",
+          "rating": 7,
+          "kind": "availability",
+          "interpretation": "Place memorable navigation anchors and functionally identifiable rooms without excessive repetition."
+        },
+        {
+          "id": "exterior_environments",
+          "label": "Exterior environments",
+          "rating": 7,
+          "kind": "availability",
+          "interpretation": "Allow outdoor approaches, yards and exposed connectors when appropriate to region and mission."
+        },
+        {
+          "id": "underground_environments",
+          "label": "Underground environments",
+          "rating": 8,
+          "kind": "availability",
+          "interpretation": "Favor subterranean sections in suitable facility archetypes; avoid forcing them into every map."
+        }
+      ]
+    },
+    {
+      "name": "Engineering and infrastructure",
+      "settings": [
+        {
+          "id": "electrical_variation",
+          "label": "Electrical network variation",
+          "rating": 9,
+          "kind": "variety",
+          "interpretation": "Generate feasible source, bus, protection and load graphs with alternative routing possibilities."
+        },
+        {
+          "id": "fluid_variation",
+          "label": "Fluid and coolant network variation",
+          "rating": 10,
+          "kind": "variety",
+          "interpretation": "Maximize valid pump, pipe, valve, tank and cooling graph combinations with explicit conservation."
+        },
+        {
+          "id": "ventilation_variation",
+          "label": "Ventilation network variation",
+          "rating": 8,
+          "kind": "variety",
+          "interpretation": "Vary zones, duct paths, fans, dampers and dependencies; propagate hazards only by supported paths."
+        },
+        {
+          "id": "machinery_variety",
+          "label": "Machinery and equipment variety",
+          "rating": 9,
+          "kind": "variety",
+          "interpretation": "Use parameterized equipment families with distinct functions, ratings and interaction affordances."
+        },
+        {
+          "id": "equipment_placement",
+          "label": "Equipment placement variation",
+          "rating": 10,
+          "kind": "variation",
+          "interpretation": "Vary placement subject to room function, access, clearance, service connections and stable IDs."
+        },
+        {
+          "id": "infrastructure_complexity",
+          "label": "Infrastructure dependency complexity",
+          "rating": 9,
+          "kind": "depth",
+          "interpretation": "Link power, fluid and ventilation systems through explicit dependencies, limiting graph complexity by mission tier."
+        },
+        {
+          "id": "engineering_solutions",
+          "label": "Alternative engineering solutions",
+          "rating": 10,
+          "kind": "availability",
+          "interpretation": "Prefer multiple viable repair, reroute, isolation or recovery plans; require genuinely different consequences."
+        },
+        {
+          "id": "failure_frequency",
+          "label": "Equipment failure frequency",
+          "rating": 6,
+          "kind": "frequency",
+          "interpretation": "Use moderate-to-high failure opportunities with pacing, warning and difficulty budgets; not continuous breakdown."
+        },
+        {
+          "id": "failure_types",
+          "label": "Failure type variety",
+          "rating": 10,
+          "kind": "variety",
+          "interpretation": "Expand distinct causal fault classes, including trips, leaks, blockage, degradation and overheating."
+        },
+        {
+          "id": "cascade_complexity",
+          "label": "Cascading failure complexity",
+          "rating": 9,
+          "kind": "depth",
+          "interpretation": "Enable multi-system propagation and feedback while bounding event rates, numerical state and failure chains."
+        },
+        {
+          "id": "disaster_severity",
+          "label": "Disaster severity",
+          "rating": 8,
+          "kind": "intensity",
+          "interpretation": "Allow severe consequences with warnings, response windows and recoverable or fair extraction states."
+        },
+        {
+          "id": "repair_methods",
+          "label": "Repair method variety",
+          "rating": 9,
+          "kind": "variety",
+          "interpretation": "Provide distinct repair, bypass, shutdown, substitution and isolation methods with resource tradeoffs."
+        },
+        {
+          "id": "hazard_variety",
+          "label": "Environmental hazard variety",
+          "rating": 10,
+          "kind": "variety",
+          "interpretation": "Use a broad catalog of source-linked hazards with explicit propagation, detection and mitigation rules."
+        }
+      ]
+    },
+    {
+      "name": "Loot, tools and physics",
+      "settings": [
+        {
+          "id": "loot_types",
+          "label": "Loot type variety",
+          "rating": 10,
+          "kind": "variety",
+          "interpretation": "Expand distinct useful, valuable and risky loot families; avoid cosmetic duplicates counted as types."
+        },
+        {
+          "id": "loot_abundance",
+          "label": "Loot abundance",
+          "rating": 7,
+          "kind": "quantity",
+          "interpretation": "Favor generous discoverable loot within value, spawn, physical-object and extraction budgets."
+        },
+        {
+          "id": "loot_placement",
+          "label": "Loot placement variation",
+          "rating": 10,
+          "kind": "variation",
+          "interpretation": "Vary placement using room roles, accessibility, loot tables and deterministic substreams."
+        },
+        {
+          "id": "rare_valuables",
+          "label": "Rare valuable items",
+          "rating": 8,
+          "kind": "availability",
+          "interpretation": "Support desirable high-value rare items and varied discovery opportunities while keeping actual rarity meaningful."
+        },
+        {
+          "id": "tool_variety",
+          "label": "Tool and equipment variety",
+          "rating": 9,
+          "kind": "variety",
+          "interpretation": "Provide functionally different tools for diagnosis, repair, transport and hazard mitigation."
+        },
+        {
+          "id": "item_characteristics",
+          "label": "Procedural item characteristics",
+          "rating": 10,
+          "kind": "variation",
+          "interpretation": "Compose compatible condition, value, size, function and physical traits within validated item-family bounds."
+        },
+        {
+          "id": "item_shape",
+          "label": "Item size and shape variation",
+          "rating": 9,
+          "kind": "variation",
+          "interpretation": "Use modular meshes, dimensions and collider presets with validated handling, clearance and placement."
+        },
+        {
+          "id": "physical_properties",
+          "label": "Mass and physical properties",
+          "rating": 9,
+          "kind": "variation",
+          "interpretation": "Vary bounded mass, friction, inertia and handling by object family; preserve stable authoritative physics."
+        },
+        {
+          "id": "fragility",
+          "label": "Fragile and breakable objects",
+          "rating": 8,
+          "kind": "availability",
+          "interpretation": "Favor eligible objects with meaningful damage thresholds and break states; avoid universal brittleness."
+        },
+        {
+          "id": "destruction",
+          "label": "Destructible environments",
+          "rating": 9,
+          "kind": "availability",
+          "interpretation": "Favor selected destructible modules and pre-authored fracture states with host-authoritative structural changes."
+        },
+        {
+          "id": "resource_scarcity",
+          "label": "Resource scarcity",
+          "rating": 5,
+          "kind": "intensity",
+          "interpretation": "Use moderate supply pressure while ensuring essential tools or valid alternatives are obtainable."
+        },
+        {
+          "id": "cooperative_carrying",
+          "label": "Cooperative carrying opportunities",
+          "rating": 8,
+          "kind": "availability",
+          "interpretation": "Favor heavy and awkward optional items that reward teamwork; preserve solo alternatives."
+        }
+      ]
+    },
+    {
+      "name": "Missions and objectives",
+      "settings": [
+        {
+          "id": "mission_types",
+          "label": "Mission type variety",
+          "rating": 10,
+          "kind": "variety",
+          "interpretation": "Build distinct mission templates driven by facility function and state, not only different labels."
+        },
+        {
+          "id": "objective_variety",
+          "label": "Objective variety",
+          "rating": 10,
+          "kind": "variety",
+          "interpretation": "Compose engineering, recovery, retrieval, containment and extraction goals with verified prerequisites."
+        },
+        {
+          "id": "objective_count",
+          "label": "Number of objectives",
+          "rating": 6,
+          "kind": "quantity",
+          "interpretation": "Use a manageable number of active goals, scaled by mission length and tier; separate primary and optional goals."
+        },
+        {
+          "id": "optional_objectives",
+          "label": "Optional objectives",
+          "rating": 8,
+          "kind": "availability",
+          "interpretation": "Offer meaningful optional risks, rewards and discoveries; do not make them hidden requirements."
+        },
+        {
+          "id": "alternative_completion",
+          "label": "Alternative completion methods",
+          "rating": 10,
+          "kind": "availability",
+          "interpretation": "Favor objectives with multiple feasible completion plans and consequential tradeoffs."
+        },
+        {
+          "id": "mission_duration",
+          "label": "Mission duration variation",
+          "rating": 7,
+          "kind": "spread",
+          "interpretation": "Vary route scale, objective complexity and event timing within declared session-length bands."
+        },
+        {
+          "id": "complications",
+          "label": "Unexpected complications",
+          "rating": 9,
+          "kind": "variation",
+          "interpretation": "Introduce compatible changing conditions with warning and counterplay; preserve solvability after changes."
+        },
+        {
+          "id": "extraction_location",
+          "label": "Extraction location variation",
+          "rating": 8,
+          "kind": "variation",
+          "interpretation": "Choose valid accessible extraction sites and routes; communicate changes to players."
+        },
+        {
+          "id": "extraction_conditions",
+          "label": "Extraction condition variation",
+          "rating": 8,
+          "kind": "variety",
+          "interpretation": "Vary extraction prerequisites, equipment condition and timing without creating unavoidable deadlocks."
+        },
+        {
+          "id": "time_pressure",
+          "label": "Time pressure",
+          "rating": 6,
+          "kind": "intensity",
+          "interpretation": "Use moderate deadlines, surge forecasts and urgency; avoid constant countdowns."
+        },
+        {
+          "id": "risk_reward",
+          "label": "Risk and reward variation",
+          "rating": 10,
+          "kind": "variation",
+          "interpretation": "Create diverse meaningful tradeoffs among payout, equipment, time, danger and optional goals."
+        },
+        {
+          "id": "mission_endings",
+          "label": "Multiple mission endings",
+          "rating": 8,
+          "kind": "variety",
+          "interpretation": "Support success, partial success, abandonment, loss and consequence variants according to actual state."
+        }
+      ]
+    },
+    {
+      "name": "Horror and dynamic events",
+      "settings": [
+        {
+          "id": "encounter_frequency",
+          "label": "Random encounter frequency",
+          "rating": 6,
+          "kind": "frequency",
+          "interpretation": "Use moderately frequent encounter opportunities and quiet intervals; actual spawns obey population and threat limits."
+        },
+        {
+          "id": "event_variety",
+          "label": "Dynamic event variety",
+          "rating": 10,
+          "kind": "variety",
+          "interpretation": "Compose many compatible state-driven and seeded events with distinct consequences."
+        },
+        {
+          "id": "psychological_horror",
+          "label": "Psychological horror",
+          "rating": 8,
+          "kind": "intensity",
+          "interpretation": "Favor uncertainty, atmosphere, misleading cues and anticipation without relying on constant attacks."
+        },
+        {
+          "id": "environmental_storytelling",
+          "label": "Environmental storytelling",
+          "rating": 8,
+          "kind": "variety",
+          "interpretation": "Generate coherent evidence of previous incidents using authored fragments and facility state."
+        },
+        {
+          "id": "anomalies",
+          "label": "Unexplained anomalies",
+          "rating": 7,
+          "kind": "availability",
+          "interpretation": "Include unusual but bounded phenomena with consistent hidden rules and discoverable counterplay."
+        },
+        {
+          "id": "sudden_scares",
+          "label": "Sudden scares",
+          "rating": 3,
+          "kind": "frequency",
+          "interpretation": "Use jump scares sparingly; apply cooldowns and accessibility controls."
+        },
+        {
+          "id": "slow_tension",
+          "label": "Slow-building tension",
+          "rating": 9,
+          "kind": "intensity",
+          "interpretation": "Favor pacing curves with quiet periods, warning signs, escalation and release."
+        },
+        {
+          "id": "false_alarms",
+          "label": "False alarms and misleading signals",
+          "rating": 8,
+          "kind": "availability",
+          "interpretation": "Allow convincing but diagnosable in-world false signals; retain trustworthy accessibility and system messaging."
+        },
+        {
+          "id": "unexpected_equipment",
+          "label": "Unexpected equipment behavior",
+          "rating": 8,
+          "kind": "variation",
+          "interpretation": "Use intermittent faults and state-dependent behavior with inspectable causes rather than arbitrary rule changes."
+        },
+        {
+          "id": "safe_area_variation",
+          "label": "Safe area unpredictability",
+          "rating": 7,
+          "kind": "variation",
+          "interpretation": "Allow some perceived refuges to become compromised with warnings; preserve clearly defined guaranteed safe contexts."
+        },
+        {
+          "id": "catastrophic_events",
+          "label": "Rare catastrophic events",
+          "rating": 5,
+          "kind": "frequency",
+          "interpretation": "Permit occasional major disasters within campaign and mission budgets; require clear escalation and fair escape or loss rules."
+        }
+      ]
+    },
+    {
+      "name": "Visuals, atmosphere and audio",
+      "settings": [
+        {
+          "id": "interior_decoration",
+          "label": "Interior decoration variety",
+          "rating": 9,
+          "kind": "variety",
+          "interpretation": "Assemble compatible authored prop sets according to room role, wear and clearance budgets."
+        },
+        {
+          "id": "architectural_style",
+          "label": "Architectural style variation",
+          "rating": 8,
+          "kind": "variety",
+          "interpretation": "Use coherent facility-specific modular kits with shared sockets and readable industrial function."
+        },
+        {
+          "id": "materials_textures",
+          "label": "Materials and textures",
+          "rating": 8,
+          "kind": "variation",
+          "interpretation": "Use parameterized material families, decals and texture variants with performance limits."
+        },
+        {
+          "id": "color_palette",
+          "label": "Color palette variation",
+          "rating": 7,
+          "kind": "variation",
+          "interpretation": "Vary palette by region and room type; preserve safety-sign contrast and equipment semantics."
+        },
+        {
+          "id": "lighting_configs",
+          "label": "Lighting configurations",
+          "rating": 9,
+          "kind": "variation",
+          "interpretation": "Vary fixture layouts, circuits and lighting states according to power and room purpose."
+        },
+        {
+          "id": "visibility",
+          "label": "Darkness and visibility variation",
+          "rating": 8,
+          "kind": "variation",
+          "interpretation": "Vary visibility with bounded minimum readability, navigation cues and accessibility options."
+        },
+        {
+          "id": "deterioration",
+          "label": "Rust, damage and deterioration",
+          "rating": 9,
+          "kind": "variation",
+          "interpretation": "Drive wear, corrosion and damage details from coherent facility history and state."
+        },
+        {
+          "id": "fog",
+          "label": "Fog and atmospheric effects",
+          "rating": 7,
+          "kind": "intensity",
+          "interpretation": "Vary fog, steam and airborne effects subject to visibility, hazard and GPU budgets."
+        },
+        {
+          "id": "weather",
+          "label": "Weather conditions",
+          "rating": 7,
+          "kind": "variation",
+          "interpretation": "Use region-appropriate weather, with relevant gameplay effects only where supported."
+        },
+        {
+          "id": "ambient_audio",
+          "label": "Ambient sound variation",
+          "rating": 9,
+          "kind": "variation",
+          "interpretation": "Layer authored ambient loops and events according to zone, facility state and seeded schedules."
+        },
+        {
+          "id": "machinery_audio",
+          "label": "Procedural machinery sounds",
+          "rating": 8,
+          "kind": "variation",
+          "interpretation": "Parameterize authored or synthesized loops using load, speed, damage and operating state."
+        },
+        {
+          "id": "music_events",
+          "label": "Music and audio event variation",
+          "rating": 8,
+          "kind": "variation",
+          "interpretation": "Use adaptive music states and bounded event selection; license assets and avoid audio masking critical cues."
+        },
+        {
+          "id": "signage_details",
+          "label": "Signs, labels and environmental details",
+          "rating": 9,
+          "kind": "variation",
+          "interpretation": "Generate consistent room IDs, direction signs, equipment labels and contextual details from stable data."
+        }
+      ]
+    },
+    {
+      "name": "Economy and progression",
+      "settings": [
+        {
+          "id": "shop_inventory",
+          "label": "Shop inventory variation",
+          "rating": 8,
+          "kind": "variation",
+          "interpretation": "Vary available offers by campaign seed, region, tier and stock constraints; protect essential progression."
+        },
+        {
+          "id": "item_prices",
+          "label": "Item price variation",
+          "rating": 8,
+          "kind": "spread",
+          "interpretation": "Vary prices within bounded economy bands; prevent exploits, arbitrary inflation and inaccessible essentials."
+        },
+        {
+          "id": "contract_variety",
+          "label": "Contract variety",
+          "rating": 9,
+          "kind": "variety",
+          "interpretation": "Compose contracts from achievable mission templates, regional conditions and progression."
+        },
+        {
+          "id": "mission_rewards",
+          "label": "Mission reward variation",
+          "rating": 8,
+          "kind": "spread",
+          "interpretation": "Vary payouts and bonuses according to actual risk, objectives, performance and difficulty budgets."
+        },
+        {
+          "id": "upgrade_availability",
+          "label": "Upgrade availability variation",
+          "rating": 7,
+          "kind": "variation",
+          "interpretation": "Vary upgrade offers while ensuring critical unlocks and viable long-term progression."
+        },
+        {
+          "id": "region_progression",
+          "label": "Region progression variation",
+          "rating": 8,
+          "kind": "variation",
+          "interpretation": "Vary region unlock paths and facility availability while maintaining achievable progression."
+        },
+        {
+          "id": "persistent_consequences",
+          "label": "Persistent world consequences",
+          "rating": 9,
+          "kind": "depth",
+          "interpretation": "Persist authoritative mission outcomes, changes, damage and economy state with versioned saves."
+        },
+        {
+          "id": "lore_variety",
+          "label": "Discoverable lore variation",
+          "rating": 8,
+          "kind": "variety",
+          "interpretation": "Distribute authored lore fragments and contextual incident records coherently without contradicting canon."
+        },
+        {
+          "id": "rare_discoveries",
+          "label": "Rare long-term discoveries",
+          "rating": 8,
+          "kind": "variety",
+          "interpretation": "Provide diverse rare discoveries across campaigns; gate rarity separately to preserve surprise."
+        },
+        {
+          "id": "campaign_events",
+          "label": "Campaign event variety",
+          "rating": 9,
+          "kind": "variety",
+          "interpretation": "Compose distinct longer-term events from regional state, previous outcomes and seeded schedules."
+        }
+      ]
+    }
+  ]
+}
