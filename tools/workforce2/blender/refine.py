@@ -236,6 +236,8 @@ def render_previews(objs, outdir, tag):
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); sc.collection.objects.link(cam); sc.camera = cam; cam.data.clip_end = 1000
     sc.render.engine = "BLENDER_WORKBENCH"; sc.render.resolution_x = 800; sc.render.resolution_y = 600
     sc.display.shading.light = "STUDIO"; sc.display.shading.color_type = "TEXTURE"
+    sc.display.shading.background_type = "VIEWPORT"; sc.display.shading.background_color = (0.32, 0.33, 0.35)  # mid grey: dark creatures stay readable
+    sc.view_settings.exposure = 0.8; sc.display.shading.show_cavity = True
     views = {"three_quarter": (1.2, -1.4, 0.8), "front": (0, -2.0, 0.2), "side": (2.0, 0, 0.2), "rear": (0, 2.0, 0.2), "top": (0, -0.01, 2.2)}
     out = []
     for vn, d in views.items():

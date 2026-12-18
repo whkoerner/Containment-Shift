@@ -1,0 +1,202 @@
+{
+ "source": "/mnt/user-data/uploads/ContainmentShift-Workforce2/production/output/CS-0002/rev-001/comfy-cand-2/comfy/CS-0002_r001_v2_00001_.glb",
+ "tag": "CS-0002_v2_repair",
+ "timings_s": {
+  "import": 0.5,
+  "cleanup": 1.8,
+  "components": 2.6,
+  "decimate_lod0": 3.1,
+  "texture": 6.2,
+  "lods": 6.7,
+  "export": 6.9,
+  "done": 9.1
+ },
+ "source_mesh": {
+  "triangles": 199996,
+  "attributes": [
+   "Color"
+  ]
+ },
+ "cleanup": {
+  "vertices_before": 99988,
+  "vertices_after": 99987,
+  "islands_removed": 0
+ },
+ "components": {
+  "count": 8,
+  "by_kind": {
+   "main": 1,
+   "attached": 0,
+   "separate_subject": 7,
+   "debris": 0
+  },
+  "isolate": "main_subject",
+  "removed_faces": 134386,
+  "main_share": 0.328,
+  "list": [
+   {
+    "faces": 65610,
+    "kind": "main",
+    "size": [
+     0.2498,
+     0.4033,
+     0.3224
+    ]
+   },
+   {
+    "faces": 23126,
+    "kind": "separate_subject",
+    "size": [
+     0.1809,
+     0.2518,
+     0.1584
+    ]
+   },
+   {
+    "faces": 22870,
+    "kind": "separate_subject",
+    "size": [
+     0.1897,
+     0.2714,
+     0.15
+    ]
+   },
+   {
+    "faces": 22814,
+    "kind": "separate_subject",
+    "size": [
+     0.1959,
+     0.2448,
+     0.1554
+    ]
+   },
+   {
+    "faces": 19396,
+    "kind": "separate_subject",
+    "size": [
+     0.1597,
+     0.2063,
+     0.1541
+    ]
+   },
+   {
+    "faces": 17562,
+    "kind": "separate_subject",
+    "size": [
+     0.1617,
+     0.1978,
+     0.1314
+    ]
+   },
+   {
+    "faces": 15550,
+    "kind": "separate_subject",
+    "size": [
+     0.1602,
+     0.1789,
+     0.1871
+    ]
+   },
+   {
+    "faces": 13068,
+    "kind": "separate_subject",
+    "size": [
+     0.0955,
+     0.1581,
+     0.1562
+    ]
+   }
+  ]
+ },
+ "surface_smooth_level": 1,
+ "yaw_alignment_deg": 87.0,
+ "fit": {
+  "measured_before": [
+   0.403,
+   0.2464,
+   0.3214
+  ],
+  "expected": [
+   2.4,
+   1.4,
+   1.2
+  ],
+  "rotation_z_deg": 0,
+  "uniform_scale": 4.5895,
+  "max_axis_error_after": 0.2294
+ },
+ "color_attribute": "Color",
+ "bake_seconds": 2.6,
+ "lod0": {
+  "triangles": 30000,
+  "dims_m": [
+   1.8484,
+   1.1308,
+   1.476
+  ],
+  "bbox_min": [
+   -0.9241,
+   -0.5652,
+   -0.0006
+  ],
+  "integrity": {
+   "vertices": 14986,
+   "edges": 45000,
+   "faces": 30000,
+   "non_manifold_edges": 0,
+   "loose_vertices": 0,
+   "components": 1
+  },
+  "texture": "CS-0002_v2_repair_basecolor.png",
+  "texture_size": 2048
+ },
+ "high_poly_reference_triangles": 65610,
+ "lods": [
+  {
+   "name": "CS-0002_v2_repair_LOD1",
+   "triangles": 15000
+  },
+  {
+   "name": "CS-0002_v2_repair_LOD2",
+   "triangles": 6000
+  }
+ ],
+ "collider_recommendation": {
+  "primary": "capsule",
+  "bounds_box_m": [
+   1.8484,
+   1.1308,
+   1.476
+  ],
+  "note": "Recommendation only; the generator output has no authored colliders."
+ },
+ "rigging": {
+  "status": "unrigged static mesh",
+  "note": "Organic anatomy from an image model has no skeleton; rigging preparation = grounded pivot, uniform scale, applied transforms, clean topology. A rig must be authored separately.",
+  "pivot": "bottom centre at origin",
+  "forward_axis": "unverified: rotated only to best match the expected footprint"
+ },
+ "fbx": "CS-0002_v2_repair.fbx",
+ "glb": "CS-0002_v2_repair.glb",
+ "previews": [
+  "CS-0002_v2_repair_three_quarter.png",
+  "CS-0002_v2_repair_front.png",
+  "CS-0002_v2_repair_side.png",
+  "CS-0002_v2_repair_rear.png",
+  "CS-0002_v2_repair_top.png"
+ ],
+ "blend": "CS-0002_v2_repair.blend",
+ "files": [
+  "CS-0002_v2_repair.blend",
+  "CS-0002_v2_repair.fbx",
+  "CS-0002_v2_repair.glb",
+  "CS-0002_v2_repair_LOD1.fbx",
+  "CS-0002_v2_repair_LOD2.fbx",
+  "CS-0002_v2_repair_basecolor.png",
+  "CS-0002_v2_repair_front.png",
+  "CS-0002_v2_repair_rear.png",
+  "CS-0002_v2_repair_side.png",
+  "CS-0002_v2_repair_three_quarter.png",
+  "CS-0002_v2_repair_top.png"
+ ]
+}
