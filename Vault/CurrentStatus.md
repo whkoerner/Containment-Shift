@@ -137,3 +137,13 @@ Outcome: Studio acceptance 23/23 PASS on hardware after fixing the Start pipe ha
 
 ## Claude update, 2026-12-18 10:50 PT: Bellows recovered and regenerated on the laptop
 Outcome: the original candidate was repaired on hardware (1 body instead of 9). A new Quality run produced single-creature candidates (judge 5/5, 15 % and 23 % size) in 10 minutes. Sleep/termination recovery now works on hardware, with no-sleep and hung-generation fixes added. Revision 44e4ec3 (PR #19). Evidence: tools/workforce2/evidence/bellows-cs0002-recovery. Next action: owner reviews CS-0002 in Asset Studio → All outputs. Then: Blender inspection of the new library assets, a triangle budget from the concept sheet, a sustained multi-concept unattended run, then the 8-hour overnight run with approved or disposable concepts only.
+
+
+## Claude update, 2026-12-18 12:15 PT (Workforce Phase 2: quality, rigging, animation, app reliability)
+
+Branch `claude/local-workforce-v2` (PR #19, draft). Commits: `c04a1f2` mesh QA + pipeline v2, `f73b4d1` Studio responsiveness/progress/cancel, `becc60c` rig library + pipeline + clips (synthetic humanoid), `97fc25f` CS-R0001 kit, `867165c` Marionette stand-in + rig fixes. Evidence is labelled by type under `tools/workforce2/evidence/phase2-*`.
+
+- **Sandbox only (Blender 5.3.1 headless, no GPU, no Unity, no Windows hardware run):** CS-0002 defect diagnosis (raw meshes clean; LOD faceting came from decimation/UV/normal handling), refine pipeline v2 on a03 only, rigging pipeline, procedural Marionette stand-ins A/B/C (17/20, 17/20, 18/20 deformation tests; 6/8 clips; walk and run fail foot slide/penetration limits), CS-R0001 modular kit (24 pieces, 5 variants, all measured kit and clearance checks pass), Studio browser tests (7 pass).
+- **NOT done / unverified:** Marionette generation (no concept image; no text-to-image model installed; stand-ins are not production art), UVs/PBR textures for Marionette, quadruped template, LOD skeleton transfer on real meshes, Unity import of anything, live ProcGen manifest fit, navmesh, hardware run of v2 pipeline and new Studio, mesh repair/retopology module, automated QA store in the worker, teeth/claw/finger feature preservation.
+- **Next action:** owner supplies or approves a Marionette concept image (or a local text-to-image model install); then deploy this branch to the laptop and run the smoke test; then Unity isolated-scene import of the lab kit and rigged creature on the pinned editor.
+- Rules kept: no Astra branch touched, nothing imported into the active Unity project, no spending.
