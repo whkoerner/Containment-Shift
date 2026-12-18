@@ -60,17 +60,53 @@ def blender(job, cfg, script, args, timeout):
     t = time.time(); rc, lg = worker.run_blender(cfg, WF / "blender" / script, args, timeout); job.tool("blender:" + script, [script] + list(args), rc, time.time() - t); return rc, lg
 
 
+NEG_BASE = "multiple views, turnaround, character sheet, text, watermark, extra limbs, cropped, robot, mechanical, skeleton, skull, exposed bones, ribcage, anatomy diagram, x-ray"
+POS_PREFIX = "single full-body character concept art, plain light grey background, full body head to feet, front view, one figure only, "
+CONCEPT_SCHEMA = {"type": "object", "properties": {"matches_brief": {"type": "integer"}, "skeleton_or_exposed_bones": {"type": "boolean"}, "single_full_body_figure": {"type": "boolean"}, "rig_friendly_pose": {"type": "boolean"}, "problems": {"type": "array", "items": {"type": "string"}}},
+                  "required": ["matches_brief", "skeleton_or_exposed_bones", "single_full_body_figure", "rig_friendly_pose", "problems"]}
+
+
+def score_concept(r, brief):
+    """Pure scoring rule (unit-tested). Hard rejects: not a single full figure; skeleton/exposed bones when the brief does not ask for bones."""
+    wants_bones = bool(re.search(r"skelet|skull|bone", brief.lower()))
+    if not r.get("single_full_body_figure"): return 0, "not a single full-body figure"
+    if r.get("skeleton_or_exposed_bones") and not wants_bones: return 0, "skeleton/exposed bones but the brief does not ask for them"
+    return int(r.get("matches_brief", 1)) + (1 if r.get("rig_friendly_pose") else 0), "ok"
+
+
+def select_concept(job, cfg, imgs, judge=None):
+    """Judge every candidate with the local vision model; pick the best; if none is acceptable (score<3) raise so the stage retries with a stronger negative prompt."""
+    scored = []
+    if judge is None:
+        import worker
+        llm = worker.Ollama(cfg["ollama_url"])
+        def judge(img):
+            return llm.chat_json(cfg["models"]["vision"], [{"role": "user", "content": "The image is concept art for this brief: \"%s\". Judge it strictly. matches_brief 1-5 (5 = clearly the described creature). skeleton_or_exposed_bones: true if the figure is a skeleton, has a skull face or visible ribs/bones. single_full_body_figure: true only if exactly one figure is visible head to feet. rig_friendly_pose: true if limbs are separated from the torso in a simple standing pose. List concrete problems." % job.j["brief"][:400]}], CONCEPT_SCHEMA, images=[str(img)])
+    for img in imgs:
+        try: r = judge(img); sc, why = score_concept(r, job.j["brief"])
+        except Exception as e: r, sc, why = {"error": repr(e)[:200]}, None, "judge unavailable"
+        scored.append({"image": str(img), "score": sc, "why": why, "judge": r})
+    if all(x["score"] is None for x in scored):
+        return {"reference": str(imgs[0]), "source": "SDXL first candidate (vision judge unavailable - NOT validated)", "candidates": scored}
+    best = max((x for x in scored if x["score"] is not None), key=lambda x: x["score"])
+    try:
+        import gpusched; gpusched.unload_ollama(cfg["ollama_url"], job.log)
+    except Exception as e: job.log("could not unload Ollama after judging: %r" % e)
+    if best["score"] < 3: raise RuntimeError("no acceptable concept (best score %s): %s" % (best["score"], "; ".join(x["why"] for x in scored)))
+    return {"reference": best["image"], "source": "SDXL, vision-judged best of %d" % len(imgs), "chosen_score": best["score"], "candidates": scored}
+
+
 def run_stage(job, cfg, s):
     n = s["name"]; d = job.d; out = d / n; out.mkdir(exist_ok=True); it = job.j["interpretation"]; bud = job.j["budget"]
     if n == "brief": s["outputs"] = {"interpretation": it, "budget_lod_tris": bud["lod_tris"]}; return
     if n == "concept":
         refs = job.j["reference_images"]
         if refs: s["outputs"] = {"reference": str(d / refs[0]), "source": "user reference image"}; return
-        pr = {"id": job.j["job_id"], "positive_common": "single full-body character concept art, plain light grey background, full body visible head to feet, front view, one figure only, " + job.j["brief"][:600],
-              "negative": "multiple views, turnaround, sheet, text, watermark, extra limbs, cropped, robot, mechanical", "candidates": [{"name": "A", "text": "neutral standing pose"}], "width": 832, "height": 1216, "steps": 30, "cfg": 6.5}
-        (out / "prompts.json").write_text(json.dumps(pr)); o = sh(job, "concept_gen", [sys.executable, HERE / "concept_gen.py", "--config", WF / "config.json", "--prompts", out / "prompts.json", "--out", out, "--seeds", 1], 1800)
-        imgs = sorted(out.glob("*_s0_*.png")); assert imgs, "no concept image produced: " + o.stdout[-300:]
-        s["outputs"] = {"reference": str(imgs[0]), "source": "SDXL (automatic: first candidate; no judge selection yet)"}; return
+        opts = s.get("strategy_opts", {}); neg = NEG_BASE + (", " + opts["extra_negative"] if opts.get("extra_negative") else "")
+        pr = {"id": job.j["job_id"], "positive_common": POS_PREFIX + job.j["brief"][:260], "negative": neg, "candidates": [{"name": "A", "text": "neutral standing pose"}], "width": 832, "height": 1216, "steps": 30, "cfg": 6.5}
+        (out / "prompts.json").write_text(json.dumps(pr)); o = sh(job, "concept_gen", [sys.executable, HERE / "concept_gen.py", "--config", WF / "config.json", "--prompts", out / "prompts.json", "--out", out, "--seeds", 3], 3600)
+        imgs = sorted(out.glob("*_s?_*.png")); assert imgs, "no concept image produced: " + o.stdout[-300:]
+        s["outputs"] = select_concept(job, cfg, imgs); return
     if n == "generate3d":
         ref = job.stage("concept")["outputs"]["reference"]; o = sh(job, "comfy_bench(TRELLIS)", [sys.executable, HERE / "comfy_bench.py", "--config", WF / "config.json", "--image", ref, "--out", out, "--label", "gen", "--seed", 56, "--target-res", 1024], 3600)
         g = sorted(out.rglob("*.glb")); assert g, "TRELLIS produced no GLB: " + o.stdout[-300:]; s["outputs"] = {"raw_glb": str(g[0])}; return
@@ -84,7 +120,9 @@ def run_stage(job, cfg, s):
     if n == "rig":
         if not it.get("rig_template"): s["status"] = "skipped"; return
         import character_stage, worker
-        r = character_stage.run(worker.run_blender, cfg, WF / "blender", job.stage("refine")["outputs"]["dir"], "asset", template=it["rig_template"], log=job.log)
+        def rb(c, script, args, timeout):  # same Blender runner, but every invocation is recorded in the job's tool log
+            t = time.time(); rc, lg = worker.run_blender(c, script, args, timeout); job.tool("blender:" + pathlib.Path(str(script)).name, [pathlib.Path(str(script)).name] + [pathlib.Path(str(a)).name for a in args], rc, time.time() - t); return rc, lg
+        r = character_stage.run(rb, cfg, WF / "blender", job.stage("refine")["outputs"]["dir"], "asset", template=it["rig_template"], log=job.log)
         s["outputs"] = {k: r.get(k) for k in ("ok", "best_try", "deformation", "clips", "unresolved", "bones")}; return
     if n == "room_kit": rc, lg = blender(job, cfg, "room_kit.py", [out], cfg["blender_timeout_s"] * 3); assert (out / "kit_manifest.json").exists(), lg[-300:]; s["outputs"] = {"kit": str(out)}; return
     if n == "room_assemble": rc, lg = blender(job, cfg, "room_assemble.py", [out, "render=0"], cfg["blender_timeout_s"] * 3); assert (out / "assembly_summary.json").exists(), lg[-300:]; s["outputs"] = {"lab": str(out)}; return
@@ -95,7 +133,7 @@ def run_stage(job, cfg, s):
 
 
 # failure-specific strategies: (stage, failure test) -> next options. Each differs MEANINGFULLY from the last; bounded by MAX_TRIES.
-STRATEGIES = {"refine": [{"surface_smooth": 2}, {"surface_smooth": 3, "lod3": None}]}
+STRATEGIES = {"refine": [{"surface_smooth": 2}, {"surface_smooth": 3, "lod3": None}], "concept": [{"extra_negative": "bare ribs, hollow eye sockets, bony face, emaciated corpse, gore"}, {"extra_negative": "bare ribs, hollow eye sockets, bony face, corpse, gore, horror creature with skull, undead"}]}
 MAX_TRIES = 3
 
 

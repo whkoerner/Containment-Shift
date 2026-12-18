@@ -1,0 +1,338 @@
+{
+ "client": "studio_client.py",
+ "api": "http://127.0.0.1:8765",
+ "started": "2026-12-18T13:40:58",
+ "monitor_before": {
+  "commit_running": "53652c0",
+  "commit_on_disk": "53652c0",
+  "branch": "claude/local-workforce-v2",
+  "deployed_at": "2026-12-18T21:37:32Z",
+  "restart_required": false,
+  "version_file_present": true,
+  "rigging_enabled": true,
+  "sdxl_checkpoint_present": true,
+  "modules": {
+   "character_stage": "importable",
+   "comfy_worker": "importable",
+   "worker": "importable"
+  },
+  "rollback": "backups/pre-update-20261218-210631"
+ },
+ "submit_response": {
+  "job_id": "job-20261218-134101",
+  "interpretation": {
+   "workflow": "character",
+   "category": "major_creature",
+   "rig_template": "humanoid",
+   "height_m": 2.5,
+   "has_reference_images": false,
+   "needs_concept": true,
+   "overrides_allowed": [
+    "category",
+    "rig_template",
+    "profile",
+    "height_m",
+    "asset_id"
+   ],
+   "rules_version": 1,
+   "asset_id": "CS-0003"
+  },
+  "stages": [
+   "brief",
+   "concept",
+   "generate3d",
+   "refine",
+   "rig",
+   "gate"
+  ],
+  "dir": "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\jobs\\job-20261218-134101"
+ },
+ "timeline": [
+  {
+   "t": 0.0,
+   "state": "queued",
+   "stages": [
+    [
+     "brief",
+     "pending",
+     0
+    ],
+    [
+     "concept",
+     "pending",
+     0
+    ],
+    [
+     "generate3d",
+     "pending",
+     0
+    ],
+    [
+     "refine",
+     "pending",
+     0
+    ],
+    [
+     "rig",
+     "pending",
+     0
+    ],
+    [
+     "gate",
+     "pending",
+     0
+    ]
+   ]
+  },
+  {
+   "t": 10.0,
+   "state": "running",
+   "stages": [
+    [
+     "brief",
+     "done",
+     1
+    ],
+    [
+     "concept",
+     "running",
+     1
+    ],
+    [
+     "generate3d",
+     "pending",
+     0
+    ],
+    [
+     "refine",
+     "pending",
+     0
+    ],
+    [
+     "rig",
+     "pending",
+     0
+    ],
+    [
+     "gate",
+     "pending",
+     0
+    ]
+   ]
+  },
+  {
+   "t": 70.1,
+   "state": "running",
+   "stages": [
+    [
+     "brief",
+     "done",
+     1
+    ],
+    [
+     "concept",
+     "done",
+     1
+    ],
+    [
+     "generate3d",
+     "running",
+     1
+    ],
+    [
+     "refine",
+     "pending",
+     0
+    ],
+    [
+     "rig",
+     "pending",
+     0
+    ],
+    [
+     "gate",
+     "pending",
+     0
+    ]
+   ]
+  },
+  {
+   "t": 170.2,
+   "state": "running",
+   "stages": [
+    [
+     "brief",
+     "done",
+     1
+    ],
+    [
+     "concept",
+     "done",
+     1
+    ],
+    [
+     "generate3d",
+     "done",
+     1
+    ],
+    [
+     "refine",
+     "running",
+     1
+    ],
+    [
+     "rig",
+     "pending",
+     0
+    ],
+    [
+     "gate",
+     "pending",
+     0
+    ]
+   ]
+  },
+  {
+   "t": 260.3,
+   "state": "running",
+   "stages": [
+    [
+     "brief",
+     "done",
+     1
+    ],
+    [
+     "concept",
+     "done",
+     1
+    ],
+    [
+     "generate3d",
+     "done",
+     1
+    ],
+    [
+     "refine",
+     "done",
+     1
+    ],
+    [
+     "rig",
+     "running",
+     1
+    ],
+    [
+     "gate",
+     "pending",
+     0
+    ]
+   ]
+  },
+  {
+   "t": 330.3,
+   "state": "completed",
+   "stages": [
+    [
+     "brief",
+     "done",
+     1
+    ],
+    [
+     "concept",
+     "done",
+     1
+    ],
+    [
+     "generate3d",
+     "done",
+     1
+    ],
+    [
+     "refine",
+     "done",
+     1
+    ],
+    [
+     "rig",
+     "done",
+     1
+    ],
+    [
+     "gate",
+     "done",
+     0
+    ]
+   ]
+  }
+ ],
+ "final": {
+  "job_id": "job-20261218-134101",
+  "state": "completed",
+  "created": "2026-12-18T13:41:01",
+  "category": "major_creature",
+  "workflow": "character",
+  "stages": [
+   {
+    "name": "brief",
+    "status": "done",
+    "attempts": 1,
+    "seconds": 0.0,
+    "error": null
+   },
+   {
+    "name": "concept",
+    "status": "done",
+    "attempts": 1,
+    "seconds": 63.9,
+    "error": null
+   },
+   {
+    "name": "generate3d",
+    "status": "done",
+    "attempts": 1,
+    "seconds": 103.9,
+    "error": null
+   },
+   {
+    "name": "refine",
+    "status": "done",
+    "attempts": 1,
+    "seconds": 85.0,
+    "error": null
+   },
+   {
+    "name": "rig",
+    "status": "done",
+    "attempts": 1,
+    "seconds": 72.4,
+    "error": null
+   },
+   {
+    "name": "gate",
+    "status": "done",
+    "attempts": 0,
+    "seconds": null,
+    "error": null
+   }
+  ],
+  "verdict": {
+   "gameplay_ready": false,
+   "blockers": [
+    "deformation tests failed: shoulder_raise_90_L, shoulder_forward_90_L, elbow_flex_110_L, wrist_bend_50_L, hip_flex_80_L, fingers_curl_80_L, shoulder_raise_90_R, shoulder_forward_90_R, elbow_flex_110_R, wrist_bend_50_R, hip_flex_80_R, fingers_curl_80_R, neck_nod_40",
+    "animation clips failed: walk, run, turn, attack, react, death, jaw_open"
+   ],
+   "notes": [
+    "Unity import/performance NOT tested (no Unity access)"
+   ]
+  },
+  "log_tail": [
+   "[13:41:01] stage brief attempt 1",
+   "[13:41:01] stage concept attempt 1",
+   "[13:42:05] stage generate3d attempt 1",
+   "[13:43:48] stage refine attempt 1",
+   "[13:45:13] stage rig attempt 1"
+  ]
+ },
+ "finished": "2026-12-18T13:46:31",
+ "job_dir": "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\jobs\\job-20261218-134101"
+}

@@ -1,0 +1,231 @@
+{
+ "source": "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\jobs\\job-20261218-134101\\generate3d\\comfy\\gen_00001_.glb",
+ "tag": "asset",
+ "timings_s": {
+  "import": 2.6,
+  "cleanup": 5.1,
+  "components": 7.2,
+  "lod0": 35.5,
+  "lods": 73.1,
+  "export": 75.8,
+  "done": 79.5
+ },
+ "source_mesh": {
+  "triangles": 199962,
+  "attributes": [
+   "Color"
+  ]
+ },
+ "cleanup": {
+  "vertices_before": 99893,
+  "vertices_after": 99893,
+  "islands_removed": 0
+ },
+ "nonmanifold_repair": {
+  "edges_with_more_than_2_faces": 0,
+  "faces_deleted": 0,
+  "faces_filled": 0,
+  "faces_before": 199962,
+  "faces_after": 199962
+ },
+ "components": {
+  "count": 1,
+  "by_kind": {
+   "main": 1,
+   "attached": 0,
+   "separate_subject": 0,
+   "debris": 0
+  },
+  "isolate": "none",
+  "removed_faces": 0,
+  "main_share": 1.0,
+  "list": [
+   {
+    "faces": 199962,
+    "kind": "main",
+    "size": [
+     0.47,
+     0.2112,
+     0.9998
+    ]
+   }
+  ]
+ },
+ "surface_smooth_level": 1,
+ "yaw_alignment_deg": 80.0,
+ "fit": {
+  "measured_before": [
+   0.2115,
+   0.4642,
+   0.9995
+  ],
+  "expected": [
+   1.25,
+   0.5375,
+   2.5
+  ],
+  "rotation_z_deg": 0,
+  "uniform_scale": 1.93656,
+  "max_axis_error_after": 0.6723
+ },
+ "color_attribute": "Color",
+ "pipeline": "v2",
+ "sharp_angle_deg": 60.0,
+ "pbr_extra": {
+  "asset_LOD0": {
+   "ao": "asset_LOD0_ao.png",
+   "orm": "asset_LOD0_orm.png",
+   "orm_channels": "R=AO(baked from source), G=roughness(HEURISTIC from albedo luminance and AO, not measured), B=metallic(0, organic, not measured)",
+   "emission": "not generated: generator output has no emissive data"
+  },
+  "asset_LOD1": {
+   "ao": "asset_LOD1_ao.png",
+   "orm": "asset_LOD1_orm.png",
+   "orm_channels": "R=AO(baked from source), G=roughness(HEURISTIC from albedo luminance and AO, not measured), B=metallic(0, organic, not measured)",
+   "emission": "not generated: generator output has no emissive data"
+  },
+  "asset_LOD2": {
+   "ao": "asset_LOD2_ao.png",
+   "orm": "asset_LOD2_orm.png",
+   "orm_channels": "R=AO(baked from source), G=roughness(HEURISTIC from albedo luminance and AO, not measured), B=metallic(0, organic, not measured)",
+   "emission": "not generated: generator output has no emissive data"
+  },
+  "asset_LOD3": {
+   "ao": "asset_LOD3_ao.png",
+   "orm": "asset_LOD3_orm.png",
+   "orm_channels": "R=AO(baked from source), G=roughness(HEURISTIC from albedo luminance and AO, not measured), B=metallic(0, organic, not measured)",
+   "emission": "not generated: generator output has no emissive data"
+  }
+ },
+ "bake_seconds_by_lod": {
+  "asset_LOD0": {
+   "basecolor": 2.1,
+   "normal": 2.3,
+   "ao": 6.4
+  },
+  "asset_LOD1": {
+   "basecolor": 0.8,
+   "normal": 0.9,
+   "ao": 2.4
+  },
+  "asset_LOD2": {
+   "basecolor": 0.5,
+   "normal": 0.5,
+   "ao": 0.9
+  },
+  "asset_LOD3": {
+   "basecolor": 0.5,
+   "normal": 0.5,
+   "ao": 1.1
+  }
+ },
+ "lod0": {
+  "triangles": 25000,
+  "dims_m": [
+   0.4099,
+   0.8988,
+   1.9357
+  ],
+  "bbox_min": [
+   -0.2052,
+   -0.4497,
+   0.0001
+  ],
+  "integrity": {
+   "vertices": 12412,
+   "edges": 37500,
+   "faces": 25000,
+   "non_manifold_edges": 0,
+   "loose_vertices": 0,
+   "components": 1
+  },
+  "texture": "asset_LOD0_basecolor.png",
+  "normal_map": "asset_LOD0_normal.png",
+  "texture_size": 2048,
+  "sharp_edges": 1076
+ },
+ "high_poly_reference_triangles": 199962,
+ "lods": [
+  {
+   "name": "asset_LOD1",
+   "triangles": 12000,
+   "sharp_edges": 1775,
+   "texture_size": 1024,
+   "basecolor": "asset_LOD1_basecolor.png",
+   "normal": "asset_LOD1_normal.png"
+  },
+  {
+   "name": "asset_LOD2",
+   "triangles": 5000,
+   "sharp_edges": 1816,
+   "texture_size": 512,
+   "basecolor": "asset_LOD2_basecolor.png",
+   "normal": "asset_LOD2_normal.png"
+  },
+  {
+   "name": "asset_LOD3",
+   "triangles": 1500,
+   "sharp_edges": 1025,
+   "texture_size": 512,
+   "basecolor": "asset_LOD3_basecolor.png",
+   "normal": "asset_LOD3_normal.png"
+  }
+ ],
+ "collider_recommendation": {
+  "primary": "box (or 2-3 box/capsule compounds for a long body)",
+  "bounds_box_m": [
+   0.4099,
+   0.8988,
+   1.9357
+  ],
+  "note": "Recommendation only; the generator output has no authored colliders."
+ },
+ "rigging": {
+  "status": "unrigged static mesh",
+  "note": "Organic anatomy from an image model has no skeleton; rigging preparation = grounded pivot, uniform scale, applied transforms, clean topology. A rig must be authored separately.",
+  "pivot": "bottom centre at origin",
+  "forward_axis": "unverified: rotated only to best match the expected footprint"
+ },
+ "fbx": "asset.fbx",
+ "glb": "asset.glb",
+ "previews": [
+  "asset_three_quarter.png",
+  "asset_front.png",
+  "asset_side.png",
+  "asset_rear.png",
+  "asset_top.png"
+ ],
+ "blend": "asset.blend",
+ "files": [
+  "asset.blend",
+  "asset.fbx",
+  "asset.glb",
+  "asset_LOD0_ao.png",
+  "asset_LOD0_basecolor.png",
+  "asset_LOD0_normal.png",
+  "asset_LOD0_orm.png",
+  "asset_LOD1.fbx",
+  "asset_LOD1.glb",
+  "asset_LOD1_ao.png",
+  "asset_LOD1_basecolor.png",
+  "asset_LOD1_normal.png",
+  "asset_LOD1_orm.png",
+  "asset_LOD2.fbx",
+  "asset_LOD2.glb",
+  "asset_LOD2_ao.png",
+  "asset_LOD2_basecolor.png",
+  "asset_LOD2_normal.png",
+  "asset_LOD2_orm.png",
+  "asset_LOD3.fbx",
+  "asset_LOD3.glb",
+  "asset_LOD3_ao.png",
+  "asset_LOD3_basecolor.png",
+  "asset_LOD3_normal.png",
+  "asset_LOD3_orm.png",
+  "asset_front.png",
+  "asset_rear.png",
+  "asset_side.png",
+  "asset_three_quarter.png",
+  "asset_top.png"
+ ]
+}

@@ -40,3 +40,23 @@ def test_failed_stage_stops_job_and_keeps_completed_stages(monkeypatch):
     monkeypatch.setattr(pipeline, "run_stage", fake); j = pipeline.run(jd, {})
     assert j.j["state"] == "failed" and j.stage("concept")["status"] == "done" and j.stage("generate3d")["status"] == "failed"
     assert j.j["verdict"]["gameplay_ready"] is False
+
+
+def test_concept_scoring_rejects_skeleton_unless_requested():
+    ok = {"matches_brief": 4, "skeleton_or_exposed_bones": False, "single_full_body_figure": True, "rig_friendly_pose": True, "problems": []}
+    skel = dict(ok, skeleton_or_exposed_bones=True)
+    assert pipeline.score_concept(ok, "thin creature")[0] == 5
+    assert pipeline.score_concept(skel, "thin creature with smooth face")[0] == 0
+    assert pipeline.score_concept(skel, "an undead skeleton warrior")[0] > 0
+    assert pipeline.score_concept(dict(ok, single_full_body_figure=False), "x")[0] == 0
+
+
+def test_select_concept_picks_best_and_raises_when_none_acceptable(tmp_path):
+    jd = mk(); job = pipeline.Job(jd); imgs = ["a.png", "b.png", "c.png"]
+    res = {"a.png": {"matches_brief": 2, "skeleton_or_exposed_bones": True, "single_full_body_figure": True, "rig_friendly_pose": True, "problems": []},
+           "b.png": {"matches_brief": 4, "skeleton_or_exposed_bones": False, "single_full_body_figure": True, "rig_friendly_pose": False, "problems": []},
+           "c.png": {"matches_brief": 3, "skeleton_or_exposed_bones": False, "single_full_body_figure": True, "rig_friendly_pose": True, "problems": []}}
+    import types; pipeline.gpusched = types.SimpleNamespace(unload_ollama=lambda *a, **k: None); sys.modules["gpusched"] = pipeline.gpusched
+    out = pipeline.select_concept(job, {"ollama_url": "x"}, imgs, judge=lambda i: res[i]); assert out["reference"].endswith("c.png") or out["reference"].endswith("b.png"); assert out["chosen_score"] == 4
+    import pytest
+    with pytest.raises(RuntimeError): pipeline.select_concept(job, {"ollama_url": "x"}, ["a.png"], judge=lambda i: res["a.png"])
