@@ -11,7 +11,7 @@ import sys, os, json, time, base64, subprocess, shutil, pathlib, argparse, urlli
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE)); sys.path.insert(0, str(HERE.parent / "blender"))
 import concepts, wfdb
-from gen import SCHEMA, validate_params  # pure-python part of the trusted generator module (bpy imported lazily)
+from gen import SCHEMA, validate_params, fit_params, predict_dims  # pure-python part of the trusted generator module (bpy imported lazily)
 
 
 # ------------------------------------------------------------------ Ollama
@@ -255,6 +255,16 @@ class Worker:
         dims = c.get("dimensions_m") or {}
         expected = [dims.get("x"), dims.get("y"), dims.get("z")] if dims else None
         if expected and None in expected: expected = None
+        autofit_log = []
+        def autofit(q):
+            if not expected: return q
+            pd = predict_dims(family, q); e = max(abs(pd[i] - expected[i]) / max(expected[i], 1e-6) for i in range(3))
+            if e <= cfg["dim_tolerance"] * 0.3: return q
+            q2, pd2, ch = fit_params(family, q, expected)
+            autofit_log.append({"before": pd, "after": pd2, "changed": {k: [q[k], q2[k]] for k in ch}})
+            self.log("task %d deterministic dimension fit: predicted %s -> %s (changed %s)" % (tid, [round(x, 3) for x in pd], [round(x, 3) for x in pd2], ch))
+            return q2
+        clean = autofit(clean)
         # 4-8 generate, validate, repair
         evidence = []
         for attempt in range(max_rep + 1):
@@ -299,7 +309,7 @@ class Worker:
                     c2, e2 = validate_params(family, spec2.get("params", {}))
                     if e2: self.log("task %d repair proposal invalid: %s" % (tid, e2)); continue
                     if c2 == clean: self.log("task %d repair proposal identical, retrying hotter" % tid); continue
-                    clean = c2; break
+                    clean = autofit(c2); break
                 except Exception as e:
                     self.log("task %d repair call failed: %r" % (tid, e))
         final = evidence[-1]
@@ -326,7 +336,7 @@ class Worker:
                   "seed": clean.get("seed"), "params": clean, "mandatory_features": spec.get("mandatory_features"), "ambiguities": spec.get("ambiguities"),
                   "conflicts": spec.get("conflicts"), "reference_comparison": comparison, "attempts": len(evidence),
                   "provenance": {"method": "trusted procedural generator gen.py (family %s)" % family, "third_party_assets": [], "license": "original procedural output"},
-                  "validation": final.get("validation"), "files": sorted(p.name for p in dest.iterdir()), "models": models,
+                  "dimension_autofit": autofit_log, "validation": final.get("validation"), "files": sorted(p.name for p in dest.iterdir()), "models": models,
                   "note": "Automated visual judgments are preliminary. Awaiting supervisor review; NOT accepted for Unity."}
         json.dump(record, open(dest / "asset_record.json", "w"), indent=1)
         self.db.set(tid, "awaiting_review", result={"dir": str(dest)}, error=None)

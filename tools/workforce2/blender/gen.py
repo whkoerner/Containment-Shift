@@ -53,6 +53,47 @@ def validate_params(family, params):
     return clean, errs
 
 
+def predict_dims(family, p):
+    """Pure-python mirror of the generator geometry: predicted bounding-box [x, y, z] after grounding/centering."""
+    if family == "modular_wall":
+        return [p["width"], p["thickness"], p["height"]]
+    bw, bl, bh = p["base_w"], p["base_l"], p["base_h"]
+    hr, hl, mr, ml, pr, pl = p["housing_radius"], p["housing_length"], p["motor_radius"], p["motor_length"], p["pipe_radius"], p["pipe_length"]
+    fr, ft = pr * p["flange_scale"], p["flange_thickness"]
+    axis_z = bh + max(hr, mr)
+    hy = min(-bl / 2 + ml + hl / 2 + 0.02, bl / 2 - hl / 2 - 0.01); my = -bl / 2 + ml / 2 + 0.01
+    top = axis_z + hr
+    xs = [-bw / 2, bw / 2, -hr, hr, -mr, mr, -fr, fr, hr - 0.02, hr + pl - 0.02 + ft / 2]
+    if p["ribs"] > 0: xs += [-mr * 1.06, mr * 1.06]
+    ys = [-bl / 2, bl / 2, hy - hl / 2, hy + hl / 2, my - ml / 2, my + ml / 2, hy - fr, hy + fr]
+    zs = [0, bh, axis_z - hr, axis_z + hr, axis_z - mr, axis_z + mr, top - 0.02 + pl + ft / 2, axis_z - fr, axis_z + fr]
+    if p["ribs"] > 0: zs += [axis_z - mr * 1.06, axis_z + mr * 1.06]
+    return [max(xs) - min(xs), max(ys) - min(ys), max(zs) - min(zs)]
+
+
+def fit_params(family, params, expected, tol=0.03, iters=60):
+    """Deterministic dimension fitting: adjust numeric params minimally so predict_dims matches `expected` (x,y,z).
+    Keeps the model's design intent (small multiplicative steps, penalised deviation). Returns (params, predicted, changed_keys)."""
+    sch = SCHEMA[family]; p = dict(params)
+    tun = [k for k in (["width", "height", "thickness"] if family == "modular_wall" else
+                       ["base_w", "base_l", "base_h", "housing_radius", "motor_radius", "housing_length", "motor_length", "pipe_length", "pipe_radius"])]
+    def err(q):
+        d = predict_dims(family, q)
+        return sum(abs(d[i] - expected[i]) / max(expected[i], 1e-6) for i in range(3))
+    def pen(q): return 0.02 * sum(abs(q[k] - params[k]) / max(params[k], 1e-6) for k in tun)
+    best = err(p) + pen(p)
+    for _ in range(iters):
+        improved = False
+        for k in tun:
+            for f in (0.8, 0.9, 0.97, 1.03, 1.1, 1.25):
+                q = dict(p); lo, hi = sch[k]; q[k] = min(hi, max(lo, p[k] * f))
+                e = err(q) + pen(q)
+                if e < best - 1e-9: p, best, improved = q, e, True
+        if not improved: break
+    changed = [k for k in tun if abs(p[k] - params[k]) > 1e-9]
+    return p, predict_dims(family, p), changed
+
+
 # ---------------------------------------------------------------- bpy side
 def _bpy():
     import bpy, bmesh  # noqa

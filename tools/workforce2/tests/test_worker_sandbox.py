@@ -73,10 +73,17 @@ class T(unittest.TestCase):
         self.assertEqual([r for r in w2.db.all() if r["concept_id"] == "X"][0]["state"], "pending")
 
     def test_failed_job_bounded_and_skipped(self):
-        cr = self.cfg["concepts_root"]; mk_concept(cr, "TEST-BAD", 1, disposable_test=True); mk_concept(cr, "TEST-OK", 1, disposable_test=True)
+        cr = self.cfg["concepts_root"]; mk_concept(cr, "TEST-BAD", 1, disposable_test=True, dimensions_m={"x": 9.0, "y": 9.0, "z": 9.0}); mk_concept(cr, "TEST-OK", 1, disposable_test=True)
         wrong = dict(GOOD, base_h=0.3)
         # TEST-BAD: always wrong dims (4 attempts incl. 3 repairs all return wrong); then TEST-OK succeeds
         w = self.W([spec(wrong)] * 7 + [spec(GOOD)]); w.run(once=True)
         rows = {r["concept_id"]: r for r in w.db.all()}
         self.assertEqual(rows["TEST-BAD"]["state"], "failed"); self.assertEqual(rows["TEST-OK"]["state"], "awaiting_review")
+
+class TF(unittest.TestCase):
+    def test_autofit_hits_target(self):
+        import gen
+        bad = dict(GOOD, base_h=0.3, pipe_length=1.0)
+        q, pd, ch = gen.fit_params("machinery", gen.validate_params("machinery", bad)[0], [1.2, 1.6, 1.2])
+        for i, e in enumerate([1.2, 1.6, 1.2]): self.assertLess(abs(pd[i] - e) / e, 0.03)
 unittest.main(verbosity=2)
