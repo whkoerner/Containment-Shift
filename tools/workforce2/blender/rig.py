@@ -140,6 +140,10 @@ def deformation_tests(ao, mo, info, poses, T, Vrest_eval, rep, lm, finger_names)
         vol = signed_volume(V, T); x = self_isect(V, T)
         r = {"pose": nm, "edge_stretch_p999": round(float(np.percentile(ratio, 99.9)), 3), "edge_shrink_p001": round(float(np.percentile(ratio, 0.1)), 3),
              "volume_ratio": round(vol / vol0, 3), "collapsed_faces_pct": round(collapsed, 3), "new_self_intersections": max(0, x - base_x), "self_intersections_rest": base_x}
+        if r["edge_stretch_p999"] > LIMITS["edge_stretch_p999_max"]:  # diagnostic: where are the worst edges and which bones own their ends
+            rr = np.where(ok, L / np.maximum(L0, 1e-9), 0); top = np.argsort(-rr)[:6]; vg = {g.index: g.name for g in mo.vertex_groups}
+            def dom(i): g = max(mo.data.vertices[int(i)].groups, key=lambda x: x.weight, default=None); return (vg.get(g.group), round(g.weight, 2)) if g else None
+            r["worst_edges"] = [{"ratio": round(float(rr[e]), 2), "rest_mid_m": [round(float(x), 3) for x in (Vr[E[e, 0]] + Vr[E[e, 1]]) / 2], "ends": [dom(E[e, 0]), dom(E[e, 1])]} for e in top]
         r["pass"] = bool(r["edge_stretch_p999"] <= LIMITS["edge_stretch_p999_max"] and LIMITS["volume_ratio_min"] <= r["volume_ratio"] <= LIMITS["volume_ratio_max"]
                          and collapsed <= LIMITS["collapsed_face_pct_max"] and r["new_self_intersections"] <= LIMITS["new_self_intersections_max"])
         out.append(r)

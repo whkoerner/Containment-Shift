@@ -1,0 +1,6 @@
+Evidence class: **SANDBOX** (Blender 5.3.1 `bpy`, 2 CPU cores) on the mesh produced by the laptop's Test A run 2 (job-20261218-134824: SDXL -> TRELLIS.2 -> refine). Not a Windows run, not Unity.
+Change: `blender/clips.py` closed-loop foot lock on the skinned mesh (foot vertices), body grounded on the lowest foot vertex, ankle targets corrected inside stance windows (<= 6 iterations, stops at <= 0.4 cm).
+| clip | foot slide before -> after | ground penetration before -> after |
+| walk | 5.67 cm -> 0.14 cm | 5.37 cm -> 0.0 cm |
+| run | 32.27 cm -> 0.22 cm | 6.81 cm -> 0.0 cm |
+Still failing (honest): both clips fail the edge-stretch limit (walk 2.4, run 2.98 vs 1.8) and 5 of 18 deformation tests fail (hip flex, right shoulder, neck nod). `rig.py` now records the worst edges for any failed stretch test. Diagnosis from those records plus the report warning "arm L not found": the creature's left arm hangs forward against its hip, so arm geometry is bound to thigh/torso. That is a **source-pose problem**, so the engine now treats "limb not found" as `PoseNotRigFriendly` and repairs upstream (new concept seed + A-pose negative, max 2) instead of reporting a bad rig. The 'neck' bone also owns no vertices on this mesh (separate skinning issue, not yet fixed).

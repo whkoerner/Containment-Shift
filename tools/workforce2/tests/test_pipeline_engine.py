@@ -68,3 +68,27 @@ def test_prohibitions_in_brief_are_rejected_and_become_negatives():
     assert pipeline.score_concept(dict(ok, matches_brief=2), "x")[0] == 0
     neg = pipeline.extract_negatives("A thin creature. No spikes, horns, fangs, claws or blood. Standing pose.")
     assert {"spikes", "horns", "fangs", "claws", "blood"} <= set(neg)
+
+
+def test_pose_failure_repairs_upstream_then_succeeds(monkeypatch):
+    jd = mk(); seen = {"rig": 0, "salts": []}
+    def fake(job, cfg, s):
+        n = s["name"]
+        if n == "concept": seen["salts"].append((s.get("strategy_opts") or {}).get("seed_salt")); s["outputs"] = {"reference": "x.png"}
+        elif n == "generate3d": s["outputs"] = {"raw_glb": "x.glb"}
+        elif n == "refine": s["outputs"] = {"dir": "d", "non_manifold_edges_lod0": 0, "lod_tris": [1]}
+        elif n == "rig":
+            seen["rig"] += 1
+            if seen["rig"] == 1: raise RuntimeError("PoseNotRigFriendly: arm L not found")
+            s["outputs"] = {"ok": True, "deformation": {"failed": []}, "clips": {"failed": []}}
+    monkeypatch.setattr(pipeline, "run_stage", fake); j = pipeline.run(jd, {})
+    assert j.j["state"] == "completed" and seen["rig"] == 2 and seen["salts"] == [None, "u1"] and j.j["verdict"]["gameplay_ready"] is True
+
+
+def test_pose_failure_is_bounded(monkeypatch):
+    jd = mk()
+    def fake(job, cfg, s):
+        if s["name"] == "rig": raise RuntimeError("PoseNotRigFriendly: arm L not found")
+        s["outputs"] = {"reference": "x", "raw_glb": "x", "dir": "d", "non_manifold_edges_lod0": 0, "lod_tris": [1]}
+    monkeypatch.setattr(pipeline, "run_stage", fake); j = pipeline.run(jd, {})
+    assert j.j["state"] == "failed" and j.j["upstream_resets"] == 2 and j.j["verdict"]["gameplay_ready"] is False

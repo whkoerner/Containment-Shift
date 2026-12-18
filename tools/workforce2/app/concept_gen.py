@@ -25,7 +25,7 @@ try:
     client = srv.start(); rec["server_started_by_workforce"] = srv.started_by_us
     for cand in P["candidates"]:
         for k in range(a.seeds):
-            seed = random.Random("%s-%s-%d" % (P.get("id"), cand["name"], k)).randrange(2 ** 31); prefix = "%s_%s_s%d" % (P.get("id", "concept"), cand["name"], k)
+            seed = random.Random("%s-%s-%d-%s" % (P.get("id"), cand["name"], k, P.get("seed_salt", ""))).randrange(2 ** 31); prefix = "%s_%s_s%d" % (P.get("id", "concept"), cand["name"], k)
             wf = workflow(P.get("positive_common", "") + ", " + cand["text"], P.get("negative", ""), seed, P.get("width", 832), P.get("height", 1216), P.get("steps", 30), P.get("cfg", 6.5), prefix)
             t0 = time.time(); pid = client.submit(wf); h = client.wait(pid, timeout=900)
             for nid, it in client.output_files(h):

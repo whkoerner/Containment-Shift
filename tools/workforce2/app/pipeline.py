@@ -115,7 +115,7 @@ def run_stage(job, cfg, s):
         refs = job.j["reference_images"]
         if refs: s["outputs"] = {"reference": str(d / refs[0]), "source": "user reference image"}; return
         opts = s.get("strategy_opts", {}); neg = ", ".join([NEG_BASE] + extract_negatives(job.j["brief"]) + ([opts["extra_negative"]] if opts.get("extra_negative") else []))
-        pr = {"id": job.j["job_id"], "positive_common": POS_PREFIX + job.j["brief"][:260], "negative": neg, "candidates": [{"name": "A", "text": "neutral standing pose"}], "width": 832, "height": 1216, "steps": 30, "cfg": 6.5}
+        pr = {"id": job.j["job_id"], "positive_common": POS_PREFIX + job.j["brief"][:260], "negative": neg, "candidates": [{"name": "A", "text": "neutral A-pose, both arms held slightly away from the body with hands open and visible, legs slightly apart"}], "seed_salt": opts.get("seed_salt", ""), "width": 832, "height": 1216, "steps": 30, "cfg": 6.5}
         (out / "prompts.json").write_text(json.dumps(pr)); o = sh(job, "concept_gen", [sys.executable, HERE / "concept_gen.py", "--config", WF / "config.json", "--prompts", out / "prompts.json", "--out", out, "--seeds", 3], 3600)
         imgs = sorted(out.glob("*_s?_*.png")); assert imgs, "no concept image produced: " + o.stdout[-300:]
         s["outputs"] = select_concept(job, cfg, imgs); return
@@ -135,7 +135,13 @@ def run_stage(job, cfg, s):
         def rb(c, script, args, timeout):  # same Blender runner, but every invocation is recorded in the job's tool log
             t = time.time(); rc, lg = worker.run_blender(c, script, args, timeout); job.tool("blender:" + pathlib.Path(str(script)).name, [pathlib.Path(str(script)).name] + [pathlib.Path(str(a)).name for a in args], rc, time.time() - t); return rc, lg
         r = character_stage.run(rb, cfg, WF / "blender", job.stage("refine")["outputs"]["dir"], "asset", template=it["rig_template"], log=job.log, max_tries=1)  # blend-scale retries were measured ineffective: one honest try
-        s["outputs"] = {k: r.get(k) for k in ("ok", "best_try", "deformation", "clips", "unresolved", "bones")}; return
+        s["outputs"] = {k: r.get(k) for k in ("ok", "best_try", "deformation", "clips", "unresolved", "bones")}
+        try:
+            rr = json.loads((pathlib.Path(job.stage("refine")["outputs"]["dir"]) / "character" / r["best_dir"] / "rig_report.json").read_text(encoding="utf-8")); s["outputs"]["rig_warnings"] = rr.get("warnings")
+            bad = [w for w in rr.get("warnings") or [] if re.search(r"(arm|leg|limb)\b.*not found", w)]
+        except Exception: bad = []
+        if bad: raise RuntimeError("PoseNotRigFriendly: " + "; ".join(bad))
+        return
     if n == "room_kit": rc, lg = blender(job, cfg, "room_kit.py", [out], cfg["blender_timeout_s"] * 3); assert (out / "kit_manifest.json").exists(), lg[-300:]; s["outputs"] = {"kit": str(out)}; return
     if n == "room_assemble": rc, lg = blender(job, cfg, "room_assemble.py", [out, "render=0"], cfg["blender_timeout_s"] * 3); assert (out / "assembly_summary.json").exists(), lg[-300:]; s["outputs"] = {"lab": str(out)}; return
     if n == "room_qa":
@@ -172,23 +178,36 @@ def gate(job):
     job.j["verdict"] = {"gameplay_ready": not blockers, "blockers": blockers, "notes": notes}
 
 
+POSE_NEG = "arms hanging in front of the body, arms crossed, hands touching the body, arms behind the back, hands in pockets"
+UPSTREAM = ["concept", "generate3d", "refine", "rig"]   # a rig-pose failure is repaired by regenerating from the concept with a different seed and an explicit A-pose negative
+MAX_UPSTREAM = 2
+
+
 def run(jobdir, cfg=None):
     job = Job(jobdir); cfg = cfg or json.load(open(WF / "config.json")); job.j["state"] = "running"; job.j["started"] = job.j.get("started") or time.strftime("%Y-%m-%dT%H:%M:%S"); job.save()
-    for s in job.j["stages"]:
-        if s["status"] in ("done", "skipped"): continue
-        if s["name"] == "gate": s["status"] = "running"; gate(job); s["status"] = "done"; job.save(); continue
+    i = 0
+    while i < len(job.j["stages"]):
+        s = job.j["stages"][i]
+        if s["status"] in ("done", "skipped"): i += 1; continue
+        if s["name"] == "gate": s["status"] = "running"; gate(job); s["status"] = "done"; job.save(); i += 1; continue
         while s["attempts"] < MAX_TRIES:
             s["attempts"] += 1; s["status"] = "running"; s["started"] = time.strftime("%Y-%m-%dT%H:%M:%S"); job.save(); t = time.time(); job.log("stage %s attempt %d" % (s["name"], s["attempts"]))
             try:
                 run_stage(job, cfg, s); s["status"] = s["status"] if s["status"] == "skipped" else "done"; s.pop("error", None); s["seconds"] = round(time.time() - t, 1); job.save(); break
             except Exception as e:
                 s["error"] = repr(e)[:500]; s["status"] = "failed"; s["history"].append({"attempt": s["attempts"], "error": s["error"]})
-                strat = STRATEGIES.get(s["name"], []); i = s["attempts"] - 1
-                if i < len(strat): s["strategy_opts"] = strat[i]; job.log("stage %s failed (%s); retrying with different strategy %s" % (s["name"], s["error"][:120], strat[i]))
+                if "PoseNotRigFriendly" in s["error"] and job.j.get("upstream_resets", 0) < MAX_UPSTREAM:
+                    n = job.j["upstream_resets"] = job.j.get("upstream_resets", 0) + 1; job.log("%s -> regenerating from the concept stage with a new seed and an A-pose negative (upstream repair %d/%d)" % (s["error"][:140], n, MAX_UPSTREAM))
+                    for st in job.j["stages"]:
+                        if st["name"] in UPSTREAM: st["history"].append({"upstream_reset": n, "previous_status": st["status"]}); st["status"] = "pending"; st["attempts"] = 0; st.pop("error", None)
+                    job.stage("concept")["strategy_opts"] = {"seed_salt": "u%d" % n, "extra_negative": POSE_NEG}; job.save(); s = job.stage("concept"); i = job.j["stages"].index(s) - 1; break
+                strat = STRATEGIES.get(s["name"], []); k = s["attempts"] - 1
+                if k < len(strat): s["strategy_opts"] = strat[k]; job.log("stage %s failed (%s); retrying with different strategy %s" % (s["name"], s["error"][:120], strat[k]))
                 else: job.log("stage %s failed with no further strategy: %s" % (s["name"], s["error"][:160])); job.save(); break
                 job.save()
         if s["status"] == "failed":
             job.j["state"] = "failed"; job.log("job stopped at %s; completed stages are kept; fix and resume with `run`" % s["name"]); gate(job); job.save(); return job
+        i += 1
     job.j["state"] = "completed"; job.j["finished"] = time.strftime("%Y-%m-%dT%H:%M:%S"); job.save(); return job
 
 

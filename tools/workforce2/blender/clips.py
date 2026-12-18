@@ -40,6 +40,10 @@ def h_idle(t):
 GEOM = {}
 
 
+def _adj(side):
+    a = GEOM.get("adj"); return float(a[side][GEOM.get("k", 0)]) if a else 0.0
+
+
 def leg_ik(side, f, z):
     """Planar two-bone IK for a human leg. (f, z) = ankle offset from its REST position (forward, up), metres. Returns thigh and shin bend (deg)."""
     g = GEOM["legs"][side]; F = GEOM["F"]; hip, knee, ank = g["hip"], g["knee"], g["ankle"]
@@ -61,7 +65,7 @@ def h_gait(t, s_frac, duty, lift_frac, arm, lean):
         if x < duty: f = s - 2 * s * (x / duty); z = 0.07 * H
         else:
             u = (x - duty) / (1 - duty); e = u * u * (3 - 2 * u); f = -s + 2 * s * e; z = 0.07 * H + lift * math.sin(math.pi * u)
-        th, sh, shank = leg_ik(side, f, z)
+        th, sh, shank = leg_ik(side, f + _adj(side), z)
         swing = 0.0 if x < duty else math.sin(math.pi * (x - duty) / (1 - duty))
         P["thigh." + side] = (th, 0, 0); P["shin." + side] = (sh, 0, 0)
         P["foot." + side] = (-shank + 8 * swing, 0, 0); P["toe." + side] = (0, 0, 0)
@@ -184,6 +188,55 @@ def feet_points(template):
     return [("F.paw.L", True), ("F.paw.R", True), ("B.paw.L", True), ("B.paw.R", True)]
 
 
+def foot_samples(ao, Vrest, zmin, H):
+    """Vertex index sets of the two feet on the SKINNED mesh (what the player sees), split by which foot bone is nearer."""
+    lo = np.where(Vrest[:, 2] < zmin + 0.04 * H)[0]; tl = bone_world(ao, "toe.L"); tr = bone_world(ao, "toe.R")
+    dl = np.linalg.norm(Vrest[lo, :2] - np.array([tl.x, tl.y]), axis=1); dr = np.linalg.norm(Vrest[lo, :2] - np.array([tr.x, tr.y]), axis=1)
+    L = lo[dl <= dr]; R = lo[dl > dr]
+    if len(L) < 12 or len(R) < 12: return None
+    return [L, R]
+
+
+def mesh_verts(mo):
+    dg = bpy.context.evaluated_depsgraph_get(); ev = mo.evaluated_get(dg); me = ev.to_mesh()
+    V = np.empty(len(me.vertices) * 3); me.vertices.foreach_get("co", V); ev.to_mesh_clear(); return V.reshape(-1, 3)
+
+
+def contact_windows(mask):
+    w = []; k = 0
+    while k < len(mask):
+        if mask[k]:
+            s0 = k
+            while k < len(mask) and mask[k]: k += 1
+            w.append((s0, k))
+        else: k += 1
+    return w
+
+
+def lock_locomotion(ao, mo, info, fn, fs, frames, n, loop, fps, F, H, g0, iters=6):
+    """Closed-loop foot lock measured on the skinned mesh. Each iteration: pose every frame, read the real foot-vertex positions, ground the body on the
+    lowest foot vertex, find stance windows, set the root speed from the stance foot velocity, then shift the ankle target inside each stance window so the
+    foot stays at one world position. Stops when the residual slide is <= 0.4 cm or after `iters`. Nothing is assumed about leg proportions."""
+    Fv = np.array(F, float); nf = len(frames); adj = {"L": np.zeros(nf), "R": np.zeros(nf)}; hist = []
+    for it in range(iters):
+        GEOM["adj"] = adj; P1 = []; yaw = []; px = np.zeros((nf, 2)); pz = np.zeros((nf, 2))
+        for f in frames:
+            GEOM["k"] = f; t = f / n; pose, _, yw = fn(t % 1.0 if loop else t); P1.append(pose); yaw.append(yw)
+            set_pose(ao, info, pose); bpy.context.view_layer.update(); V = mesh_verts(mo)
+            for j in range(2): idx = fs[j]; px[f, j] = float((V[idx] @ Fv).mean()); pz[f, j] = float(V[idx, 2].min())
+        dz = g0 - pz.min(axis=1); z = pz + dz[:, None]; contact = z <= g0 + 0.006 * H
+        vel = [-(px[k + 1, j] - px[k, j]) * fps for j in range(2) for k in range(nf - 1) if contact[k, j] and contact[k + 1, j]]
+        speed = float(np.mean(vel)) if vel else 0.0; wp = px + speed * np.arange(nf)[:, None] / fps; worst = 0.0; corr = []
+        for j, side in enumerate("LR"):
+            for a, b in contact_windows(contact[:, j]):
+                seg = wp[a:b, j]; worst = max(worst, float(seg.max() - seg.min())); corr.append((side, a, b, seg - float(np.median(seg))))
+        hist.append(round(worst * 100, 2))
+        if worst * 100 <= 0.4 or it == iters - 1: break
+        for side, a, b, e in corr: adj[side][a:b] -= e
+    GEOM.pop("adj", None)
+    return P1, yaw, dz, speed, round(worst * 100, 2), [int(contact[:, j].sum()) for j in range(2)], {"iterations": it + 1, "slide_history_cm": hist, "method": "ankle-target correction inside stance windows, measured on skinned foot vertices"}
+
+
 def eval_min_z_and_stats(mo, Vrest, T, E, L0, ok):
     dg = bpy.context.evaluated_depsgraph_get(); ev = mo.evaluated_get(dg); me = ev.to_mesh()
     V = np.empty(len(me.vertices) * 3); me.vertices.foreach_get("co", V); ev.to_mesh_clear(); V = V.reshape(-1, 3)
@@ -210,40 +263,48 @@ def build_clips(ao, mo, info, bones, lm, template, req, rep, out, name):
     Vrest = evaluated_rest(mo); L0 = np.linalg.norm(Vrest[E[:, 0]] - Vrest[E[:, 1]], axis=1); ok = L0 > 1e-6
     feet = feet_points(template); rest_feet = [bone_world(ao, b, t).z for b, t in feet]
     rest_low = min(rest_feet); rep_clips = {}
+    fs_all = foot_samples(ao, Vrest, zmin, H) if template == "humanoid" else None
+    g0_mesh = float(min(Vrest[fs_all[0], 2].min(), Vrest[fs_all[1], 2].min())) if fs_all is not None else None
     for cn in names:
         fn, dur = table[cn]; n = int(round(dur * fps)); loop = cn in LOOPING; frames = list(range(n + 1 if not loop else n + 1))
-        # pass 1: poses, foot positions (in place), lowest foot point per frame
-        P1 = []; foot_pos = []; low = []; yaw = []
-        for f in frames:
-            t = f / n; pose, _, yw = fn(t % 1.0 if loop else t); P1.append(pose); yaw.append(yw)
-            set_pose(ao, info, pose); bpy.context.view_layer.update()
-            fp = [bone_world(ao, b, tl) for b, tl in feet]; foot_pos.append(fp); low.append(min(p.z for p in fp))
-        foot_pos = np.array([[list(p) for p in fp] for fp in foot_pos]); low = np.array(low)
-        dz = (rest_low - low) if cn in LOCO or cn in ("idle", "attack", "react", "turn") else np.zeros(len(frames))
-        if cn in ("death",): dz = np.zeros(len(frames))
-        speed = 0.0; slide_cm = None; contact_frames = None
-        if cn in LOCO:
-            fz = foot_pos[:, :2, 2]  # toe points of both feet
-            fwd = np.array(F); vel = []; contact = np.zeros((len(frames), 2), bool)
-            for j in range(2):
-                z = foot_pos[:, j, 2] + dz; thr = z.min() + 0.006 * H; contact[:, j] = z <= thr
-            for j in range(2):
-                p = foot_pos[:, j, :] @ fwd
-                for k in range(len(frames) - 1):
-                    if contact[k, j] and contact[k + 1, j]: vel.append(-(p[k + 1] - p[k]) * fps)
-            speed = float(np.mean(vel)) if vel else 0.0
-            # residual slide: world foot position (in place + root travel) drift within each contiguous contact window
-            worst = 0.0
-            for j in range(2):
-                p = foot_pos[:, j, :] @ fwd + speed * np.arange(len(frames)) / fps
-                k = 0
-                while k < len(frames):
-                    if contact[k, j]:
-                        s = k
-                        while k < len(frames) and contact[k, j]: k += 1
-                        seg = p[s:k]; worst = max(worst, float(seg.max() - seg.min()))
-                    else: k += 1
-            slide_cm = round(worst * 100, 2); contact_frames = [int(contact[:, j].sum()) for j in range(2)]
+        locked = None
+        if cn in LOCO and fs_all is not None: locked = lock_locomotion(ao, mo, info, fn, fs_all, frames, n, loop, fps, F, H, g0_mesh)
+        if locked is not None:
+            P1, yaw, dz, speed, slide_cm, contact_frames, lock_info = locked
+        else:
+            lock_info = None
+            # pass 1: poses, foot positions (in place), lowest foot point per frame
+            P1 = []; foot_pos = []; low = []; yaw = []
+            for f in frames:
+                t = f / n; pose, _, yw = fn(t % 1.0 if loop else t); P1.append(pose); yaw.append(yw)
+                set_pose(ao, info, pose); bpy.context.view_layer.update()
+                fp = [bone_world(ao, b, tl) for b, tl in feet]; foot_pos.append(fp); low.append(min(p.z for p in fp))
+            foot_pos = np.array([[list(p) for p in fp] for fp in foot_pos]); low = np.array(low)
+            dz = (rest_low - low) if cn in LOCO or cn in ("idle", "attack", "react", "turn") else np.zeros(len(frames))
+            if cn in ("death",): dz = np.zeros(len(frames))
+            speed = 0.0; slide_cm = None; contact_frames = None
+            if cn in LOCO:
+                fz = foot_pos[:, :2, 2]  # toe points of both feet
+                fwd = np.array(F); vel = []; contact = np.zeros((len(frames), 2), bool)
+                for j in range(2):
+                    z = foot_pos[:, j, 2] + dz; thr = z.min() + 0.006 * H; contact[:, j] = z <= thr
+                for j in range(2):
+                    p = foot_pos[:, j, :] @ fwd
+                    for k in range(len(frames) - 1):
+                        if contact[k, j] and contact[k + 1, j]: vel.append(-(p[k + 1] - p[k]) * fps)
+                speed = float(np.mean(vel)) if vel else 0.0
+                # residual slide: world foot position (in place + root travel) drift within each contiguous contact window
+                worst = 0.0
+                for j in range(2):
+                    p = foot_pos[:, j, :] @ fwd + speed * np.arange(len(frames)) / fps
+                    k = 0
+                    while k < len(frames):
+                        if contact[k, j]:
+                            s = k
+                            while k < len(frames) and contact[k, j]: k += 1
+                            seg = p[s:k]; worst = max(worst, float(seg.max() - seg.min()))
+                        else: k += 1
+                slide_cm = round(worst * 100, 2); contact_frames = [int(contact[:, j].sum()) for j in range(2)]
         # pass 2: key into a new action
         act = bpy.data.actions.new(cn); act.use_fake_user = True; ao.animation_data.action = act
         for f, pose, yw, d in zip(frames, P1, yaw, dz):
@@ -269,6 +330,7 @@ def build_clips(ao, mo, info, bones, lm, template, req, rep, out, name):
                          "foot_slide_cm_max_in_contact": slide_cm, "contact_frames_per_foot": contact_frames,
                          "lowest_point_vs_ground_cm": {"min": round(min(minzs) * 100, 2), "max": round(max(minzs) * 100, 2)},
                          "edge_stretch_p999_max": round(max(stretch), 3), "sample_frames": samp}
+        if lock_info: rep_clips[cn]["foot_lock"] = lock_info
         if cn in LOCO:
             rep_clips[cn]["foot_slide_pass"] = slide_cm is not None and slide_cm <= 3.0
         pen = -min(minzs) * 100; rep_clips[cn]["ground_penetration_cm"] = round(max(0.0, pen), 2)
