@@ -71,3 +71,18 @@ Unity now runs in CI using the repository's existing Unity activation secrets (s
 - Demo player builds, but screenshot capture FAILS: all three players hit the 180 s timeout under xvfb, 0 PNGs, no player logs written (PlayerPrefs folder under ~/.config not writable after the container run). **Open defect, next task.** Likely needs a window manager (the Annex workflow runs openbox) and a writable HOME.
 
 **Still NOT RUN:** Windows anything (T04 baseline, Windows door run), IL2CPP, real two-machine network, aim/E-key path, Unity on the laptop (Hub signed out; needs the owner to sign in).
+
+
+## Claude update, 2026-12-17 18:15 PT: ProcGen screenshot capture fixed; Windows still blocked
+Live heads checked: PR #6 `2dd4eac`, #8 `a1798f6`, #9 `350fe4f`, #10 (this vault) `06ad023` before this commit, #11 `90f8a9c`. No Sol pushes since PR #8. All PRs draft, none merged.
+
+**Windows: NOT RUN.** T04 baseline (PR #6 checkout `baseline-pr6`) and the Windows door run (PR #9) need the owner to sign in to Unity Hub on the laptop and approve the computer-use prompt; this session's computer-use grant was empty and Hub was signed out. Exact blocker reported once. Use Linux door run 50200241145 (67 PASS / 0 FAIL / 2 NOT RUN) for scripted coverage until then.
+
+**ProcGen screenshots, [PR #11](https://github.com/whkoerner/Containment-Shift/pull/11), [run 50205700534](https://github.com/whkoerner/Containment-Shift/actions/runs/50205700534) at `90f8a9c`: success.**
+- EditMode 20/20 PASS. Demo Linux player built.
+- Capture under Xvfb + openbox (the Annex setup): pump_annex, research_wing and deep_plant each exit 0 with 4 PNGs; 12/12 PNGs non-blank (24 to 74 distinct colours, 27 to 34 KB). I viewed two: facility floors side by side with coloured rooms. Artifact: [procgen-shots](https://github.com/whkoerner/Containment-Shift/actions/runs/50205700534/artifacts/17186751166) (also logs, exit codes, png-check.txt).
+- Workflow is now strict (`tools/procgen/capture_shots.sh`): fails on player timeout, non-zero exit, missing PNG or blank PNG; artifact upload errors if empty. Proven by failing runs 50202874041 (`5e34196`, timeouts reported) and 50204858997 (`fae05d3`, magenta PNGs rejected).
+- Root causes found from the retained logs: (1) the player threw `ArgumentNullException: shader` because `Shader.Find` returned null in a built player, and the dead coroutine never quit, hence the 180 s hang; (2) the stock Standard material rendered magenta. Fix: demo ships its own shader in a `Resources` folder, and always quits with an exit code.
+- Limitations: overview shots with small geometry, no panel text; software GL (llvmpipe); Linux only.
+
+**Next action:** owner signs in to Unity Hub, then T04 on Windows, then the door on Windows with normal aim + E from two windows; ProcGen IL2CPP hash check and camera framing. Gate A remains NOT COMPLETE.

@@ -15,7 +15,7 @@ Engine-free C# in `Assets/ContainmentShift/ProcGen/Core`. Full spec and results:
 - Data-driven `ContentCatalog`, versioned and hashed: room archetypes, 3 facility archetypes (`pump_annex`, `research_wing`, `deep_plant`), hazards with source tags, loot, enemies.
 - Pipeline: topology → grid layout (corridor insertion, pruning of optional rooms, loops, windows, stairs across floors) → interiors (clearance-preserving equipment) → gameplay data → independent validation. Max 20 attempts, then a fallback, then a reported failure.
 - Canonical text manifest `CSPG 1` with hash and exact round trip. Variety metrics (graph shape and typed-topology hashes, entropy, normalised feature distance, route counts).
-- Unity: `ProcGenDemo` placeholder builder and Editor tools (demo scene, seed-hash writer). **NOT RUN in Unity.**
+- Unity: `ProcGenDemo` placeholder builder and Editor tools (demo scene, seed-hash writer). **Linux CI player RAN** (run 50205700534, `90f8a9c`): 3 archetypes x 4 seeds, exit 0, 12 non-blank PNGs. Windows/Editor: NOT RUN. Screenshots are overview shots with small geometry (camera framing not tuned) and no panel text.
 
 ## Tested (plain .NET 8, cloud sandbox, not Unity)
 - 19 NUnit tests pass (golden seed values match an independent Python implementation).
@@ -35,6 +35,6 @@ Engine-free C# in `Assets/ContainmentShift/ProcGen/Core`. Full spec and results:
 Rectangles on a 1 m grid; platform is metadata; navigation checked on cells, not NavMesh; hazards and enemies are placements only; few windows; FNV hash is not tamper-proof; `research_wing` averages about 2 attempts (max 19 of 20).
 
 ## Next
-1. In Unity: run the EditMode tests, build the demo scene, view 20 seeds, diff `Write seed hashes` against `docs/procgen/hashes-dotnet-1000.txt` (Mono, then IL2CPP).
+1. EditMode tests and the Mono hash diff are DONE in CI (20/20). Remaining: IL2CPP hash diff, open the demo scene in the Editor and view 20 seeds, tighten the demo camera framing.
 2. NGO manifest handshake in an isolated test scene.
 3. Modular wall/door sockets replacing primitives; more archetypes; region-scale facility lists; typed infrastructure graphs before simulated hazards.
