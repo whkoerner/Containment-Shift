@@ -1,0 +1,115 @@
+name: Cooling validation (Unity EditMode and solo Linux player)
+on:
+  push:
+    branches: [sol/procgen-profile-cooling]
+    paths:
+      - 'Assets/ContainmentShift/ProcGen/**'
+      - '.github/workflows/cooling-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  checks: write
+concurrency:
+  group: cooling-validation-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  cooling:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: EditMode tests
+        uses: game-ci/unity-test-runner@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: 6000.6.7f1
+          customImage: unityci/editor:ubuntu-6000.6.7f1-base-3
+          testMode: editmode
+          artifactsPath: cooling-editmode
+      - name: Report EditMode evidence
+        if: always()
+        run: |
+          python3 - <<'PYTEST'
+          from pathlib import Path
+          import re
+          import xml.etree.ElementTree as ET
+
+          results = Path('cooling-editmode')
+          runs = []
+          for path in sorted(results.rglob('*.xml')):
+              try:
+                  root = ET.parse(path).getroot()
+              except ET.ParseError:
+                  continue
+              if root.tag == 'test-run':
+                  runs.append(root)
+          for root in runs:
+              counts = ', '.join(f"{key}={root.get(key, '?')}" for key in ('total', 'passed', 'failed', 'skipped'))
+              print(f'::notice title=Unity EditMode::{counts}')
+              for case in root.iter('test-case'):
+                  if case.get('result') != 'Failed':
+                      continue
+                  message = ' '.join((case.findtext('failure/message') or '').split())[:400].replace('%', '%25')
+                  print(f"::error title=Unity EditMode::{case.get('fullname')} {message}")
+          if not runs:
+              print('::error title=Unity EditMode::No NUnit test report was written')
+              pattern = re.compile(r'\berror CS\d+\b|license activation failed|Tests failed to run', re.IGNORECASE)
+              for path in sorted(results.rglob('*.log')):
+                  for line in path.read_text(errors='replace').splitlines():
+                      if pattern.search(line):
+                          print('::error title=Unity EditMode::' + line[:400].replace('%', '%25'))
+          PYTEST
+      - name: Build isolated Linux validation player
+        uses: game-ci/unity-builder@4423ee75828dff56037d1d1cfdac6b68e3a6ba00
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: 6000.6.7f1
+          customImage: unityci/editor:ubuntu-6000.6.7f1-base-3
+          targetPlatform: StandaloneLinux64
+          buildMethod: ContainmentShift.ProcGen.EditorTools.CoolingBenchTools.BuildBench
+          versioning: None
+      - name: Run standalone coolant recovery smoke
+        run: |
+          mkdir -p cooling-player
+          sudo chown -R "$(id -u):$(id -g)" build
+          exe=build/CoolingBench/CoolingBench.x86_64
+          if [ ! -f "$exe" ]; then
+            echo "::error title=Cooling smoke::Expected Linux executable is missing"
+            find build -maxdepth 4 -type f -name '*.x86_64' | tee cooling-player/build-listing.txt
+            exit 1
+          fi
+          chmod +x "$exe"
+          ldd "$exe" "$(dirname "$exe")/UnityPlayer.so" > cooling-player/linked-libraries.txt 2>&1 || true
+          if grep -q 'not found' cooling-player/linked-libraries.txt; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends libgl1-mesa-dri libglu1-mesa
+            ldd "$exe" "$(dirname "$exe")/UnityPlayer.so" > cooling-player/linked-libraries.txt 2>&1 || true
+          fi
+          code=0
+          timeout 60s "$exe" -batchmode -nographics -csCoolingSmoke -logFile "$PWD/cooling-player/player.log" \
+            > cooling-player/stdout.log 2>&1 || code=$?
+          echo "$code" > cooling-player/exit.txt
+          if [ "$code" -eq 0 ] && grep -Fq 'CS_COOLING_SMOKE PASS' cooling-player/player.log; then
+            echo "::notice title=Cooling smoke::Linux standalone passed both recovery paths and extraction"
+          else
+            echo "::error title=Cooling smoke::Player exit $code or missing success marker"
+            grep -Ei 'not found|error while loading shared librar|Cooling smoke failed|Exception' \
+              cooling-player/linked-libraries.txt cooling-player/stdout.log cooling-player/player.log 2>/dev/null \
+              | head -10 | while IFS= read -r line; do printf '::error title=Cooling smoke::%s\n' "$line"; done || true
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cooling-validation
+          path: |
+            cooling-editmode/
+            cooling-player/

@@ -8,23 +8,12 @@ using Debug = UnityEngine.Debug;
 namespace ContainmentShift.ProcGen.Unity
 {
     /// <summary>
-    /// Physical traversal check of generated facilities using Unity's own colliders, not the generator's grid.
-    /// "-pgWalkTest N [-pgWalkStyles Ramp,Switchback]" builds N seeds of every archetype with floors stacked at their real
-    /// spacing, then for each facility (0.5 m grid; a 0.25 m grid broke stair transitions in run 50227435333, and 0.5 m misses 1 m equipment aisles):
-    ///   1. samples standing spots on a 0.5 m grid: downward raycasts find upward-facing surfaces, and a capsule the size of
-    ///      a player (radius 0.35 m, height 1.8 m) must fit at each one;
-    ///   2. links neighbouring spots whose height differs by at most a step (0.45 m), without cutting corners;
-    ///   3. checks the entry spawn is clear, then which rooms are reachable from it (extraction, objectives, all rooms);
-    ///   4. walks a real CharacterController along the found route to the extraction room.
-    /// One "[ProcGenWalk] RESULT" line per facility and one "[ProcGenWalk] SUMMARY" line per style and archetype; exit 0
-    /// when every Switchback facility passes spawn, extraction reachability and the physical walk.
-    /// </summary>
+    /// <summary>Checks generated geometry against the Annex player capsule and walks extraction routes using Unity physics.</summary>
     public sealed class ProcGenWalkTest : MonoBehaviour
     {
-        // Probe radius is 5 cm wider than the player for margin; the walker uses NetworkPlayer.prefab's controller values exactly.
-        private const float Cell = 0.5f, Radius = 0.35f, Height = 1.8f, Step = 0.3f;
+        private const float Cell = 0.5f, Height = 1.8f, Step = 0.3f;
         private const float PlayerRadius = 0.3f, PlayerStep = 0.3f, PlayerSlope = 45f, PlayerSkin = 0.08f;
-        // Gap between the probe capsule and the surface. On a slope the capsule's perpendicular clearance is (Radius + Lift) * cos(slope),
+        // Gap between the probe capsule and the surface. On a slope the capsule's perpendicular clearance is (radius + Lift) * cos(slope),
         // which must exceed Radius: 0.06 m was too little for a 32-degree flight (first CI run: no standing spots on any stair).
         private const float Lift = 0.15f;
         private static readonly string[] Archetypes = { "pump_annex", "research_wing", "deep_plant" };
@@ -47,6 +36,8 @@ namespace ContainmentShift.ProcGen.Unity
         private System.Collections.IEnumerator Start()
         {
             int seeds = int.TryParse(Arg("-pgWalkTest", "10"), out int n) ? n : 10;
+            int first = int.TryParse(Arg("-pgWalkStart", "0"), out int start) ? start : 0;
+            float radius = Arg("-pgWalkProbe", "player") == "margin" ? 0.35f : PlayerRadius;
             string[] styles = Arg("-pgWalkStyles", "Ramp,Switchback").Split(',');
             ProcGenDemo demo = FindAnyObjectByType<ProcGenDemo>();
             if (demo == null) demo = new GameObject("Facility").AddComponent<ProcGenDemo>();
@@ -57,9 +48,9 @@ namespace ContainmentShift.ProcGen.Unity
                 var style = (ProcGenDemo.StairStyle)Enum.Parse(typeof(ProcGenDemo.StairStyle), styleName);
                 foreach (string arch in Archetypes)
                 {
-                    int ok = 0, spawnOk = 0, reachExit = 0, walkOk = 0, objTotal = 0, objReached = 0, roomsTotal = 0, roomsReached = 0;
+                    int ok = 0, spawnOk = 0, reachExit = 0, walkOk = 0, objTotal = 0, objReached = 0, roomsTotal = 0, roomsReached = 0, roomsWalked = 0;
                     long ms = 0;
-                    for (int i = 0; i < seeds; i++)
+                    for (int i = first; i < first + seeds; i++)
                     {
                         demo.ConfigureWalkable(style);
                         demo.SetFacility("1", arch, i);
@@ -69,22 +60,24 @@ namespace ContainmentShift.ProcGen.Unity
                         if (layout == null) { Debug.Log($"[ProcGenWalk] RESULT style={style} archetype={arch} index={i} generated=False"); continue; }
                         Physics.SyncTransforms();
                         var sw = Stopwatch.StartNew();
-                        Report r = Check(demo, layout);
+                        Report r = Check(demo, layout, radius);
                         ms += sw.ElapsedMilliseconds;
                         if (r.SpawnClear) spawnOk++;
                         if (r.ExtractionReachable) reachExit++;
                         if (r.Walked) walkOk++;
                         objTotal += r.Objectives; objReached += r.ObjectivesReached;
                         roomsTotal += r.Rooms; roomsReached += r.RoomsReached;
-                        bool pass = r.SpawnClear && r.ExtractionReachable && r.Walked;
+                        roomsWalked += r.RoomsWalked;
+                        bool pass = r.SpawnClear && r.ExtractionReachable && r.Walked &&
+                            r.ObjectivesReached == r.Objectives && r.RoomsWalked == r.Rooms;
                         if (pass) ok++;
                         Debug.Log($"[ProcGenWalk] RESULT style={style} archetype={arch} index={i} seed={Seeds.Hex(layout.FacilitySeed)} floors={layout.FloorCount} " +
                                   $"spawnClear={r.SpawnClear} extractionReachable={r.ExtractionReachable} walked={r.Walked} objectives={r.ObjectivesReached}/{r.Objectives} " +
-                                  $"rooms={r.RoomsReached}/{r.Rooms} spots={r.Spots} walkDetail={r.WalkDetail} unreached={r.Unreached}");
+                                  $"rooms={r.RoomsReached}/{r.Rooms} roomsWalked={r.RoomsWalked}/{r.Rooms} spots={r.Spots} walkDetail={r.WalkDetail} unreached={r.Unreached}");
                     }
                     if (style == ProcGenDemo.StairStyle.Switchback && ok != seeds) switchbackAllPass = false;
-                    Debug.Log($"[ProcGenWalk] SUMMARY style={style} archetype={arch} facilities={seeds} pass={ok} spawnClear={spawnOk} extractionReachable={reachExit} " +
-                              $"walked={walkOk} objectivesReached={objReached}/{objTotal} roomsReached={roomsReached}/{roomsTotal} checkMs={ms}");
+                    Debug.Log($"[ProcGenWalk] SUMMARY style={style} probeRadius={radius:F2} archetype={arch} facilities={seeds} pass={ok} spawnClear={spawnOk} extractionReachable={reachExit} " +
+                              $"walked={walkOk} objectivesReached={objReached}/{objTotal} roomsReached={roomsReached}/{roomsTotal} roomsWalked={roomsWalked}/{roomsTotal} checkMs={ms}");
                 }
             }
             Debug.Log($"[ProcGenWalk] DONE switchbackAllPass={switchbackAllPass}");
@@ -94,13 +87,13 @@ namespace ContainmentShift.ProcGen.Unity
         private struct Report
         {
             public bool SpawnClear, ExtractionReachable, Walked;
-            public int Objectives, ObjectivesReached, Rooms, RoomsReached, Spots;
+            public int Objectives, ObjectivesReached, Rooms, RoomsReached, RoomsWalked, Spots;
             public string WalkDetail, Unreached;
         }
 
         private struct Spot { public Vector3 P; public int Room; }
 
-        private static Report Check(ProcGenDemo demo, FacilityLayout layout)
+        private static Report Check(ProcGenDemo demo, FacilityLayout layout, float radius)
         {
             var rep = new Report { WalkDetail = "-", Unreached = "" };
             var spots = new List<Spot>();
@@ -122,8 +115,8 @@ namespace ContainmentShift.ProcGen.Unity
                         {
                             if (hits[h].normal.y < 0.7f) continue;
                             Vector3 p = hits[h].point;
-                            Vector3 a = p + Vector3.up * (Radius + Lift), b = p + Vector3.up * (Height - Radius);
-                            if (Physics.CheckCapsule(a, b, Radius, ~0, QueryTriggerInteraction.Ignore)) continue;
+                            Vector3 a = p + Vector3.up * (radius + Lift), b = p + Vector3.up * (Height - radius);
+                            if (Physics.CheckCapsule(a, b, radius, ~0, QueryTriggerInteraction.Ignore)) continue;
                             long key = Key(Mathf.RoundToInt((p.x - Cell / 2f) / Cell), Mathf.RoundToInt((p.z - Cell / 2f) / Cell));
                             if (!byColumn.TryGetValue(key, out List<int> list)) byColumn[key] = list = new List<int>();
                             bool dup = false;
@@ -134,13 +127,15 @@ namespace ContainmentShift.ProcGen.Unity
                         }
                     }
             }
+            int gridCount = spots.Count;
+            if (radius == PlayerRadius) AddFlatCellCentres(demo, layout, spots);
             rep.Spots = spots.Count;
 
             // 2. graph
             var adj = new List<int>[spots.Count];
-            for (int i = 0; i < spots.Count; i++)
+            for (int i = 0; i < spots.Count; i++) adj[i] = new List<int>();
+            for (int i = 0; i < gridCount; i++)
             {
-                adj[i] = new List<int>();
                 int cx = Mathf.RoundToInt((spots[i].P.x - Cell / 2f) / Cell), cz = Mathf.RoundToInt((spots[i].P.z - Cell / 2f) / Cell);
                 for (int dx = -1; dx <= 1; dx++)
                     for (int dz = -1; dz <= 1; dz++)
@@ -151,10 +146,12 @@ namespace ContainmentShift.ProcGen.Unity
                         if (!Climbable(spots[i].P, spots[j].P)) continue;
                         if (dx != 0 && dz != 0 && (Near(byColumn, spots, cx + dx, cz, spots[i].P.y, SlopeReach(dx, 0)) < 0 || Near(byColumn, spots, cx, cz + dz, spots[i].P.y, SlopeReach(0, dz)) < 0)) continue;
                         Vector3 mid = (spots[i].P + spots[j].P) / 2f + Vector3.up * 0.05f;
-                        if (Physics.CheckCapsule(mid + Vector3.up * (Radius + Lift), mid + Vector3.up * (Height - Radius), Radius, ~0, QueryTriggerInteraction.Ignore)) continue;
+                        if (Physics.CheckCapsule(mid + Vector3.up * (radius + Lift), mid + Vector3.up * (Height - radius), radius, ~0, QueryTriggerInteraction.Ignore)) continue;
                         adj[i].Add(j);
                     }
             }
+
+            LinkFlatCentres(spots, byColumn, adj, gridCount, radius);
 
             // Links are found from each spot's side; a column with spots at two heights can make that one-sided. Walking is
             // symmetric for every link the rules accept (step and slope limits are symmetric), so mirror every link.
@@ -167,7 +164,8 @@ namespace ContainmentShift.ProcGen.Unity
             int spawn = Closest(spots, entry, demo.FloorOrigin(entry.Floor), layout.Entry);
             rep.SpawnClear = spawn >= 0;
             rep.Rooms = layout.Rooms.Count;
-            rep.Objectives = layout.ObjectiveRooms.Count;
+            foreach (PlacedItem item in layout.Items)
+                if (item.Kind == ItemKind.Objective) rep.Objectives++;
             if (spawn < 0) return rep;
             var prev = new int[spots.Count];
             for (int i = 0; i < prev.Length; i++) prev[i] = -2;
@@ -209,18 +207,124 @@ namespace ContainmentShift.ProcGen.Unity
                 blocked.Append(']');
             }
             if (blocked.Length > 0) rep.Unreached += " blockers=" + blocked.ToString().Replace(' ', '_');
-            foreach (int o in layout.ObjectiveRooms) if (roomReached[o]) rep.ObjectivesReached++;
             rep.ExtractionReachable = roomReached[layout.Extraction];
-            if (!rep.ExtractionReachable) return rep;
+            var physicallyReached = new bool[layout.Rooms.Count];
+            var passedTargets = new Dictionary<int, bool>();
+            for (int i = 0; i < layout.Rooms.Count; i++)
+            {
+                Room room = layout.Rooms[i];
+                int target = Closest(spots, room, demo.FloorOrigin(room.Floor), i, prev);
+                if (target < 0) continue;
+                physicallyReached[i] = WalkTo(spots, prev, target, passedTargets, out string detail);
+                if (physicallyReached[i]) rep.RoomsWalked++;
+                if (i == layout.Extraction)
+                {
+                    rep.Walked = physicallyReached[i];
+                    rep.WalkDetail = detail;
+                }
+                else if (!physicallyReached[i])
+                    rep.Unreached += " physical_room=" + i + ":" + detail;
+            }
 
-            // 4. physical walk with a CharacterController along the route to the extraction room
-            Room exit = layout.Rooms[layout.Extraction];
-            int goal = Closest(spots, exit, demo.FloorOrigin(exit.Floor), layout.Extraction, prev);
-            var path = new List<Vector3>();
-            for (int v = goal; v >= 0; v = prev[v]) path.Add(spots[v].P);
-            path.Reverse();
-            rep.Walked = Walk(path, out rep.WalkDetail);
+            foreach (PlacedItem item in layout.Items)
+            {
+                if (item.Kind != ItemKind.Objective) continue;
+                Room room = layout.Rooms[item.Room];
+                Vector3 access = demo.FloorOrigin(room.Floor) +
+                    new Vector3(room.Rect.X + item.AccessX + 0.5f, 0f, room.Rect.Z + item.AccessZ + 0.5f);
+                int target = ClosestTo(spots, access, item.Room, prev, 0.5f);
+                if (target >= 0 && WalkTo(spots, prev, target, passedTargets, out _))
+                    rep.ObjectivesReached++;
+                else
+                    rep.Unreached += " objective_access=" + item.Room + ":" + item.DefId;
+            }
             return rep;
+        }
+
+        private static bool WalkTo(List<Spot> spots, int[] previous, int target,
+            Dictionary<int, bool> successfulRoutes, out string detail)
+        {
+            if (successfulRoutes.TryGetValue(target, out bool passed) && passed)
+            {
+                detail = "verified";
+                return true;
+            }
+            var path = new List<Vector3>();
+            for (int i = target; i >= 0; i = previous[i]) path.Add(spots[i].P);
+            path.Reverse();
+            bool result = Walk(path, out detail);
+            successfulRoutes[target] = result;
+            return result;
+        }
+
+        private static void AddFlatCellCentres(ProcGenDemo demo, FacilityLayout layout, List<Spot> spots)
+        {
+            // Supplement the regular stair samples with centred, player-sized capsules on flat room floors.
+            foreach (Room room in layout.Rooms)
+            {
+                if (room.Role == RoomRole.Stair) continue;
+                Vector3 origin = demo.FloorOrigin(room.Floor);
+                for (int x = 0; x < room.Rect.W; x++)
+                    for (int z = 0; z < room.Rect.D; z++)
+                    {
+                        if (CellBlocks(room, x, z)) continue;
+                        Vector3 centre = origin + new Vector3(room.Rect.X + x + 0.5f, 0, room.Rect.Z + z + 0.5f);
+                        if (!Physics.Raycast(centre + Vector3.up * 0.15f, Vector3.down, out RaycastHit floor, 0.3f,
+                                ~0, QueryTriggerInteraction.Ignore) || floor.normal.y < 0.99f ||
+                            Mathf.Abs(floor.point.y - centre.y) > 0.06f) continue;
+                        Vector3 foot = floor.point;
+                        if (!Physics.CheckCapsule(foot + Vector3.up * (PlayerRadius + 0.03f),
+                                foot + Vector3.up * (Height - PlayerRadius), PlayerRadius, ~0, QueryTriggerInteraction.Ignore))
+                            spots.Add(new Spot { P = foot, Room = room.Id });
+                    }
+            }
+        }
+
+        private static bool CellBlocks(Room room, int x, int z) =>
+            ContainmentShift.ProcGen.Cell.Blocks(room.CellAt(x, z));
+
+        private static void LinkFlatCentres(List<Spot> spots, Dictionary<long, List<int>> grid,
+            List<int>[] adj, int gridCount, float radius)
+        {
+            var centres = new Dictionary<long, List<int>>();
+            for (int i = gridCount; i < spots.Count; i++)
+            {
+                Vector3 p = spots[i].P;
+                long key = Key(Mathf.FloorToInt(p.x), Mathf.FloorToInt(p.z));
+                if (!centres.TryGetValue(key, out var column)) centres[key] = column = new List<int>();
+                column.Add(i);
+            }
+            for (int i = gridCount; i < spots.Count; i++)
+            {
+                Vector3 p = spots[i].P;
+                int x = Mathf.FloorToInt(p.x), z = Mathf.FloorToInt(p.z);
+                for (int dx = -1; dx <= 1; dx++)
+                    for (int dz = -1; dz <= 1; dz++)
+                    {
+                        if (centres.TryGetValue(Key(x + dx, z + dz), out var anchors))
+                            foreach (int j in anchors)
+                                if (j > i) LinkFlat(spots, adj, i, j, radius);
+                        if (grid.TryGetValue(Key(2 * x + dx, 2 * z + dz), out var regular))
+                            foreach (int j in regular) LinkFlat(spots, adj, i, j, radius);
+                    }
+            }
+        }
+
+        private static void LinkFlat(List<Spot> spots, List<int>[] adj, int i, int j, float radius)
+        {
+            Vector3 from = spots[i].P;
+            Vector3 to = spots[j].P;
+            Vector3 delta = to - from;
+            if (Mathf.Abs(delta.y) > 0.06f || delta.sqrMagnitude < 0.01f || delta.sqrMagnitude > 1.02f) return;
+            if (!Physics.Raycast((from + to) * 0.5f + Vector3.up * 0.15f, Vector3.down,
+                    out RaycastHit floor, 0.3f, ~0, QueryTriggerInteraction.Ignore) ||
+                floor.normal.y < 0.99f || Mathf.Abs(floor.point.y - from.y) > 0.06f) return;
+            Vector3 low = from + Vector3.up * (radius + 0.03f);
+            Vector3 high = from + Vector3.up * (Height - radius);
+            if (Physics.CapsuleCast(low, high, radius, delta.normalized, delta.magnitude, ~0,
+                    QueryTriggerInteraction.Ignore)) return;
+            adj[i].Add(j);
+            adj[j].Add(i);
         }
 
         private static bool Walk(List<Vector3> path, out string detail)
@@ -233,6 +337,7 @@ namespace ContainmentShift.ProcGen.Unity
             cc.stepOffset = PlayerStep;
             cc.slopeLimit = PlayerSlope;
             cc.skinWidth = PlayerSkin;
+            cc.minMoveDistance = 0.001f;
             go.transform.position = path[0] + Vector3.up * 0.05f;
             Physics.SyncTransforms();
             const float dt = 0.02f, speed = 3.5f;
@@ -270,6 +375,7 @@ namespace ContainmentShift.ProcGen.Unity
                 if (Mathf.Abs(end.y - goal.y) > 0.6f) { ok = false; detail = $"wrong_level_end_y={end.y:F2}_goal_y={goal.y:F2}"; }
                 else detail = $"ok_steps={steps}_waypoints={path.Count}";
             }
+            cc.enabled = false;
             Destroy(go);
             return ok;
         }
@@ -307,11 +413,16 @@ namespace ContainmentShift.ProcGen.Unity
         private static int Closest(List<Spot> spots, Room room, Vector3 floorOrigin, int ri, int[] reachedPrev = null)
         {
             Vector3 c = floorOrigin + new Vector3(room.Rect.X + room.Rect.W / 2f, 0f, room.Rect.Z + room.Rect.D / 2f);
+            return ClosestTo(spots, c, ri, reachedPrev, float.PositiveInfinity);
+        }
+
+        private static int ClosestTo(List<Spot> spots, Vector3 c, int ri, int[] reachedPrev, float maxDistance)
+        {
             int best = -1;
-            float bestD = float.MaxValue;
+            float bestD = maxDistance * maxDistance;
             for (int i = 0; i < spots.Count; i++)
             {
-                if (spots[i].Room != ri || Mathf.Abs(spots[i].P.y - floorOrigin.y) > 0.3f) continue;
+                if (spots[i].Room != ri || Mathf.Abs(spots[i].P.y - c.y) > 0.3f) continue;
                 if (reachedPrev != null && reachedPrev[i] == -2) continue;
                 float d = (spots[i].P - c).sqrMagnitude;
                 if (d < bestD) { bestD = d; best = i; }

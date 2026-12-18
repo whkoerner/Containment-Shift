@@ -8,7 +8,8 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="RunTests.cs;../../../Assets/ContainmentShift/ProcGen/Core/*.cs;../../../Assets/ContainmentShift/ProcGen/Tests/*.cs" />
+    <Compile Include="RunTests.cs;../../../Assets/ContainmentShift/ProcGen/Tests/*.cs" />
+    <ProjectReference Include="core/ProcGenCore.csproj" />
     <Reference Include="nunit.framework"><HintPath>$(NUnitDll)</HintPath></Reference>
   </ItemGroup>
 </Project>
