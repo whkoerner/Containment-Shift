@@ -22,6 +22,8 @@ sys.path.insert(0, str(WF / "app")); sys.path.insert(0, str(WF / "blender"))
 import concepts, wfdb, supervisor  # noqa: E402
 from worker import pid_alive, gpu_stats, ram_free_mb  # noqa: E402  (pure functions; importing does not start a worker)
 import hybrid  # noqa: E402
+import comfy  # noqa: E402
+ENGINES = ("auto", "modify", "parametric", "comfy_i2m", "comfy_mv", "hybrid")
 
 IS_WIN = os.name == "nt"
 NOWIN = 0x08000000 if IS_WIN else 0
@@ -88,6 +90,9 @@ def apply_settings(new):
     if "view_mode" in new:
         if new["view_mode"] in VIEW_MODES: c["view_mode"] = new["view_mode"]
         else: errs.append("view_mode must be one of %s" % (VIEW_MODES,))
+    if "engine" in new:
+        if new["engine"] in ENGINES: c["engine"] = new["engine"]
+        else: errs.append("engine must be one of %s" % (ENGINES,))
     if "exit_when_queue_empty" in new: c["exit_when_queue_empty"] = bool(new["exit_when_queue_empty"])
     if "model" in new and new["model"]:
         if not re.fullmatch(r"[\w.:\-/]{1,80}", new["model"]): errs.append("bad model name")
@@ -180,6 +185,8 @@ def worker_action(action):
                 try: os.killpg(os.getpgid(pid), signal.SIGKILL)
                 except Exception: os.kill(pid, signal.SIGKILL)
                 (ctl / "worker.pid").unlink(missing_ok=True); out = "killed %d" % pid
+        try: out += "\ncomfyui: " + str(comfy.ComfyServer(cfg().get("comfyui") or {}).stop())  # own ComfyUI only
+        except Exception as e: out += "\ncomfyui stop failed: %r" % e
         time.sleep(1)
         return worker_pid() is None, out
     if action == "stop_ollama":
@@ -210,6 +217,30 @@ def blender_status():
     all_b = [p for p in procs if p[2].lower().startswith("blender")]
     owned = [p[0] for p in all_b if wp and p[1] == wp]
     return {"exe": cfg()["blender_exe"], "installed": pathlib.Path(cfg()["blender_exe"]).exists(), "blender_processes": len(all_b), "workforce_blender_pids": owned}
+
+
+def comfy_status():
+    c = cfg(); cc = c.get("comfyui") or {}; srv = comfy.ComfyServer(cc)
+    port = int(cc.get("port", 8188)); up = False
+    if cc.get("enabled") and srv.installed():
+        try: up = comfy.Comfy("http://127.0.0.1:%d" % port, timeout=2).alive()
+        except Exception: up = False
+    st = (worker_state() or {}).get("status") or {}
+    return {"enabled": bool(cc.get("enabled")), "installed": srv.installed(), "running": up, "url": "http://127.0.0.1:%d" % port, "listening": "127.0.0.1 only; API/paid nodes disabled",
+            "engine": c.get("engine", "auto"), "engines": list(ENGINES),
+            "current": {k: st.get(k) for k in ("engine", "workflow", "node", "progress", "model", "gpu_used_mib", "attempt", "variant", "of") if st.get(k) is not None}}
+
+
+def comfy_action(action):
+    cc = cfg().get("comfyui") or {}; srv = comfy.ComfyServer(cc)
+    if not (cc.get("enabled") and srv.installed()): return False, "ComfyUI is not installed/enabled (run launcher 22)"
+    if action == "open":
+        srv.start()  # localhost-only, --disable-api-nodes; idempotent attach if already up
+        url = "http://127.0.0.1:%d" % int(cc.get("port", 8188))
+        if IS_WIN: os.startfile(url)
+        return True, "ComfyUI is running at " + url
+    if action == "stop": return True, srv.stop()  # only the pid this workforce started, verified by exe path
+    return False, "unknown action"
 
 
 def gpu_full():
@@ -245,7 +276,7 @@ def monitor():
     return {"worker": w, "gpu": gpu_full(), "ram": {"free_mb": ram_free_mb(), "total_mb": ram_total_mb()},
             "disk": {"free_gb": round(shutil.disk_usage(c["workspace"]).free / 1e9, 1)},
             "ollama": {"private_url": c["ollama_url"], "private_version": private_v, "loaded_models": loaded, "user_instance_up": bool(ollama_up("http://127.0.0.1:11434", 1))},
-            "model": c["models"]["planner"], "blender": blender_status(), "counts": counts,
+            "model": c["models"]["planner"], "blender": blender_status(), "comfyui": comfy_status(), "counts": counts,
             "tasks_awaiting_review": counts.get("awaiting_review", 0), "tasks_failed": counts.get("failed", 0),
             "tasks_completed": counts.get("completed", 0) + counts.get("awaiting_review", 0), "limits": c.get("limits"), "max_hours": c["max_hours"]}
 
@@ -987,6 +1018,8 @@ def post_routes(path, b):
             ok, r = apply_settings(b["settings"])
             if not ok: raise ValueError("; ".join(r))
         ok, out = worker_action(b["action"]); return {"ok": ok, "detail": out, "worker": worker_state()}
+    if path == "/api/comfy":
+        ok, r = comfy_action(b.get("action")); return {"ok": ok, "detail": r, "comfyui": comfy_status()}
     if path == "/api/settings":
         ok, r = apply_settings(b)
         if not ok: raise ValueError("; ".join(r))
@@ -1012,6 +1045,9 @@ def post_routes(path, b):
         (nd / "concept.json").write_text(json.dumps(c, indent=1)); (nd / "description.md").write_text(desc, encoding="utf-8")
         return {"rev_dir": str(nd), "note": "new revision created; it needs owner approval before production"}
     if path == "/api/open":
+        if b.get("kind") == "blender_app":
+            if IS_WIN: subprocess.Popen([cfg()["blender_exe"]], creationflags=0x00000008)  # your own empty Blender window
+            return {"ok": True}
         p = resolve_allowed(b["path"])
         if not p or not p.exists(): raise ValueError("not found")
         if b.get("kind") == "blend":

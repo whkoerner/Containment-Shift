@@ -97,8 +97,11 @@ textarea{min-height:70px;resize:vertical}label{display:block;color:var(--dim);fo
    <div><label>Candidate variants per concept</label><input type="number" id="rVar" min="1" max="6"></div>
    <div><label>Max automatic repair attempts</label><input type="number" id="rRep" min="0" max="8"></div>
    <div><label>Ollama model</label><select id="rModel"></select></div>
+   <div><label>Production engine</label><select id="rEngine"><option value="auto">Automatic</option><option value="modify">Existing asset modification</option><option value="parametric">Parametric Blender</option><option value="comfy_i2m">ComfyUI image-to-3D</option><option value="comfy_mv">ComfyUI multi-view (not yet available)</option><option value="hybrid">Hybrid</option></select></div>
    <div><label>Live Blender delay between stages (s)</label><input type="number" id="rDelay" step="0.1" min="0" max="10"></div>
   </div>
+  <div class="card" id="comfyCard" style="margin:8px 0"><b>ComfyUI</b> <span id="comfyState" class="small muted"></span><div id="comfyCur" class="small"></div>
+   <button onclick="comfyAct('open')">Open ComfyUI</button> <button onclick="post('/api/open',{kind:'blender_app'}).then(()=>toast('Opening Blender…'))">Open Blender</button> <button class="danger" onclick="comfyAct('stop')">Stop ComfyUI</button></div>
   <label style="display:inline"><input type="checkbox" id="rExit" checked> Stop automatically when the approved queue is empty (no filler assets)</label>
  </div>
  <div class="row"><div class="col card"><h2>Live preview</h2><div id="livebox" class="muted">Worker is idle.</div></div></div>
@@ -148,7 +151,11 @@ let W={state:"stopped"},CFG={};
 async function act(a){const r=await post("/api/worker",{action:a});toast((r.ok?"":"Not done: ")+r.detail);paintW(r.worker)}
 async function emergency(){if(!confirm("Emergency stop kills the workforce's own worker, its Blender jobs and its private Ollama now. Your other Blender/Unity/Ollama windows are not touched. Continue?"))return;act("emergency")}
 async function startWorker(){const s=runSettings();const r=await post("/api/worker",{action:"start",settings:s});toast(r.ok?"Worker started (pid "+r.worker.pid+"). Mode: "+s.view_mode:"Start failed: "+r.detail);paintW(r.worker)}
-function runSettings(){return{view_mode:MODE,max_hours:+$("#rHours").value,max_tasks_per_run:+$("#rTasks").value,candidate_variants:+$("#rVar").value,max_repair_attempts:+$("#rRep").value,model:$("#rModel").value,live_step_delay_s:+$("#rDelay").value,exit_when_queue_empty:$("#rExit").checked}}
+async function comfyAct(a){const r=await post("/api/comfy",{action:a});toast((r.ok?"":"Not done: ")+r.detail);paintComfy(r.comfyui)}
+function paintComfy(c){if(!c)return;$("#comfyState").textContent=!c.installed?"not installed":(c.running?"running at "+c.url+" ("+c.listening+")":"stopped (starts on demand)");
+ const k=c.current||{};$("#comfyCur").textContent=Object.keys(k).length?Object.entries(k).map(([a,b])=>a+": "+b).join(" · "):""}
+setInterval(()=>{get("/api/monitor").then(m=>paintComfy(m.comfyui)).catch(()=>{})},4000);
+function runSettings(){return{engine:$("#rEngine").value,view_mode:MODE,max_hours:+$("#rHours").value,max_tasks_per_run:+$("#rTasks").value,candidate_variants:+$("#rVar").value,max_repair_attempts:+$("#rRep").value,model:$("#rModel").value,live_step_delay_s:+$("#rDelay").value,exit_when_queue_empty:$("#rExit").checked}}
 function paintW(w){W=w;const p=$("#wstate");p.className="pill "+w.state;p.textContent="worker: "+w.state+(w.pid?" (pid "+w.pid+")":"");
  const st=w.status||{};$("#wstage").textContent=w.state!="stopped"&&st.stage?("· "+st.stage+(st.concept_id?" · "+st.concept_id:"")+(w.elapsed_s!=null?" · "+fmtT(w.elapsed_s):"")):"";
  $("#bStart").disabled=w.state!="stopped";$("#bPause").disabled=w.state!="running";$("#bResume").disabled=w.state!="paused";$("#bStop").disabled=w.state=="stopped";$("#bEmerg").disabled=w.state=="stopped"}
@@ -255,7 +262,7 @@ async function cropSave(mode){if(!CROP.box||CROP.box[2]<8)return toast("Drag a r
 let MODE="preview";const MODES=[["live","Live Blender modeling","Opens a visible Blender window and builds each component step by step (parametric assets). Slower."],["preview","Live Preview (default)","Efficient background worker; this page shows renders, Ollama's instructions, validation and repairs as they happen."],["background","Background production","Maximum efficiency for overnight runs; Blender's window never opens. Progress and renders still appear here."]];
 function paintModes(){$("#modes").innerHTML=MODES.map(([k,t,d])=>`<div class="mode ${k==MODE?"on":""}" onclick="MODE='${k}';paintModes()"><b>${t}</b><span class="small muted">${d}</span></div>`).join("")}
 function fillRun(c){if(document.activeElement.closest?.("#t-prod .card"))return;MODE=localStorage.getItem("mode")||c.view_mode||"preview";if(!["live","preview","background"].includes(MODE))MODE="preview";paintModes();
- $("#rHours").value=c.max_hours;$("#rTasks").value=c.max_tasks_per_run||0;$("#rVar").value=c.candidate_variants;$("#rRep").value=c.max_repair_attempts;$("#rDelay").value=c.live_step_delay_s??0.6;$("#rExit").checked=c.exit_when_queue_empty!==false}
+ $("#rEngine").value=c.engine||"auto";$("#rHours").value=c.max_hours;$("#rTasks").value=c.max_tasks_per_run||0;$("#rVar").value=c.candidate_variants;$("#rRep").value=c.max_repair_attempts;$("#rDelay").value=c.live_step_delay_s??0.6;$("#rExit").checked=c.exit_when_queue_empty!==false}
 let QSEL=new Set();
 async function loadTasks(){const rows=await get("/api/tasks");const show=$("#showDone").checked;const vis=rows.filter(r=>show||!["completed","cancelled","rejected"].includes(r.state));
  $("#qtab").innerHTML=`<tr><th></th><th>#</th><th>Concept</th><th>Kind</th><th>Priority</th><th>State</th><th>Stage</th><th>Repairs</th><th>Note</th></tr>`+vis.map(r=>`<tr class="${QSEL.has(r.id)?"sel":""}"><td><input type="checkbox" ${QSEL.has(r.id)?"checked":""} onchange="this.checked?QSEL.add(${r.id}):QSEL.delete(${r.id})"></td>

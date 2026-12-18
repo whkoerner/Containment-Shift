@@ -95,6 +95,11 @@ class T(unittest.TestCase):
         st, r = call("/api/settings", {"limits": {"gpu_temp_pause_c": 99}}); self.assertEqual(st, 400)
         st, r = call("/api/settings", {"limits": {"min_free_ram_mb": 100}}); self.assertEqual(st, 400)
         st, r = call("/api/settings", {"candidate_variants": 2, "view_mode": "preview", "limits": {"gpu_temp_pause_c": 80}}); self.assertEqual(st, 200)
+        st, r = call("/api/settings", {"engine": "rm -rf"}); self.assertEqual(st, 400)
+        st, r = call("/api/settings", {"engine": "comfy_i2m"}); self.assertEqual(st, 200); self.assertEqual(r["config"]["engine"], "comfy_i2m")
+        st, r = call("/api/settings", {"engine": "auto"}); self.assertEqual(st, 200)
+        st, r = call("/api/monitor"); self.assertIn("comfyui", r); self.assertEqual(r["comfyui"]["engine"], "auto")
+        st, r = call("/api/comfy", {"action": "open"}); self.assertFalse(r.get("ok"))  # not installed in the sandbox
         self.assertEqual(json.load(open(TMP / "config.json"))["limits"]["gpu_temp_pause_c"], 80)
 
     def test_5_production_gallery_corrections_queue(self):
