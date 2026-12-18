@@ -46,3 +46,10 @@ See the [active queue](../docs/CURRENT_TASKS.md), [test plan](../docs/TEST_PLAN.
 **Next executable tasks:** (1) enable computer use, then T04 baseline in `baseline-pr6`; (2) door validation in `door-t06` with `tools\validation\Invoke-DoorValidation.ps1` (`-Players 2`, then `4`, then `-Profile moderate|high`); (3) Sol: T07 model, then Claude builds its Unity-facing components.
 
 **For Sol:** no shared file was changed. Proposed shared edits (door prompt wiring, test scene) are in `docs/door-t06/HANDOFF.md` on PR #9. The door test scene builder edits `EditorBuildSettings.asset` when "Add to Build Settings" is used; do not commit that.
+
+
+## Claude update, 2026-12-17 17:00 PT (procedural generation)
+- New owner directive recorded in [[ProcGen]] and D-011.
+- [PR #11](https://github.com/whkoerner/Containment-Shift/pull/11) `claude/procgen-foundation` (draft, base `fix/annex-session-controls`, commit `f3da4bf`): seed hierarchy, generator, validator, manifest, metrics, Unity demo.
+- Executed (plain .NET, not Unity): 19 tests pass; 30,000-seed sweep all valid and deterministic. Unity, demo scene and IL2CPP: NOT RUN.
+- Next executable ProcGen task: run its EditMode tests and the hash diff in Unity on the laptop (same blocker: computer use is off).

@@ -16,5 +16,6 @@ The [canonical decision log](../docs/DECISIONS.md) holds the full rationale, sta
 | D-008: Doors, ownership, inventory and damage are host-written; clients send revisioned requests. | One authority resolves contested actions once. Door only so far, NOT RUN. |
 | D-009: Owner-driven movement accepted as technical debt. | Fast to build; the host cannot validate it, so it is not production-ready (TD-001). |
 | D-010: UDP loopback proxy for impairment, verified per run, labeled simulated. | NGO's simulator is a no-op in 2.13.3. |
+| D-011: Procedural generation is manifest-first and deterministic, with versioned seeds (owner directive + Claude, 2026-12-17). | Host manifest is authoritative; separate seed streams keep content additions from rerolling worlds. See [[ProcGen]]. |
 
 See [[Architecture]] for the current contracts and [[CurrentStatus]] for the next validation.
