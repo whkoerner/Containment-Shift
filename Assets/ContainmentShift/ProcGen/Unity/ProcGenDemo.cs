@@ -232,6 +232,7 @@ namespace ContainmentShift.ProcGen.Unity
             Room lowerOfPair = switchback ? LowerOfPair(r) : null;
             if (switchback && lowerOfPair != r) StairSlabWithOpening(root, lowerOfPair, y, floorColor);
             else Box(root, "floor", new Vector3(g.X + g.W / 2f, y - 0.1f, g.Z + g.D / 2f), new Vector3(g.W, 0.2f, g.D), floorColor);
+            if (!floorsSideBySide) h = Mathf.Min(h, layout.FloorHeightM - 0.2f); // stacked: never poke through the slab above (walk test found a 6 m column in a doorway upstairs)
             if (switchback && lowerOfPair == r) h = Mathf.Max(h, StairRise(r)); // shaft walls reach the slab above
 
             // Walls: each edge minus its openings. Thin walls are inset so shared walls do not z-fight.

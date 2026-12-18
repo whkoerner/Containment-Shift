@@ -191,7 +191,14 @@ namespace ContainmentShift.ProcGen.Unity
                 Vector3 o = demo.FloorOrigin(ra.Floor);
                 Vector3 centre = o + (c.AlongZ ? new Vector3(c.Line, 0f, c.Start + c.Width / 2f) : new Vector3(c.Start + c.Width / 2f, 0f, c.Line));
                 Collider[] hitsAt = Physics.OverlapCapsule(centre + Vector3.up * (PlayerRadius + 0.15f), centre + Vector3.up * (Height - PlayerRadius), PlayerRadius, ~0, QueryTriggerInteraction.Ignore);
-                blocked.Append($"[door {c.A}->{c.B} at {centre.x:F1},{centre.y:F1},{centre.z:F1}:");
+                int nA = 0, nB = 0, crossing = 0;
+                for (int si = 0; si < spots.Count; si++)
+                {
+                    if ((spots[si].P - centre).sqrMagnitude > 1.2f * 1.2f) continue;
+                    if (spots[si].Room == c.A) { nA++; foreach (int sj in adj[si]) if (spots[sj].Room == c.B) crossing++; }
+                    else if (spots[si].Room == c.B) nB++;
+                }
+                blocked.Append($"[door {c.A}->{c.B} at {centre.x:F1},{centre.y:F1},{centre.z:F1} spotsA={nA} spotsB={nB} links={crossing}:");
                 foreach (Collider h in hitsAt) blocked.Append(' ').Append(h.transform.parent != null ? h.transform.parent.name + "/" : "").Append(h.name).Append($"@{h.bounds.center.y:F1}");
                 blocked.Append(']');
             }
