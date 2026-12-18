@@ -73,7 +73,7 @@ def run(scenario, port, host_extra, clients, stagger=0.0):
     for i, (extra, want) in enumerate(clients):
         p = procs[i + 1]
         text = read(p["log"])
-        out = re.search(r"\[PGSyncTest\] OUTCOME client=(\d+) state=(\S+) verdict=(\S+) via=(\S+) geometry=(\S+)", text)
+        out = re.search(r"\[PGSyncTest\] OUTCOME client=(\d+) state=(\S+) verdict=(\S+) via=(\S*) geometry=(\S+)", text)
         name = p["name"]
         if not out:
             add(scenario, name + ":outcome", "FAIL", ("killed at timeout" if p.get("killed") else "no OUTCOME line") + "; see " + os.path.basename(p["log"]))
@@ -90,9 +90,12 @@ def run(scenario, port, host_extra, clients, stagger=0.0):
             add(scenario, name + ":nothing_built_after_rejection", "PASS" if built and built.group(1) == "0" else "FAIL",
                 built.group(0)[:160] if built else "no FAILED line")
             add(scenario, name + ":host_told_of_rejection", "PASS" if "verdict=" + want["verdict"] in rep else "FAIL", rep or "host got no report")
-    if host_extra:
-        sends = len(re.findall(r"\[PGSync\] host send manifest", host_text))
-        add(scenario, "host_manifest_sends", "PASS" if sends >= 1 else "FAIL", f"{sends} sends; host switches {list(host_extra)}")
+    fetchers = sum(1 for extra, want in clients if want.get("via") == "manifest" or want["verdict"] in ("BadHash", "TooLarge"))
+    sends = len(re.findall(r"\[PGSync\] host send manifest", host_text))
+    if fetchers:
+        add(scenario, "host_manifest_sends", "PASS" if sends >= fetchers else "FAIL", f"{sends} sends for {fetchers} fetching client(s)")
+    else:
+        add(scenario, "no_manifest_download_needed", "PASS" if sends == 0 else "FAIL", f"{sends} sends; every client regenerated from the seed")
 
 
 READY_REGEN = {"state": "Ready", "verdict": "Match", "via": "regenerated"}
