@@ -265,6 +265,11 @@ class Worker:
         self.log("worker start pid=%d max_hours=%s view_mode=%s" % (os.getpid(), self.cfg["max_hours"], self.cfg.get("view_mode", "background")))
         n = self.db.recover()
         if n: self.log("recovered %d interrupted task(s) -> pending" % n)
+        if os.name == "nt":  # keep the PC from SLEEPING while this worker runs (screen may still turn off/lock); released when the worker exits
+            try:
+                ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | 0x00000001)  # ES_CONTINUOUS | ES_SYSTEM_REQUIRED
+                self.log("sleep prevented while the worker runs (display may still turn off)")
+            except Exception as e: self.log("could not request no-sleep: %r" % e)
         max_tasks = int(self.cfg.get("max_tasks_per_run") or 0)
         while True:
             self.stage(None, None, "idle")

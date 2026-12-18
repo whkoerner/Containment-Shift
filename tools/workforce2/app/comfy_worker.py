@@ -199,7 +199,7 @@ def process_comfy(w, t, c, out, reason, t_start, expected, max_tris, n_var):
                                     attempt=k, max_attempts=prof["attempts"], reference=crop["name"], seed=seed, profile=prof_name, run_dir=str(run),
                                     best=(max(attempts, key=lambda a: a.get("score") or 0)["attempt"] if any(a.get("score") for a in attempts) else None))
                         g = comfy.run_generation(cl, cc.get("template", "trellis2_image_to_mesh"), crop["path"], params, ad / "comfy", stage=st,
-                                                 vram_sampler=gpusched.vram_used_mib, stop_cb=lambda: w.ctl.stop_requested(),
+                                                 vram_sampler=gpusched.vram_used_mib, stop_cb=lambda: w.ctl.stop_requested(), timeout=int(cc.get("generation_timeout_s", 600)),
                                                  on_submit=lambda pid: (db.set(tid, comfy_prompt_id=pid), db.hist(tid, "comfy_prompt", pid)))
                         glb = next((f for f in g["files"] if str(f).lower().endswith(".glb")), None)
                         rec.update(prompt_id=g["prompt_id"], template_sha256=g["template_sha256"], gen_seconds=g["seconds"], peak_vram_mb=g["peak_vram_mb"],
@@ -211,6 +211,7 @@ def process_comfy(w, t, c, out, reason, t_start, expected, max_tris, n_var):
                         err = repr(e)[:400]; w.log("task %d attempt %d generation try %d failed: %s" % (tid, k, gen_try + 1, err))
                         try: cl.free()
                         except Exception: pass
+                        if srv.started_by_us: w.log("restarting own ComfyUI before the retry: %s" % srv.stop()); time.sleep(3)  # hung/broken server (e.g. after sleep)
                 rec["raw_glb"] = glb; rec["status"] = "generated" if glb else "generation_failed"
                 if not glb: rec["failures"] = ["ComfyUI generation failed: %s" % err]
                 attempts.append(rec); batch.append(rec); _dump(rec, ad / "attempt.json"); index()
