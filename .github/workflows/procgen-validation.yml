@@ -82,3 +82,49 @@ jobs:
           name: procgen-shots
           path: procgen-shots/
           if-no-files-found: error
+
+  il2cpp-hashes:
+    # Cross-backend determinism: an IL2CPP release player regenerates the 3,000 facilities in
+    # docs/procgen/hashes-dotnet-1000.txt (written by plain .NET 8) and must match every manifest hash.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build IL2CPP hash-check player (Linux, release)
+        uses: game-ci/unity-builder@4423ee75828dff56037d1d1cfdac6b68e3a6ba00
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: 6000.6.7f1
+          targetPlatform: StandaloneLinux64
+          customImage: unityci/editor:ubuntu-6000.6.7f1-linux-il2cpp-3
+          buildMethod: ContainmentShift.ProcGen.EditorTools.ProcGenEditorTools.BuildIl2CppHashPlayer
+          customParameters: -csTarget linux -csOut build/ProcGenIl2Cpp/ProcGenIl2Cpp.x86_64
+          versioning: None
+      - name: Run the hash check in the IL2CPP player
+        run: |
+          sudo chown -R "$(id -u):$(id -g)" build
+          chmod +x build/ProcGenIl2Cpp/ProcGenIl2Cpp.x86_64
+          export HOME="$(mktemp -d)"
+          mkdir -p il2cpp-evidence
+          ls build/ProcGenIl2Cpp | tee il2cpp-evidence/build-listing.txt
+          set +e
+          timeout 900 build/ProcGenIl2Cpp/ProcGenIl2Cpp.x86_64 -batchmode -nographics -logFile il2cpp-evidence/player.log -pgHashCheck "$PWD/docs/procgen/hashes-dotnet-1000.txt"
+          code=$?
+          set -e
+          line=$(grep -h "\[ProcGenHash\] SUMMARY" il2cpp-evidence/player.log || true)
+          echo "exit=$code" | tee il2cpp-evidence/exit.txt
+          echo "$line" | tee il2cpp-evidence/summary.txt
+          echo "::notice title=IL2CPP hash check::exit=$code ${line}"
+          echo "$line" | grep -q "backend=IL2CPP" || { echo "::error title=IL2CPP::player did not report the IL2CPP backend"; exit 1; }
+          [ "$code" -eq 0 ] || { echo "::error title=IL2CPP::hash mismatches or player error (exit $code)"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: il2cpp-evidence
+          path: il2cpp-evidence/
+          if-no-files-found: ignore

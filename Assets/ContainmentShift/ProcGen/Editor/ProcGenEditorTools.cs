@@ -118,6 +118,32 @@ namespace ContainmentShift.ProcGen.EditorTools
             if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded) throw new Exception("ProcGen demo build failed: " + report.summary.result);
         }
 
+        /// <summary>
+        /// Release (non-development) Linux or Windows player using the IL2CPP backend, for the cross-backend hash check.
+        /// Switches the scripting backend only for this batch run; do not commit the resulting ProjectSettings change.
+        /// -executeMethod ContainmentShift.ProcGen.EditorTools.ProcGenEditorTools.BuildIl2CppHashPlayer -csOut path
+        /// </summary>
+        public static void BuildIl2CppHashPlayer()
+        {
+            string[] args = Environment.GetCommandLineArgs();
+            string output = Arg(args, "-csOut", "");
+            if (string.IsNullOrEmpty(output)) throw new Exception("Missing -csOut");
+            if (!File.Exists(ScenePath)) CreateDemoScene();
+            var named = UnityEditor.Build.NamedBuildTarget.Standalone;
+            PlayerSettings.SetScriptingBackend(named, ScriptingImplementation.IL2CPP);
+            output = Path.GetFullPath(output);
+            Directory.CreateDirectory(Path.GetDirectoryName(output));
+            var report = UnityEditor.BuildPipeline.BuildPlayer(new UnityEditor.BuildPlayerOptions
+            {
+                scenes = new[] { ScenePath },
+                locationPathName = output,
+                target = Arg(args, "-csTarget", "linux") == "windows" ? UnityEditor.BuildTarget.StandaloneWindows64 : UnityEditor.BuildTarget.StandaloneLinux64,
+                options = UnityEditor.BuildOptions.None,
+            });
+            Debug.Log("PROCGEN_IL2CPP_BUILD unity=" + Application.unityVersion + " backend=" + PlayerSettings.GetScriptingBackend(named) + " result=" + report.summary.result + " path=" + output);
+            if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded) throw new Exception("IL2CPP build failed: " + report.summary.result);
+        }
+
         private static string Arg(string[] args, string key, string fallback)
         {
             int i = Array.IndexOf(args, key);
