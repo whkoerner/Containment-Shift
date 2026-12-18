@@ -349,11 +349,60 @@
    ]
   }
  },
+ "202": {
+  "class_type": "GetMeshInfo",
+  "inputs": {
+   "mesh": [
+    "92",
+    0
+   ]
+  }
+ },
+ "241": {
+  "class_type": "RemeshMesh",
+  "inputs": {
+   "mesh": [
+    "202",
+    0
+   ],
+   "resolution": "@remesh_resolution",
+   "sign_mode": "solid",
+   "sign_mode.fill": 20.0,
+   "sign_mode.qef": false,
+   "band": 1.0,
+   "project_back": 0.0,
+   "fix_poles": false,
+   "smooth_iters": 20,
+   "drop_small_components": 0.01,
+   "precluster_max_verts": 20000000
+  }
+ },
+ "186": {
+  "class_type": "DecimateMesh",
+  "inputs": {
+   "mesh": [
+    "241",
+    0
+   ],
+   "target_face_count": "@decimate_faces",
+   "placement_mode": "midpoint"
+  }
+ },
+ "238": {
+  "class_type": "MeshSmoothNormals",
+  "inputs": {
+   "mesh": [
+    "186",
+    0
+   ],
+   "crease_angle": 180
+  }
+ },
  "252": {
   "class_type": "PaintMesh",
   "inputs": {
    "mesh": [
-    "92",
+    "238",
     0
    ],
    "voxel_colors": [

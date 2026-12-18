@@ -35,7 +35,12 @@ W = {
  '98':  N('Trellis2TextureStage', positive=['94', 0], negative=['94', 1], shape_latent=['23', 0]),
  '12':  N('KSampler', model=['126', 0], seed='@seed_texture', steps=12, cfg=1, sampler_name='euler', scheduler='normal', positive=['98', 0], negative=['98', 1], latent_image=['98', 2], denoise=1),
  '93':  N('VaeDecodeTextureTrellis', samples=['12', 0], vae=['118', 0], shape_subdivides=['92', 1]),
- '252': N('PaintMesh', mesh=['92', 0], voxel_colors=['93', 0]),
+ # mesh clean-up with ComfyUI core nodes (official template path): remesh -> decimate -> smooth normals, then paint voxel colours
+ '202': N('GetMeshInfo', mesh=['92', 0]),
+ '241': N('RemeshMesh', **{'mesh': ['202', 0], 'resolution': '@remesh_resolution', 'sign_mode': 'solid', 'sign_mode.fill': 20.0, 'sign_mode.qef': False, 'band': 1.0, 'project_back': 0.0, 'fix_poles': False, 'smooth_iters': 20, 'drop_small_components': 0.01, 'precluster_max_verts': 20000000}),
+ '186': N('DecimateMesh', mesh=['241', 0], target_face_count='@decimate_faces', placement_mode='midpoint'),
+ '238': N('MeshSmoothNormals', mesh=['186', 0], crease_angle=180),
+ '252': N('PaintMesh', mesh=['238', 0], voxel_colors=['93', 0]),
  '282': N('MeshToFile3D', mesh=['252', 0]),
  '322': N('SaveGLB', mesh=['282', 0], filename_prefix='@prefix'),
  '303': N('MaskPreview', mask=['192', 0]),
@@ -49,12 +54,14 @@ slots = {
  'seed_texture': {'type': 'int', 'min': 0, 'max': 2**31 - 1, 'default': 43, 'where': [['12', 'seed']]},
  'steps_structure': {'type': 'int', 'min': 4, 'max': 24, 'default': 12, 'where': [['3', 'steps']]},
  'steps_shape': {'type': 'int', 'min': 4, 'max': 30, 'default': 20, 'where': [['18', 'steps']]},
+ 'remesh_resolution': {'type': 'int', 'min': 256, 'max': 1024, 'default': 768, 'where': [['241', 'resolution']]},
+ 'decimate_faces': {'type': 'int', 'min': 20000, 'max': 1000000, 'default': 200000, 'where': [['186', 'target_face_count']]},
  'target_resolution': {'type': 'int', 'min': 1024, 'max': 2048, 'default': 1024, 'choices': [1024, 1536, 2048], 'where': [['94', 'target_resolution']]},
 }
 path = os.path.join(here, 'trellis2_image_to_mesh.api.json')
 json.dump(W, open(path, 'w'), indent=1)
 meta = {
- 'id': 'trellis2_image_to_mesh', 'version': 1, 'engine': 'comfyui',
+ 'id': 'trellis2_image_to_mesh', 'version': 2, 'engine': 'comfyui',
  'sha256': hashlib.sha256(open(path, 'rb').read()).hexdigest(),
  'source': 'https://github.com/Comfy-Org/workflow_templates/blob/main/templates/3d_pixal3d_trellis2_image_to_model.json (TRELLIS.2 branch)',
  'models': ['trellis_2_int8_convrot.safetensors', 'trellis_2_shape_vae_bf16.safetensors', 'trellis_2_texture_vae_bf16.safetensors', 'dino_v3_L_naf_fp32.safetensors', 'birefnet.safetensors'],

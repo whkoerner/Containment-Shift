@@ -6,5 +6,5 @@ if (-not $Inner) { Start-Process powershell -ArgumentList @('-NoProfile','-Execu
 $py = (Get-Command python).Source
 $log = Join-Path $out 'progress.log'; Set-Content $log "bench start $(Get-Date -Format s)"
 $img = Join-Path $root 'i23d\input\threequarter_2x.png'
-& $py (Join-Path $root 'app\comfy_bench.py') --config (Join-Path $root 'config.json') --image $img --out (Join-Path $out 'bellows_tq') --label bellows_tq --seed 56 --target-res 1024 *>> $log
+& $py (Join-Path $root 'app\comfy_bench.py') --config (Join-Path $root 'config.json') --image $img --out (Join-Path $out 'bellows_tq_v2') --label bellows_tq_v2 --seed 56 --target-res 1024 *>> $log
 Add-Content $log "bench end $(Get-Date -Format s)"

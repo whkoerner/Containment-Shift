@@ -1,0 +1,248 @@
+"""Trusted Blender refinement of a ComfyUI-generated mesh (organic or hard-surface). NEVER executes model-written code.
+blender --background --factory-startup --python refine.py -- request.json outdir
+request: {source_glb, out_name, expected_dims:[x,y,z]|null (x width, y depth, z height, metres), max_tris (LOD0), lod_ratios:[0.5,0.2],
+          texture_size (default 2048), bake (default true), allow_rotate (default true)}
+Writes <out_name>.blend/.fbx/.glb, <out_name>_LOD1/_LOD2.fbx, textures, previews (three_quarter/front/side/rear/top), refine_report.json."""
+import bpy, bmesh, sys, os, json, pathlib, math, time
+from mathutils import Vector
+
+T0 = time.time()
+def stamp(rep, k): rep.setdefault("timings_s", {})[k] = round(time.time() - T0, 1)
+
+
+def mesh_objs(): return [o for o in bpy.data.objects if o.type == "MESH"]
+
+
+def world_bounds(o):
+    pts = [o.matrix_world @ Vector(c) for c in o.bound_box]
+    return Vector([min(p[i] for p in pts) for i in range(3)]), Vector([max(p[i] for p in pts) for i in range(3)])
+
+
+def tri_count(o):
+    return sum(len(p.vertices) - 2 for p in o.data.polygons)
+
+
+def integrity(o):
+    bm = bmesh.new(); bm.from_mesh(o.data)
+    nm_edges = sum(1 for e in bm.edges if not e.is_manifold)
+    loose_v = sum(1 for v in bm.verts if not v.link_edges)
+    # connected components
+    seen = set(); comps = 0
+    for v in bm.verts:
+        if v.index in seen: continue
+        comps += 1; stack = [v]
+        while stack:
+            x = stack.pop()
+            if x.index in seen: continue
+            seen.add(x.index)
+            stack.extend(e.other_vert(x) for e in x.link_edges)
+    res = {"vertices": len(bm.verts), "edges": len(bm.edges), "faces": len(bm.faces), "non_manifold_edges": nm_edges, "loose_vertices": loose_v, "components": comps}
+    bm.free(); return res
+
+
+def join_all():
+    ms = mesh_objs()
+    for o in bpy.data.objects: o.select_set(False)
+    for o in ms: o.select_set(True)
+    bpy.context.view_layer.objects.active = ms[0]
+    if len(ms) > 1: bpy.ops.object.join()
+    o = bpy.context.view_layer.objects.active
+    bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    return o
+
+
+def clean(o, rep):
+    me = o.data; n0 = len(me.vertices)
+    bm = bmesh.new(); bm.from_mesh(me)
+    size = max(Vector(world_bounds(o)[1]) - Vector(world_bounds(o)[0]))
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=size * 1e-5)
+    bmesh.ops.dissolve_degenerate(bm, dist=size * 1e-7, edges=bm.edges)
+    loose = [v for v in bm.verts if not v.link_edges]
+    bmesh.ops.delete(bm, geom=loose, context="VERTS")
+    # drop tiny floating islands (< 0.2% of faces) left by the generator
+    seen = {}; comps = []
+    for f in bm.faces:
+        if f.index in seen: continue
+        stack = [f]; comp = []
+        while stack:
+            x = stack.pop()
+            if x.index in seen: continue
+            seen[x.index] = len(comps); comp.append(x)
+            for e in x.edges:
+                stack.extend(nf for nf in e.link_faces if nf.index not in seen)
+        comps.append(comp)
+    total = len(bm.faces); drop = [f for c in comps if len(c) < max(8, total * 0.002) for f in c]
+    if len(comps) > 1 and drop and len(drop) < total * 0.05: bmesh.ops.delete(bm, geom=drop, context="FACES")
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me); bm.free(); me.update()
+    rep["cleanup"] = {"vertices_before": n0, "vertices_after": len(me.vertices), "islands_removed": len(drop) and sum(1 for c in comps if len(c) < max(8, total * 0.002))}
+
+
+def best_rotation_and_scale(o, expected, allow_rotate, rep):
+    mn, mx = world_bounds(o); d = [mx[i] - mn[i] for i in range(3)]
+    best = None
+    rots = [0, 90, 180, 270] if allow_rotate else [0]
+    for r in rots:
+        dx, dy = (d[0], d[1]) if r in (0, 180) else (d[1], d[0])
+        meas = [dx, dy, d[2]]
+        f = math.exp(sum(math.log(expected[i] / max(meas[i], 1e-9)) for i in range(3)) / 3)
+        err = max(abs(meas[i] * f - expected[i]) / expected[i] for i in range(3))
+        if best is None or err < best[0]: best = (err, r, f, meas)
+    err, r, f, meas = best
+    rep["fit"] = {"measured_before": [round(x, 4) for x in d], "expected": expected, "rotation_z_deg": r, "uniform_scale": round(f, 5), "max_axis_error_after": round(err, 4)}
+    if r:
+        o.rotation_euler[2] = math.radians(r); bpy.context.view_layer.update(); bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
+    o.scale = (f, f, f); bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    return f
+
+
+def ground_and_pivot(o):
+    mn, mx = world_bounds(o)
+    o.location = Vector((-(mn[0] + mx[0]) / 2, -(mn[1] + mx[1]) / 2, -mn[2]))
+    bpy.ops.object.transform_apply(location=True, rotation=False, scale=False)
+
+
+def color_attr_name(o):
+    ca = o.data.color_attributes
+    return ca[0].name if len(ca) else None
+
+
+def decimate(o, target_tris, name):
+    n = tri_count(o)
+    d = o.copy(); d.data = o.data.copy(); d.name = name; bpy.context.scene.collection.objects.link(d)
+    if n <= target_tris: return d
+    # triangulate first so the ratio is in triangles, then collapse
+    m = d.modifiers.new("tri", "TRIANGULATE"); m.quad_method = "BEAUTY"
+    bpy.context.view_layer.objects.active = d; bpy.ops.object.modifier_apply(modifier=m.name)
+    m = d.modifiers.new("dec", "DECIMATE"); m.decimate_type = "COLLAPSE"; m.ratio = max(0.001, target_tris / max(tri_count(d), 1)); m.use_collapse_triangulate = True
+    bpy.ops.object.modifier_apply(modifier=m.name)
+    return d
+
+
+def make_vertex_color_material(o, attr):
+    mat = bpy.data.materials.new(o.name + "_vcol"); mat.use_nodes = True
+    nt = mat.node_tree; bsdf = nt.nodes.get("Principled BSDF")
+    a = nt.nodes.new("ShaderNodeAttribute"); a.attribute_name = attr
+    nt.links.new(a.outputs["Color"], bsdf.inputs["Base Color"]); bsdf.inputs["Roughness"].default_value = 0.6
+    o.data.materials.clear(); o.data.materials.append(mat); return mat
+
+
+def bake_texture(high, low, attr, size, outdir, tag, rep):
+    """Bake the generator's vertex colours (high poly) onto an unwrapped low poly (select-to-active, EMIT pass, Cycles CPU)."""
+    sc = bpy.context.scene
+    # UV unwrap low poly
+    bpy.ops.object.select_all(action="DESELECT"); low.select_set(True); bpy.context.view_layer.objects.active = low
+    bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.003, area_weight=0.0)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    # emission material on the high poly reading the colour attribute
+    hm = bpy.data.materials.new("hp_emit"); hm.use_nodes = True; nt = hm.node_tree
+    for n in list(nt.nodes): nt.nodes.remove(n)
+    out = nt.nodes.new("ShaderNodeOutputMaterial"); em = nt.nodes.new("ShaderNodeEmission"); at = nt.nodes.new("ShaderNodeAttribute"); at.attribute_name = attr
+    nt.links.new(at.outputs["Color"], em.inputs["Color"]); nt.links.new(em.outputs["Emission"], out.inputs["Surface"])
+    high.data.materials.clear(); high.data.materials.append(hm)
+    img = bpy.data.images.new(tag + "_basecolor", size, size, alpha=False); img.colorspace_settings.name = "sRGB"
+    lm = bpy.data.materials.new(tag + "_mat"); lm.use_nodes = True; lnt = lm.node_tree; bsdf = lnt.nodes.get("Principled BSDF")
+    tn = lnt.nodes.new("ShaderNodeTexImage"); tn.image = img; lnt.links.new(tn.outputs["Color"], bsdf.inputs["Base Color"]); bsdf.inputs["Roughness"].default_value = 0.6
+    low.data.materials.clear(); low.data.materials.append(lm); lnt.nodes.active = tn
+    sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.samples = 1; sc.cycles.use_denoising = False
+    sc.render.bake.use_selected_to_active = True; sc.render.bake.cage_extrusion = 0.01 * max(low.dimensions); sc.render.bake.max_ray_distance = 0.05 * max(low.dimensions)
+    sc.render.bake.margin = 8
+    bpy.ops.object.select_all(action="DESELECT"); high.select_set(True); low.select_set(True); bpy.context.view_layer.objects.active = low
+    t = time.time(); bpy.ops.object.bake(type="EMIT"); rep["bake_seconds"] = round(time.time() - t, 1)
+    p = os.path.join(outdir, tag + "_basecolor.png"); img.filepath_raw = p; img.file_format = "PNG"; img.save()
+    img.pack()
+    return p
+
+
+def render_previews(objs, outdir, tag):
+    sc = bpy.context.scene
+    for x in [x for x in bpy.data.objects if x.type in ("CAMERA", "LIGHT")]: bpy.data.objects.remove(x)
+    pts = [o.matrix_world @ Vector(c) for o in objs for c in o.bound_box]
+    mn = Vector([min(p[i] for p in pts) for i in range(3)]); mx = Vector([max(p[i] for p in pts) for i in range(3)])
+    ctr = (mn + mx) / 2; size = max((mx - mn).length, 0.5)
+    cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); sc.collection.objects.link(cam); sc.camera = cam; cam.data.clip_end = 1000
+    sc.render.engine = "BLENDER_WORKBENCH"; sc.render.resolution_x = 800; sc.render.resolution_y = 600
+    sc.display.shading.light = "STUDIO"; sc.display.shading.color_type = "TEXTURE"
+    views = {"three_quarter": (1.2, -1.4, 0.8), "front": (0, -2.0, 0.2), "side": (2.0, 0, 0.2), "rear": (0, 2.0, 0.2), "top": (0, -0.01, 2.2)}
+    out = []
+    for vn, d in views.items():
+        cam.location = ctr + Vector(d) * size
+        cam.rotation_euler = (ctr - cam.location).to_track_quat("-Z", "Y").to_euler()
+        fp = os.path.join(outdir, "%s_%s.png" % (tag, vn)); sc.render.filepath = fp
+        bpy.ops.render.render(write_still=True); out.append(fp)
+    return out
+
+
+def main():
+    a = sys.argv[sys.argv.index("--") + 1:]; req = json.load(open(a[0])); outdir = pathlib.Path(a[1]); outdir.mkdir(parents=True, exist_ok=True)
+    tag = req.get("out_name", "asset"); rep = {"source": req["source_glb"], "tag": tag}
+    exp = req.get("expected_dims")
+    if exp is not None and not (len(exp) == 3 and all(isinstance(v, (int, float)) and 0.02 <= v <= 30 for v in exp)): raise ValueError("expected_dims invalid")
+    max_tris = int(req.get("max_tris", 30000)); size = int(req.get("texture_size", 2048))
+    if not (256 <= size <= 4096) or not (500 <= max_tris <= 500000): raise ValueError("texture_size / max_tris out of range")
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.gltf(filepath=req["source_glb"]); stamp(rep, "import")
+    o = join_all(); o.name = tag + "_hi"
+    rep["source_mesh"] = {"triangles": tri_count(o), "attributes": [a.name for a in o.data.color_attributes]}
+    clean(o, rep); stamp(rep, "cleanup")
+    if exp: best_rotation_and_scale(o, exp, req.get("allow_rotate", True), rep)
+    ground_and_pivot(o)
+    attr = color_attr_name(o); rep["color_attribute"] = attr
+    lod0 = decimate(o, max_tris, tag + "_LOD0"); stamp(rep, "decimate_lod0")
+    baked = None
+    if attr and req.get("bake", True):
+        try: baked = bake_texture(o, lod0, attr, size, str(outdir), tag, rep)
+        except Exception as e: rep["bake_error"] = repr(e)[:400]
+    if baked is None and attr:
+        make_vertex_color_material(lod0, attr)
+        # keep colour attribute on the decimated copy (modifier interpolates it)
+    stamp(rep, "texture")
+    lod0.data.update(); bpy.context.view_layer.update()
+    mn, mx = world_bounds(lod0); dims = [round(mx[i] - mn[i], 4) for i in range(3)]
+    rep["lod0"] = {"triangles": tri_count(lod0), "dims_m": dims, "bbox_min": [round(x, 4) for x in mn], "integrity": integrity(lod0), "texture": baked and os.path.basename(baked), "texture_size": baked and size}
+    rep["high_poly_reference_triangles"] = tri_count(o)
+    # LODs
+    lods = []
+    for i, r in enumerate(req.get("lod_ratios", [0.5, 0.2]), start=1):
+        l = decimate(lod0, max(200, int(tri_count(lod0) * r)), "%s_LOD%d" % (tag, i)); l.data.materials.clear()
+        for m in lod0.data.materials: l.data.materials.append(m)
+        lods.append(l); rep.setdefault("lods", []).append({"name": l.name, "triangles": tri_count(l)})
+    stamp(rep, "lods")
+    # collider recommendation (never auto-applied)
+    d = dims; hull_like = max(d[0], d[1]) / max(d[2], 1e-6)
+    rep["collider_recommendation"] = {"primary": "capsule" if (hull_like < 1.6 and min(d[0], d[1]) / max(d[0], d[1]) > 0.55) else "box (or 2-3 box/capsule compounds for a long body)", "bounds_box_m": d,
+                                      "note": "Recommendation only; the generator output has no authored colliders."}
+    rep["rigging"] = {"status": "unrigged static mesh", "note": "Organic anatomy from an image model has no skeleton; rigging preparation = grounded pivot, uniform scale, applied transforms, clean topology. A rig must be authored separately.",
+                      "pivot": "bottom centre at origin", "forward_axis": "unverified: rotated only to best match the expected footprint"}
+    # remove high-poly from export set (kept in .blend, hidden)
+    o.hide_render = True; o.hide_viewport = True
+    # export
+    for ob in bpy.data.objects: ob.select_set(False)
+    lod0.select_set(True); bpy.context.view_layer.objects.active = lod0
+    fbx = str(outdir / (tag + ".fbx")); glb = str(outdir / (tag + ".glb"))
+    try: bpy.ops.export_scene.fbx(filepath=fbx, use_selection=True, apply_scale_options="FBX_SCALE_ALL", axis_forward="-Z", axis_up="Y", bake_space_transform=True, path_mode="COPY", embed_textures=True); rep["fbx"] = os.path.basename(fbx)
+    except Exception as e: rep["fbx_error"] = repr(e)[:300]
+    try: bpy.ops.export_scene.gltf(filepath=glb, use_selection=True, export_format="GLB"); rep["glb"] = os.path.basename(glb)
+    except Exception as e: rep["glb_error"] = repr(e)[:300]
+    for l in lods:
+        bpy.ops.object.select_all(action="DESELECT"); l.select_set(True); bpy.context.view_layer.objects.active = l
+        try: bpy.ops.export_scene.fbx(filepath=str(outdir / (l.name + ".fbx")), use_selection=True, apply_scale_options="FBX_SCALE_ALL", axis_forward="-Z", axis_up="Y", bake_space_transform=True)
+        except Exception as e: rep.setdefault("lod_export_errors", []).append(repr(e)[:200])
+    for l in lods: l.hide_render = True
+    stamp(rep, "export")
+    rep["previews"] = [os.path.basename(p) for p in render_previews([lod0], str(outdir), tag)]
+    blend = str(outdir / (tag + ".blend"))
+    bpy.ops.wm.save_as_mainfile(filepath=blend); rep["blend"] = os.path.basename(blend)
+    stamp(rep, "done")
+    rep["files"] = sorted(p.name for p in outdir.iterdir())
+    json.dump(rep, open(outdir / "refine_report.json", "w"), indent=1)
+
+
+try:
+    main()
+except Exception as e:
+    import traceback
+    p = pathlib.Path(sys.argv[sys.argv.index("--") + 2]) if "--" in sys.argv else pathlib.Path(".")
+    p.mkdir(parents=True, exist_ok=True); json.dump({"error": repr(e), "trace": traceback.format_exc()[-3000:]}, open(p / "refine_report.json", "w"), indent=1); raise

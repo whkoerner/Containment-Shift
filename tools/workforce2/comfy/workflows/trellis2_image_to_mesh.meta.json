@@ -1,8 +1,8 @@
 {
  "id": "trellis2_image_to_mesh",
- "version": 1,
+ "version": 2,
  "engine": "comfyui",
- "sha256": "218527f0c9e6267e46cb1be2a96e6ec2fe9c73631e5fa231cf7e6d3f0c4f533e",
+ "sha256": "32ff7a1355fda8a281a598a33860459e57f36abe47735fee7d2340315ac70da9",
  "source": "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/3d_pixal3d_trellis2_image_to_model.json (TRELLIS.2 branch)",
  "models": [
   "trellis_2_int8_convrot.safetensors",
@@ -94,6 +94,30 @@
     [
      "18",
      "steps"
+    ]
+   ]
+  },
+  "remesh_resolution": {
+   "type": "int",
+   "min": 256,
+   "max": 1024,
+   "default": 768,
+   "where": [
+    [
+     "241",
+     "resolution"
+    ]
+   ]
+  },
+  "decimate_faces": {
+   "type": "int",
+   "min": 20000,
+   "max": 1000000,
+   "default": 200000,
+   "where": [
+    [
+     "186",
+     "target_face_count"
     ]
    ]
   },
