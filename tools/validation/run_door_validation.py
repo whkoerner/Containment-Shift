@@ -16,7 +16,9 @@ OUT = os.path.abspath(sys.argv[2] if len(sys.argv) > 2 else "door-evidence")
 os.makedirs(OUT, exist_ok=True)
 results = []
 
-PROFILES = {"moderate": (50, 20, 1), "high": (100, 40, 3)}   # one-way delay ms, +- jitter ms, loss %
+# one-way delay ms, +- jitter ms, loss %, optional (stall_after_s, stall_ms). Round-trip is about twice the delay.
+PROFILES = {"moderate": (50, 20, 1), "high": (100, 40, 3), "jitter": (30, 30, 0), "loss": (30, 10, 5),
+            "stall": (50, 10, 0, 6.0, 500)}
 
 HOST_BASIC = ["players_connected", "host_toggle", "client_toggle_seen_by_host", "simultaneous_single_toggle", "restart_resets_door"]
 CLIENT_BASIC = ["sees_host_toggle", "client_toggle", "simultaneous_view_agrees", "range_rejected", "obstruction_rejected"]
@@ -43,10 +45,11 @@ def start(name, role, scenario, port, expect, scale=1):
 
 
 def proxy(name, listen, target, profile):
-    d, j, l = PROFILES[profile]
+    d, j, l, *stall = PROFILES[profile]
     stats = os.path.join(OUT, name + ".proxy.json")
     p = subprocess.Popen([sys.executable, os.path.join(HERE, "udp_impair.py"), "--listen", str(listen), "--target", str(target),
-                          "--delay-ms", str(d), "--jitter-ms", str(j), "--loss-pct", str(l), "--seed", "1", "--stats-file", stats],
+                          "--delay-ms", str(d), "--jitter-ms", str(j), "--loss-pct", str(l), "--seed", "1", "--stats-file", stats]
+                         + (["--stall-after", str(stall[0]), "--stall-ms", str(stall[1])] if stall else []),
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return {"name": name, "stats": stats, "proc": p, "cfg": (d, j, l)}
 
@@ -150,6 +153,8 @@ def check_proxy(scenario, px):
     if traffic >= 400:
         obs = st["loss_pct_observed"]
         add(scenario, "proxy_loss_" + px["name"], "PASS" if l / 3 <= obs <= l * 3 else "FAIL", f"configured {l}%; observed {obs}% of {traffic}")
+    elif l:
+        add(scenario, "proxy_loss_" + px["name"], "NOT RUN", f"only {traffic} packets (<400); loss rate not evaluated")
     m = re.search(r"\[DoorTest\] NET_SUMMARY role=client samples=(\d+) median_ms=(\d+) p95_ms=(\d+)", read(os.path.join(OUT, px["name"] + ".log")))
     if m:
         med = int(m.group(2))
@@ -178,6 +183,9 @@ if __name__ == "__main__":
     basic("basic4", 4, 7800)
     basic("moderate", 2, 7820, "moderate")
     basic("high", 2, 7840, "high")
+    basic("jitter", 2, 7860, "jitter")
+    basic("loss", 2, 7880, "loss")
+    basic("stall", 2, 7900, "stall")
     add("all", "real_network", "NOT RUN", "loopback only; impaired profiles are simulated local")
     add("all", "aim_prompt_and_E_key", "NOT RUN", "scripts call RequestToggle directly; check by hand")
     with open(os.path.join(OUT, "results.json"), "w") as f:
