@@ -1113,7 +1113,7 @@ class H(BaseHTTPRequestHandler):
                       ".txt": "text/plain; charset=utf-8", ".log": "text/plain; charset=utf-8", ".glb": "model/gltf-binary"}.get(p.suffix.lower(), "application/octet-stream")
                 return self._send(200, p.read_bytes(), ct)
             routes = {"/api/state": lambda: {"worker": worker_state(), "counts": db().counts(), "config": cfg()},
-                      "/api/tasks": lambda: tasks_view(), "/api/concepts": all_concepts, "/api/monitor": monitor, "/api/progress": progress_view, "/api/optimization_reports": opt_reports, "/api/pipeline_jobs": pipeline_jobs, "/api/live": live,
+                      "/api/tasks": lambda: tasks_view(), "/api/concepts": all_concepts, "/api/monitor": monitor, "/api/progress": progress_view, "/api/optimization_reports": opt_reports, "/api/pipeline_jobs": pipeline_jobs, "/api/shotwait": lambda: (time.sleep(min(float(q.get("s", 8)), 15)), {"ok": True})[1], "/api/live": live,
                       "/api/log": lambda: log_tail(int(q.get("n", 60))), "/api/gallery": gallery, "/api/supervisor": supervisor_info, "/api/setup": setup_check,
                       "/api/settings": lambda: {"config": cfg(), "bounds": BOUNDS, "limit_bounds": LIMIT_BOUNDS, "models": model_list()},
                       "/api/inbox": lambda: inbox_view(q.get("batch")), "/api/concept": lambda: concept_view(q["rev_dir"]),

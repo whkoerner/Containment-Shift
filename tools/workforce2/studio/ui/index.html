@@ -448,5 +448,6 @@ async function refresh(force){if(busy&&!force)return;busy=true;try{const s=await
  if((TAB=="set"||TAB=="prod")&&force)await loadSet();if(TAB=="setup"&&force)await runSetup()}catch(e){$("#wstate").textContent="app server not reachable";$("#wstate").className="pill stopped"}finally{busy=false}}
 $("#modes").addEventListener("click",()=>localStorage.setItem("mode",MODE));
 if(!localStorage.getItem("setupDone"))TAB="setup";nav();show(TAB);setInterval(()=>refresh(false),2500);setInterval(()=>{if(TAB=="gallery")loadGallery()},15000);
-if(location.hash.length>1){try{show(location.hash.slice(1))}catch(e){}}
+if(location.hash.length>1){try{show(location.hash.slice(1).split("&")[0])}catch(e){}}
+if(location.hash.indexOf("&shot")>0){(new Image()).src="/api/shotwait?s=10&t="+TOKEN}  /* automated screenshots: hold the load event so async data renders before capture */
 </script></body></html>

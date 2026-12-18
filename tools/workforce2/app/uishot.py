@@ -4,10 +4,10 @@ import json, os, pathlib, subprocess, sys, time, shutil, tempfile
 WF = pathlib.Path(__file__).resolve().parent.parent
 EDGE = next((p for p in (r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe", r"C:\Program Files\Microsoft\Edge\Application\msedge.exe") if os.path.exists(p)), None)
 VARIANTS = [("new+budget", ["--headless=new", "--virtual-time-budget=8000"]), ("new+timeout", ["--headless=new", "--timeout=20000"]), ("old+budget", ["--headless=old", "--virtual-time-budget=8000"]), ("legacy", ["--headless", "--timeout=20000"])]
-def shot(tab, f, name, flags, tmo=60):
+def shot(tab, f, name, flags, tmo=90):
     prof = tempfile.mkdtemp(prefix="cs-edge-"); f.parent.mkdir(parents=True, exist_ok=True)
     if f.exists(): f.unlink()
-    cmd = [EDGE] + flags + ["--disable-gpu", "--no-first-run", "--no-default-browser-check", "--user-data-dir=" + prof, "--window-size=1500,1000", "--screenshot=" + str(f), "http://127.0.0.1:8765/#" + tab]
+    cmd = [EDGE] + flags + ["--disable-gpu", "--no-first-run", "--no-default-browser-check", "--user-data-dir=" + prof, "--window-size=1500,1000", "--screenshot=" + str(f), "http://127.0.0.1:8765/#" + tab + "&shot"]
     t = time.time(); p = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try: p.wait(tmo); status = "exited rc=%s" % p.returncode
     except subprocess.TimeoutExpired:
