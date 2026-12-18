@@ -22,6 +22,9 @@ namespace ContainmentShift.ProcGen.Unity
     public sealed class ProcGenWalkTest : MonoBehaviour
     {
         private const float Cell = 0.5f, Radius = 0.35f, Height = 1.8f, Step = 0.45f;
+        // Gap between the probe capsule and the surface. On a slope the capsule's perpendicular clearance is (Radius + Lift) * cos(slope),
+        // which must exceed Radius: 0.06 m was too little for a 32-degree flight (first CI run: no standing spots on any stair).
+        private const float Lift = 0.15f;
         private static readonly string[] Archetypes = { "pump_annex", "research_wing", "deep_plant" };
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -117,7 +120,7 @@ namespace ContainmentShift.ProcGen.Unity
                         {
                             if (hits[h].normal.y < 0.7f) continue;
                             Vector3 p = hits[h].point;
-                            Vector3 a = p + Vector3.up * (Radius + 0.06f), b = p + Vector3.up * (Height - Radius);
+                            Vector3 a = p + Vector3.up * (Radius + Lift), b = p + Vector3.up * (Height - Radius);
                             if (Physics.CheckCapsule(a, b, Radius, ~0, QueryTriggerInteraction.Ignore)) continue;
                             long key = Key(Mathf.RoundToInt((p.x - Cell / 2f) / Cell), Mathf.RoundToInt((p.z - Cell / 2f) / Cell));
                             if (!byColumn.TryGetValue(key, out List<int> list)) byColumn[key] = list = new List<int>();
@@ -145,7 +148,7 @@ namespace ContainmentShift.ProcGen.Unity
                         if (j < 0) continue;
                         if (dx != 0 && dz != 0 && (Near(byColumn, spots, cx + dx, cz, spots[i].P.y) < 0 || Near(byColumn, spots, cx, cz + dz, spots[i].P.y) < 0)) continue;
                         Vector3 mid = (spots[i].P + spots[j].P) / 2f + Vector3.up * 0.05f;
-                        if (Physics.CheckCapsule(mid + Vector3.up * (Radius + 0.06f), mid + Vector3.up * (Height - Radius), Radius, ~0, QueryTriggerInteraction.Ignore)) continue;
+                        if (Physics.CheckCapsule(mid + Vector3.up * (Radius + Lift), mid + Vector3.up * (Height - Radius), Radius, ~0, QueryTriggerInteraction.Ignore)) continue;
                         adj[i].Add(j);
                     }
             }
