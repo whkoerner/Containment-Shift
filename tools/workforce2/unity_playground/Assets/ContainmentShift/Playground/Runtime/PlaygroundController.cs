@@ -163,7 +163,7 @@ namespace ContainmentShift.Playground
         void PlayClip(Spawned s, int idx)
         {
             var anim = s.go.GetComponentInChildren<Animator>();
-            if (!anim) { Say("Model has no Animator (static mesh)"); return; }
+            if (!anim) anim = s.go.AddComponent<Animator>(); // the FBX importer gave no Animator; clips bind by bone path relative to the model root
             anim.applyRootMotion = false; anim.runtimeAnimatorController = null;
             if (s.hasGraph) s.graph.Destroy();
             s.graph = PlayableGraph.Create("pg-" + s.asset.id);
