@@ -1,0 +1,113 @@
+{
+ "source": "/tmp/v2/in.glb",
+ "tag": "bellows_v2",
+ "timings_s": {
+  "import": 0.4,
+  "cleanup": 1.6,
+  "decimate_lod0": 4.8,
+  "texture": 9.0,
+  "lods": 9.8,
+  "export": 10.0,
+  "done": 12.9
+ },
+ "source_mesh": {
+  "triangles": 199992,
+  "attributes": [
+   "Color"
+  ]
+ },
+ "cleanup": {
+  "vertices_before": 99986,
+  "vertices_after": 99986,
+  "islands_removed": 0
+ },
+ "fit": {
+  "measured_before": [
+   0.4533,
+   0.9956,
+   0.5223
+  ],
+  "expected": [
+   1.4,
+   2.4,
+   1.2
+  ],
+  "rotation_z_deg": 0,
+  "uniform_scale": 2.57656,
+  "max_axis_error_after": 0.1658
+ },
+ "color_attribute": "Color",
+ "bake_seconds": 3.7,
+ "lod0": {
+  "triangles": 30000,
+  "dims_m": [
+   1.1686,
+   2.5654,
+   1.3459
+  ],
+  "bbox_min": [
+   -0.5846,
+   -1.2824,
+   0.0007
+  ],
+  "integrity": {
+   "vertices": 14990,
+   "edges": 45000,
+   "faces": 30000,
+   "non_manifold_edges": 0,
+   "loose_vertices": 0,
+   "components": 1
+  },
+  "texture": "bellows_v2_basecolor.png",
+  "texture_size": 2048
+ },
+ "high_poly_reference_triangles": 199992,
+ "lods": [
+  {
+   "name": "bellows_v2_LOD1",
+   "triangles": 15000
+  },
+  {
+   "name": "bellows_v2_LOD2",
+   "triangles": 6000
+  }
+ ],
+ "collider_recommendation": {
+  "primary": "box (or 2-3 box/capsule compounds for a long body)",
+  "bounds_box_m": [
+   1.1686,
+   2.5654,
+   1.3459
+  ],
+  "note": "Recommendation only; the generator output has no authored colliders."
+ },
+ "rigging": {
+  "status": "unrigged static mesh",
+  "note": "Organic anatomy from an image model has no skeleton; rigging preparation = grounded pivot, uniform scale, applied transforms, clean topology. A rig must be authored separately.",
+  "pivot": "bottom centre at origin",
+  "forward_axis": "unverified: rotated only to best match the expected footprint"
+ },
+ "fbx": "bellows_v2.fbx",
+ "glb": "bellows_v2.glb",
+ "previews": [
+  "bellows_v2_three_quarter.png",
+  "bellows_v2_front.png",
+  "bellows_v2_side.png",
+  "bellows_v2_rear.png",
+  "bellows_v2_top.png"
+ ],
+ "blend": "bellows_v2.blend",
+ "files": [
+  "bellows_v2.blend",
+  "bellows_v2.fbx",
+  "bellows_v2.glb",
+  "bellows_v2_LOD1.fbx",
+  "bellows_v2_LOD2.fbx",
+  "bellows_v2_basecolor.png",
+  "bellows_v2_front.png",
+  "bellows_v2_rear.png",
+  "bellows_v2_side.png",
+  "bellows_v2_three_quarter.png",
+  "bellows_v2_top.png"
+ ]
+}
