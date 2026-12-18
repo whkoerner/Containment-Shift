@@ -1,0 +1,23 @@
+﻿{
+    "name":  "playground",
+    "branch":  "fix/annex-session-controls",
+    "started":  "2026-12-18T15:37:57",
+    "steps":  [
+                  "15:37:57 Unity 6000.6.7f1 found; license file present: False",
+                  "15:37:58 fetch origin fix/annex-session-controls exit 0 ",
+                  "15:37:58 staged assets into playground project (exit 0)",
+                  "15:37:58 building commit 2dd4eac (origin/fix/annex-session-controls)",
+                  "15:37:58 Unity started pid 14140",
+                  "15:38:30 Unity exited 0"
+              ],
+    "result":  "built",
+    "unity_exe":  "C:\\Program Files\\Unity\\Hub\\Editor\\6000.6.7f1\\Editor\\Unity.exe",
+    "license_file_present":  false,
+    "commit":  "2dd4eac219d772921af3ba9f27724aae6f4026bb",
+    "staged":  "[  {   \"id\": \"CS-0003-run3\",   \"models\": 4,   \"warnings\": \"deformation tests failed: shoulder_raise_90_L, shoulder_forward_90_L, elbow_flex_110_L, wrist_bend_50_L, hip_flex_80_L, fingers_curl_80_L, shoulder_raise_90_R, wrist_bend_50_R, hip_flex_80_R, fingers_curl_80_R, neck_nod_40; animation clips failed: walk, run, attack, react, death, jaw_open\"  },  {   \"id\": \"CS-0002-bellows\",   \"models\": 3,   \"warnings\": \"static mesh: not rigged, no animations\"  } ]",
+    "exit_code":  0,
+    "log":  "C:\\Users\\whkoe\\Desktop\\Containment Shift\\_unity\\logs\\playground-2dd4eac.log",
+    "log_tail":  "UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])\nUnityEngine.Logger:Log (UnityEngine.LogType,object)\nUnityEngine.Debug:Log (object)\nContainmentShift.PlaygroundEditor.PlaygroundBuilder:BuildPlayer () (at Assets/ContainmentShift/Playground/Editor/PlaygroundBuilder.cs:81)\n\n(Filename: Assets/ContainmentShift/Playground/Editor/PlaygroundBuilder.cs Line: 81)\n\nTotal cache size 267898332\nTotal cache size after purge 267898332, took 00:00:00.7930068\nBatchmode quit successfully invoked - shutting down!\n[Physics::Module] Cleanup current backend.\n[Physics::Module] Id: 0xf2b8ea05\nInput System module state changed to: ShutdownInProgress.\nInput Polling Thread exited.\nInput System module state changed to: Shutdown.\n[Licensing::IpcConnector] LicenseClient-whkoe-notifications channel disconnected successfully.\n[Licensing::IpcConnector] LicenseClient-whkoe channel disconnected successfully.\nLingering sessions upon destruction of worker manager\nUnity Data Store service was successfully shut down\nUDS shutting down local client system\nAcceleratorClientConnectionCallback - disconnected - :0\nCleanup mono\nCodeReloadManager destroyed\nExiting batchmode successfully now!\n[ExitDontLaunchBugReporter] Exiting without the bug reporter. Application will exit with return code 0",
+    "build":  "C:\\Users\\whkoe\\Desktop\\Containment Shift\\Playground\\build",
+    "finished":  "2026-12-18T15:38:31"
+}

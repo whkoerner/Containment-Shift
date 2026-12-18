@@ -1,0 +1,22 @@
+﻿{
+    "name":  "baseline",
+    "branch":  "fix/annex-session-controls",
+    "started":  "2026-12-18T15:17:49",
+    "steps":  [
+                  "15:17:49 Unity 6000.6.7f1 found; license file present: False",
+                  "15:17:50 cloned seed checkout -\u003e C:\\Users\\whkoe\\Desktop\\Containment Shift\\_unity\\projects\\baseline (exit 0)",
+                  "15:17:50 fetch origin fix/annex-session-controls exit 0 ",
+                  "15:17:50 building commit 2dd4eac (origin/fix/annex-session-controls)",
+                  "15:17:50 Unity started pid 42128",
+                  "15:20:36 Unity exited 0"
+              ],
+    "result":  "built",
+    "unity_exe":  "C:\\Program Files\\Unity\\Hub\\Editor\\6000.6.7f1\\Editor\\Unity.exe",
+    "license_file_present":  false,
+    "commit":  "2dd4eac219d772921af3ba9f27724aae6f4026bb",
+    "exit_code":  0,
+    "log":  "C:\\Users\\whkoe\\Desktop\\Containment Shift\\_unity\\logs\\baseline-2dd4eac.log",
+    "log_tail":  "UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])\nUnityEngine.Logger:Log (UnityEngine.LogType,object)\nUnityEngine.Debug:Log (object)\nContainmentShiftBuildAutomation:VerifyAndBuild () (at Assets/ContainmentShift/Editor/ContainmentShiftBuildAutomation.cs:41)\n\n(Filename: Assets/ContainmentShift/Editor/ContainmentShiftBuildAutomation.cs Line: 41)\n\nTotal cache size 266359984\nTotal cache size after purge 266359984, took 00:00:01.0762311\nBatchmode quit successfully invoked - shutting down!\n[Physics::Module] Cleanup current backend.\n[Physics::Module] Id: 0xf2b8ea05\nInput System module state changed to: ShutdownInProgress.\nInput Polling Thread exited.\nInput System module state changed to: Shutdown.\n[Licensing::IpcConnector] LicenseClient-whkoe-notifications channel disconnected successfully.\n[Licensing::IpcConnector] LicenseClient-whkoe channel disconnected successfully.\nLingering sessions upon destruction of worker manager\nUnity Data Store service was successfully shut down\nUDS shutting down local client system\nAcceleratorClientConnectionCallback - disconnected - :0\nCleanup mono\nCodeReloadManager destroyed\nExiting batchmode successfully now!\n[ExitDontLaunchBugReporter] Exiting without the bug reporter. Application will exit with return code 0",
+    "build":  "C:\\Users\\whkoe\\Desktop\\Containment Shift\\Builds\\20261218-1520-2dd4eac-baseline-experimental",
+    "finished":  "2026-12-18T15:20:37"
+}
