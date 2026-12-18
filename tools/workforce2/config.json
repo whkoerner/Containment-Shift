@@ -2,9 +2,12 @@
   "workspace": "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production",
   "concepts_root": "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\Concepts",
   "blender_exe": "C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe",
-  "ollama_url": "http://127.0.0.1:11434",
-  "models": {"vision": "qwen3.5:9b", "planner": "qwen3.5:9b"},
-  "max_repair_attempts": 3,
+  "ollama_url": "http://127.0.0.1:11435",
+  "models": {
+    "vision": "qwen3.5:9b",
+    "planner": "qwen3.5:9b"
+  },
+  "max_repair_attempts": 4,
   "max_hours": 8,
   "idle_poll_s": 30,
   "supervisor_interval_min": 60,
@@ -12,5 +15,13 @@
   "dim_tolerance": 0.1,
   "max_triangles": 50000,
   "max_reference_images": 4,
-  "limits": {"gpu_temp_pause_c": 83, "min_free_ram_mb": 3000, "min_free_disk_gb": 20}
+  "limits": {
+    "gpu_temp_pause_c": 83,
+    "min_free_ram_mb": 3000,
+    "min_free_disk_gb": 20,
+    "max_vram_mib": 11800
+  },
+  "candidate_variants": 3,
+  "resource_log_s": 30,
+  "pause_poll_s": 5
 }

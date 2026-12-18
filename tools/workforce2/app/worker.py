@@ -44,6 +44,27 @@ class Ollama:
 
 
 # ------------------------------------------------------------------ resources / control
+def pid_alive(pid):
+    try:
+        if os.name == "nt":
+            h = ctypes.windll.kernel32.OpenProcess(0x1000, False, int(pid))
+            if not h: return False
+            code = ctypes.c_ulong(); ctypes.windll.kernel32.GetExitCodeProcess(h, ctypes.byref(code)); ctypes.windll.kernel32.CloseHandle(h)
+            return code.value == 259
+        os.kill(int(pid), 0); return True
+    except Exception:
+        return False
+
+
+def fake_sensors(workspace):
+    """Controlled TEST sensor values (never used in normal operation): <workspace>/control/FAKE_SENSORS.json
+    e.g. {"gpu_temp_c": 90, "free_disk_gb": 1, "free_ram_mb": 500}"""
+    try:
+        return json.load(open(pathlib.Path(workspace) / "control" / "FAKE_SENSORS.json"))
+    except Exception:
+        return {}
+
+
 def gpu_stats():
     try:
         o = subprocess.run(["nvidia-smi", "--query-gpu=temperature.gpu,memory.used,memory.total", "--format=csv,noheader,nounits"],
@@ -77,22 +98,33 @@ class Control:
     def stop_requested(self):
         return (self.dir / "STOP").exists() or (time.time() - self.t0) > self.cfg["max_hours"] * 3600
 
+    def sample(self):
+        g = gpu_stats(); rf = ram_free_mb(); free_gb = shutil.disk_usage(self.cfg["workspace"]).free / 1e9
+        real = {"gpu_temp_c": g.get("temp_c"), "vram_used_mib": g.get("vram_used_mib"), "free_ram_mb": rf, "free_disk_gb": round(free_gb, 1)}
+        fk = fake_sensors(self.cfg["workspace"])
+        eff = dict(real); eff.update({k: v for k, v in fk.items() if k in real}); eff["fake"] = sorted(fk) if fk else []
+        return real, eff
+
     def gate(self):
         """Blocks while paused or resources unsafe. Returns False if the worker should stop."""
         warned = set()
         while True:
             if self.stop_requested(): return False
+            real, eff = self.sample(); lim = self.cfg["limits"]
+            if time.time() - getattr(self, "_last_res", 0) > self.cfg.get("resource_log_s", 30):
+                self._last_res = time.time()
+                self.log("RES gpu_temp=%sC vram=%sMiB free_ram=%sMB free_disk=%sGB%s" % (real["gpu_temp_c"], real["vram_used_mib"], real["free_ram_mb"], real["free_disk_gb"], " (TEST sensor override active: %s)" % eff["fake"] if eff["fake"] else ""))
             reason = None
             if (self.dir / "PAUSE").exists(): reason = "paused by user"
-            g = gpu_stats(); lim = self.cfg["limits"]
-            if g.get("temp_c", 0) >= lim["gpu_temp_pause_c"]: reason = "GPU temp %dC >= %dC" % (g["temp_c"], lim["gpu_temp_pause_c"])
-            rf = ram_free_mb()
-            if rf is not None and rf < lim["min_free_ram_mb"]: reason = "free RAM %d MB" % rf
-            free_gb = shutil.disk_usage(self.cfg["workspace"]).free / 1e9
-            if free_gb < lim["min_free_disk_gb"]: reason = "free disk %.1f GB" % free_gb
-            if not reason: return True
+            if (eff["gpu_temp_c"] or 0) >= lim["gpu_temp_pause_c"]: reason = "GPU temp %sC >= %sC" % (eff["gpu_temp_c"], lim["gpu_temp_pause_c"])
+            if eff["free_ram_mb"] is not None and eff["free_ram_mb"] < lim["min_free_ram_mb"]: reason = "free RAM %s MB < %s" % (eff["free_ram_mb"], lim["min_free_ram_mb"])
+            if eff["free_disk_gb"] < lim["min_free_disk_gb"]: reason = "free disk %s GB < %s" % (eff["free_disk_gb"], lim["min_free_disk_gb"])
+            if (eff["vram_used_mib"] or 0) > lim.get("max_vram_mib", 10**9): reason = "VRAM %s MiB > %s" % (eff["vram_used_mib"], lim["max_vram_mib"])
+            if not reason:
+                if warned: self.log("RESUMED after pause condition cleared")
+                return True
             if reason not in warned: self.log("PAUSED: " + reason); warned.add(reason)
-            time.sleep(10)
+            time.sleep(self.cfg.get("pause_poll_s", 5))
 
 
 # ------------------------------------------------------------------ Blender
@@ -160,7 +192,15 @@ class Worker:
         self.llm = llm or Ollama(cfg["ollama_url"])
         self.db = wfdb.DB(str(self.root / "tasks.db"))
         self.ctl = Control(cfg, self.log)
-        (self.root / "control" / "worker.pid").write_text(str(os.getpid()))
+        pf = self.root / "control" / "worker.pid"
+        if pf.exists():
+            try:
+                old = int(pf.read_text())
+                if old != os.getpid() and pid_alive(old):
+                    self.log("another worker (pid %d) is already running for this workspace; exiting" % old); sys.exit(3)
+            except ValueError:
+                pass
+        pf.write_text(str(os.getpid()))
         self.last_supervisor = 0
 
     def _log(self, m):
