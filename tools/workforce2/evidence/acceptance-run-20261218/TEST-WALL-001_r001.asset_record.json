@@ -1,0 +1,147 @@
+{
+ "concept_id": "TEST-WALL-001",
+ "revision": 1,
+ "content_hash": "e48274b5bddae65ae14031de4fb10fb78c98a8c43d0239aced5c9d9d73ab0e40",
+ "approval": "disposable technical test concept (no owner approval needed)",
+ "family": "modular_wall",
+ "seed": 42,
+ "params": {
+  "width": 4.0,
+  "height": 3.0,
+  "thickness": 0.2,
+  "cols": 4,
+  "rows": 2,
+  "panel_inset": 0.05,
+  "rib_width": 0.15,
+  "trim_height": 0.15,
+  "door_width": 0.0,
+  "door_height": 0.0,
+  "wear": 0.0,
+  "color_a": [
+   0.6,
+   0.6,
+   0.6
+  ],
+  "color_b": [
+   0.2,
+   0.2,
+   0.2
+  ],
+  "seed": 42
+ },
+ "mandatory_features": [
+  "framed_grid",
+  "recessed_panels",
+  "dark_steel_frame",
+  "base_trim"
+ ],
+ "ambiguities": [],
+ "conflicts": [],
+ "reference_comparison": null,
+ "attempts": 1,
+ "provenance": {
+  "method": "trusted procedural generator gen.py (family modular_wall)",
+  "third_party_assets": [],
+  "license": "original procedural output"
+ },
+ "dimension_autofit": [],
+ "validation": {
+  "file": "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\output\\TEST-WALL-001\\rev-001\\attempt-0\\TEST_WALL_001_r001.fbx",
+  "checks": [
+   {
+    "name": "file_exists",
+    "ok": true,
+    "detail": "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\output\\TEST-WALL-001\\rev-001\\attempt-0\\TEST_WALL_001_r001.fbx"
+   },
+   {
+    "name": "reimport",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "nonempty_geometry",
+    "ok": true,
+    "detail": "1 mesh objects"
+   },
+   {
+    "name": "valid_dimensions",
+    "ok": true,
+    "detail": "[4.0, 0.2, 3.0]"
+   },
+   {
+    "name": "dimensions_match_spec",
+    "ok": true,
+    "detail": "dims=[4.0, 0.2, 3.0] expected=[4.0, 0.2, 3.0] tol=0.1"
+   },
+   {
+    "name": "pivot_at_base",
+    "ok": true,
+    "detail": "bbox min z=-0.0000"
+   },
+   {
+    "name": "pivot_centered_xy",
+    "ok": true,
+    "detail": "centre=0.000,0.000"
+   },
+   {
+    "name": "triangle_budget",
+    "ok": true,
+    "detail": "204 tris"
+   },
+   {
+    "name": "materials_assigned",
+    "ok": true,
+    "detail": "TEST_WALL_001_r001_Frame,TEST_WALL_001_r001_Panel"
+   },
+   {
+    "name": "no_loose_vertices",
+    "ok": true,
+    "detail": "0 loose"
+   },
+   {
+    "name": "scale_applied",
+    "ok": true,
+    "detail": ""
+   }
+  ],
+  "dims": [
+   4.0,
+   0.2,
+   3.0
+  ],
+  "bbox_min": [
+   -2.0,
+   -0.1,
+   -0.0
+  ],
+  "tris": 204,
+  "verts": 136,
+  "materials": [
+   "TEST_WALL_001_r001_Frame",
+   "TEST_WALL_001_r001_Panel"
+  ],
+  "nonmanifold_edges": 0,
+  "loose_verts": 0,
+  "mesh_objects": 1,
+  "ok": true
+ },
+ "files": [
+  "TEST_WALL_001_r001.blend",
+  "TEST_WALL_001_r001.fbx",
+  "TEST_WALL_001_r001.glb",
+  "TEST_WALL_001_r001_front.png",
+  "TEST_WALL_001_r001_side.png",
+  "TEST_WALL_001_r001_three_quarter.png",
+  "TEST_WALL_001_r001_top.png",
+  "blender_gen.log",
+  "gen_report.json",
+  "params.json",
+  "validation.json",
+  "validation_request.json"
+ ],
+ "models": {
+  "vision": "qwen3.5:9b",
+  "planner": "qwen3.5:9b"
+ },
+ "note": "Automated visual judgments are preliminary. Awaiting supervisor review; NOT accepted for Unity."
+}
