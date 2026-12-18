@@ -56,20 +56,35 @@ namespace ContainmentShift.ProcGen.Unity
 
         private System.Collections.IEnumerator Shots(int count, string dir)
         {
-            System.IO.Directory.CreateDirectory(dir);
+            int exitCode = 0;
+            try { System.IO.Directory.CreateDirectory(dir); }
+            catch (System.Exception e) { Debug.LogError("[ProcGen] shot dir: " + e); exitCode = 2; }
             showPanel = true;
             int first = facilityIndex;
-            for (int k = 0; k < count; k++)
+            for (int k = 0; k < count && exitCode == 0; k++)
             {
                 facilityIndex = first + k;
-                Build();
+                if (!TryBuild()) { exitCode = 3; break; }
                 for (int f = 0; f < 3; f++) yield return null;
                 string file = System.IO.Path.Combine(dir, $"{facilityArchetype}_{facilityIndex:D3}.png");
                 yield return new WaitForEndOfFrame();
-                SaveCameraImage(file, 1600, 900);   // ScreenCapture module is not in this project; render the camera instead (no panel text)
+                if (!TrySave(file)) { exitCode = 4; break; }
                 Debug.Log("[ProcGen] screenshot " + file);
             }
-            Application.Quit(0);
+            Debug.Log("[ProcGen] demo finished exit=" + exitCode);
+            Application.Quit(exitCode);   // always quit, even after an error, so CI never hangs
+        }
+
+        private bool TryBuild()
+        {
+            try { Build(); return true; }
+            catch (System.Exception e) { Debug.LogError("[ProcGen] build failed: " + e); return false; }
+        }
+
+        private bool TrySave(string file)
+        {
+            try { SaveCameraImage(file, 1600, 900); return System.IO.File.Exists(file); }   // ScreenCapture module is not in this project; render the camera instead (no panel text)
+            catch (System.Exception e) { Debug.LogError("[ProcGen] screenshot failed: " + e); return false; }
         }
 
         private static void SaveCameraImage(string file, int width, int height)
@@ -303,11 +318,22 @@ namespace ContainmentShift.ProcGen.Unity
             return go;
         }
 
+        private Material templateMaterial;
+
         private Material Mat(Color c)
         {
             if (materials.TryGetValue(c, out Material m) && m != null) return m;
-            Shader shader = Shader.Find("Standard") ?? Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Unlit/Color");
-            m = new Material(shader) { color = c, name = "ProcGen " + ColorUtility.ToHtmlStringRGB(c) };
+            if (templateMaterial == null)
+            {
+                // Shader.Find is unreliable in players (the shader is stripped unless referenced), which left the CI demo
+                // with a null shader. A primitive's default renderer material is always present in a build.
+                GameObject probe = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                templateMaterial = probe.GetComponent<Renderer>().sharedMaterial;
+                Destroy(probe);
+            }
+            m = new Material(templateMaterial) { name = "ProcGen " + ColorUtility.ToHtmlStringRGB(c) };
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
+            if (m.HasProperty("_Color")) m.SetColor("_Color", c);
             materials[c] = m;
             return m;
         }
