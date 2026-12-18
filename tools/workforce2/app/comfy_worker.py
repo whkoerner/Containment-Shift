@@ -250,9 +250,17 @@ def process_comfy(w, t, c, out, reason, t_start, expected, max_tris, n_var):
     return _finish(w, t, c, run, attempts, prof, prof_name, reason, t_start, cls, tol, pool)
 
 
+def _rank_key(a):
+    """Best first: judge score, then the main reference view (rank 1 = largest drawing on the sheet, usually the owner's hero art; other
+    crops are often colour VARIATIONS), then size error. Size only breaks ties among equally convincing candidates."""
+    try: ref_rank = int(str(a.get("reference", "crop_99")).split("_")[1].split(".")[0])
+    except Exception: ref_rank = 1
+    return (-(a.get("score") or 0), ref_rank, a.get("dims_rel_err") or 9, a["attempt"])
+
+
 def _best(attempts):
     v = [a for a in attempts if a.get("status") == "validated"]
-    return sorted(v, key=lambda a: (-(a.get("score") or 0), a.get("dims_rel_err") or 9, a["attempt"]))[0] if v else None
+    return sorted(v, key=_rank_key)[0] if v else None
 
 
 def _show_in_blender(cfg, blend, prev, log):
@@ -268,7 +276,7 @@ def _finish(w, t, c, run, attempts, prof, prof_name, reason, t_start, cls, tol, 
     tid, cid, db = t["id"], c["id"], w.db
     dest = w.root / "awaiting_review" / ("%s_r%03d" % (cid, c["revision"]))
     archive_previous(dest); dest.mkdir(parents=True)
-    valid = sorted([a for a in attempts if a.get("status") == "validated"], key=lambda a: (-(a.get("score") or 0), a.get("dims_rel_err") or 9, a["attempt"]))
+    valid = sorted([a for a in attempts if a.get("status") == "validated"], key=_rank_key)
     keep = valid[:1]
     if prof["keep"] > 1 and len(valid) > 1:  # one MEANINGFUL variation: prefer a different reference view, then a different seed
         alt = next((a for a in valid[1:] if a["reference"] != valid[0]["reference"]), valid[1])
