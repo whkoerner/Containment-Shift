@@ -1049,6 +1049,26 @@ def log_tail(n=60):
 
 # ------------------------------------------------------------------ HTTP
 
+
+def unity_status():
+    """Real state only: reads what the Unity launchers wrote. Nothing here is guessed."""
+    ws_ = pathlib.Path(os.path.expanduser("~")) / "Desktop" / "Containment Shift"; rep = WF / "reports" / "unity"; out = {"workspace": str(ws_), "workspace_exists": ws_.exists(), "builds": [], "playground": None, "status_files": {}}
+    for f in sorted(rep.glob("*-status.json")) if rep.exists() else []:
+        try: j = json.loads(f.read_text(encoding="utf-8-sig")); out["status_files"][f.stem] = {k: j.get(k) for k in ("result", "branch", "commit", "started", "finished", "steps", "build")}
+        except Exception as e: out["status_files"][f.stem] = {"error": repr(e)}
+    for d in sorted((ws_ / "Builds").glob("*"), reverse=True) if (ws_ / "Builds").exists() else []:
+        bj = d / "build.json"; m = {}
+        try: m = json.loads(bj.read_text(encoding="utf-8-sig"))
+        except Exception: pass
+        out["builds"].append({"dir": str(d), "exe": (d / "ContainmentShift.exe").exists(), "kind": m.get("kind"), "branch": m.get("branch"), "commit": m.get("commit"), "built": m.get("built"), "validation": m.get("validation")})
+    pb = ws_ / "Playground" / "build"
+    if (pb / "AssetPlayground.exe").exists():
+        try: out["playground"] = json.loads((pb / "build.json").read_text(encoding="utf-8-sig"))
+        except Exception: out["playground"] = {"exe": True}
+    lst = WF / "production" / "playground_assets.json"; out["staged_assets"] = json.loads(lst.read_text(encoding="utf-8")) if lst.exists() else []
+    sh = rep / "playground-shots"; out["playground_shots"] = sorted(p.name for p in sh.glob("*.png")) if sh.exists() else []
+    return out
+
 def pipeline_jobs():
     """Read-only view of engine jobs: stage table, state, verdict."""
     out = []
@@ -1116,7 +1136,7 @@ class H(BaseHTTPRequestHandler):
                       ".txt": "text/plain; charset=utf-8", ".log": "text/plain; charset=utf-8", ".glb": "model/gltf-binary"}.get(p.suffix.lower(), "application/octet-stream")
                 return self._send(200, p.read_bytes(), ct)
             routes = {"/api/state": lambda: {"worker": worker_state(), "counts": db().counts(), "config": cfg()},
-                      "/api/tasks": lambda: tasks_view(), "/api/concepts": all_concepts, "/api/monitor": monitor, "/api/progress": progress_view, "/api/optimization_reports": opt_reports, "/api/pipeline_jobs": pipeline_jobs, "/api/shotwait": lambda: (time.sleep(min(float(q.get("s", 8)), 15)), {"ok": True})[1], "/api/live": live,
+                      "/api/tasks": lambda: tasks_view(), "/api/concepts": all_concepts, "/api/monitor": monitor, "/api/progress": progress_view, "/api/optimization_reports": opt_reports, "/api/pipeline_jobs": pipeline_jobs, "/api/unity": unity_status, "/api/shotwait": lambda: (time.sleep(min(float(q.get("s", 8)), 15)), {"ok": True})[1], "/api/live": live,
                       "/api/log": lambda: log_tail(int(q.get("n", 60))), "/api/gallery": gallery, "/api/supervisor": supervisor_info, "/api/setup": setup_check,
                       "/api/settings": lambda: {"config": cfg(), "bounds": BOUNDS, "limit_bounds": LIMIT_BOUNDS, "models": model_list()},
                       "/api/inbox": lambda: inbox_view(q.get("batch")), "/api/concept": lambda: concept_view(q["rev_dir"]),
@@ -1214,6 +1234,25 @@ def post_routes(path, b):
         flags = 0x00000008 if os.name == "nt" else 0
         subprocess.Popen([sys.executable, str(WF / "app" / "pipeline.py"), "run", str(d)], cwd=str(WF), creationflags=flags, stdout=open(d / "engine.log", "w"), stderr=subprocess.STDOUT)
         j = json.loads((d / "job.json").read_text(encoding="utf-8")); return {"job_id": j["job_id"], "interpretation": j["interpretation"], "stages": [x["name"] for x in j["stages"]], "dir": str(d)}
+    if path == "/api/unity/send_to_playground":
+        import unity_bridge
+        p_ = pathlib.Path(b["path"]); kind = b.get("kind", "candidate")
+        if not p_.exists(): raise ValueError("path does not exist: %s" % p_)
+        L = unity_bridge.add(kind, p_, safe_name(b.get("id") or p_.name), b.get("status", "experimental"), b.get("name")); return {"staged_assets": L}
+    if path == "/api/unity/build_playground":
+        flags = 0x00000008 if os.name == "nt" else 0
+        cmd = "& '%s' -Name playground -Playground -Kind playground -Inner; & '%s' -Inner" % (WF / "Unity-Build.ps1", WF / "Run-PlaygroundShots.ps1")
+        subprocess.Popen(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-Command", cmd], cwd=str(WF), creationflags=flags)
+        return {"started": True, "note": "Unity imports the staged assets, rebuilds the playground player, then runs the unattended screenshot check. Takes about 3 minutes; watch /api/unity."}
+    if path == "/api/unity/build_game":
+        flags = 0x00000008 if os.name == "nt" else 0
+        subprocess.Popen(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", str(WF / "Unity-Build.ps1"), "-Name", b.get("name", "baseline"), "-Branch", b.get("branch", "fix/annex-session-controls"), "-Inner"], cwd=str(WF), creationflags=flags)
+        return {"started": True}
+    if path in ("/api/unity/play", "/api/unity/open_playground", "/api/unity/open_project"):
+        ws_ = pathlib.Path(os.path.expanduser("~")) / "Desktop" / "Containment Shift"; tools_ = ws_ / "_tools"
+        tgt = {"/api/unity/play": tools_ / "Play-Latest.cmd", "/api/unity/open_playground": ws_ / "Playground" / "build" / "AssetPlayground.exe", "/api/unity/open_project": tools_ / "Open-Unity-Project.cmd"}[path]
+        if not tgt.exists(): raise ValueError("not available yet: %s (build it first)" % tgt.name)
+        os.startfile(str(tgt)) if os.name == "nt" else None; return {"launched": str(tgt)}
     if path == "/api/inbox/suggest":
         g, note = suggest_groups(b["batch"], b.get("mode", "auto")); return {"groups": g, "note": note}
     if path == "/api/inbox/vision_group": return {"job": job(vision_grouping, b["batch"])}
