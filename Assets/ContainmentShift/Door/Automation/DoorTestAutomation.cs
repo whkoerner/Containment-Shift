@@ -23,6 +23,8 @@ namespace ContainmentShift.Door
         private int expect;
         private bool failed, lastWaitOk;
         private NetworkedDoor door;
+        private float timeoutScale = 1f;
+        private readonly System.Collections.Generic.List<ulong> rttSamples = new System.Collections.Generic.List<ulong>();
 
         private static string Arg(string key, string fallback = "")
         {
@@ -44,7 +46,33 @@ namespace ContainmentShift.Door
             scenario = Arg("-csDoorScenario", "basic");
             port = ushort.TryParse(Arg("-csDoorPort", "7777"), out ushort p) ? p : (ushort)7777;
             expect = int.TryParse(Arg("-csDoorExpect", "2"), out int e) ? e : 2;
+            timeoutScale = float.TryParse(Arg("-csDoorTimeoutScale", "1"), System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out float ts) && ts >= 1f ? ts : 1f;
             StartCoroutine(Main());
+            StartCoroutine(SampleRtt());
+        }
+
+        // Independent in-game check of what the network path really looks like (transport-measured RTT, ms).
+        // Compare with the proxy's own counters; a mismatch means the impairment is not what was configured.
+        private IEnumerator SampleRtt()
+        {
+            while (true)
+            {
+                yield return new WaitForSecondsRealtime(1f);
+                NetworkManager nm = NetworkManager.Singleton;
+                if (nm == null || !nm.IsConnectedClient || nm.IsServer) continue;
+                ulong rtt = nm.NetworkConfig.NetworkTransport.GetCurrentRtt(NetworkManager.ServerClientId);
+                rttSamples.Add(rtt);
+                Debug.Log($"[DoorTest] NET role={role} rtt_ms={rtt}");
+            }
+        }
+
+        private void LogRttSummary()
+        {
+            if (rttSamples.Count == 0) return;
+            var sorted = new System.Collections.Generic.List<ulong>(rttSamples);
+            sorted.Sort();
+            Debug.Log($"[DoorTest] NET_SUMMARY role={role} samples={sorted.Count} median_ms={sorted[sorted.Count / 2]} p95_ms={sorted[Mathf.Min(sorted.Count - 1, (int)(sorted.Count * 0.95f))]} max_ms={sorted[sorted.Count - 1]}");
         }
 
         private IEnumerator Main()
@@ -194,7 +222,7 @@ namespace ContainmentShift.Door
 
         private IEnumerator WaitFor(Func<bool> condition, float seconds, string what)
         {
-            float end = Time.realtimeSinceStartup + seconds;
+            float end = Time.realtimeSinceStartup + seconds * timeoutScale;
             while (!condition())
             {
                 if (Time.realtimeSinceStartup > end) { lastWaitOk = false; Say("timeout", what); yield break; }
@@ -213,6 +241,7 @@ namespace ContainmentShift.Door
 
         private void Quit()
         {
+            LogRttSummary();
             Debug.Log($"[DoorTest] FINISHED role={role} scenario={scenario} failed={failed}");
             if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening) NetworkManager.Singleton.Shutdown();
             Application.Quit(failed ? 1 : 0);

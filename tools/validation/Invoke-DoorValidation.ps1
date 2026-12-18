@@ -22,6 +22,15 @@ param(
     [switch]$SkipEditMode,
     [switch]$SkipBuild,
     [switch]$Windowed,
+    # Simulated-local network profile via tools/validation/udp_impair.py (one proxy per client). One-way values; RTT is about twice the delay.
+    #   none      no proxy, direct loopback
+    #   baseline  proxy with no impairment (control: proves the proxy itself changes nothing)
+    #   moderate  50 ms +-20 ms, 1% loss  (about 100 ms RTT)
+    #   high      100 ms +-40 ms, 3% loss (about 200 ms RTT)
+    #   jitter    25 ms +-20 ms, 0% loss
+    #   loss      0 ms, 5% loss
+    [ValidateSet('none', 'baseline', 'moderate', 'high', 'jitter', 'loss')][string]$Profile = 'none',
+    [string]$Python = 'python',
     [string]$ExePath
 )
 
@@ -55,10 +64,26 @@ function Invoke-Unity([string]$UnityArgs, [string]$Log) {
     return $p.ExitCode
 }
 
-function Start-Player([string]$Role, [string]$Scenario, [string]$Name) {
+$profiles = @{
+    baseline = @(0, 0, 0); moderate = @(50, 20, 1); high = @(100, 40, 3); jitter = @(25, 20, 0); loss = @(0, 0, 5)
+}
+$proxies = @()
+$timeoutScale = 1
+if ($Profile -ne 'none') { $timeoutScale = 3 }
+
+function Start-Proxy([int]$ListenPort, [string]$Name) {
+    $cfg = $profiles[$Profile]
+    $stats = Join-Path $OutDir ($Name + '.proxy.json')
+    $argText = ('"{0}" --listen {1} --target {2} --delay-ms {3} --jitter-ms {4} --loss-pct {5} --seed 1 --stats-file "{6}"' -f (Join-Path $PSScriptRoot 'udp_impair.py'), $ListenPort, $Port, $cfg[0], $cfg[1], $cfg[2], $stats)
+    $proc = Start-Process -FilePath $Python -ArgumentList $argText -PassThru -WindowStyle Hidden
+    return [pscustomobject]@{ Name = $Name; Port = $ListenPort; Stats = $stats; Process = $proc; Delay = $cfg[0]; Jitter = $cfg[1]; Loss = $cfg[2] }
+}
+
+function Start-Player([string]$Role, [string]$Scenario, [string]$Name, [int]$ConnectPort = 0) {
+    if ($ConnectPort -eq 0) { $ConnectPort = $Port }
     $log = Join-Path $OutDir ($Name + '.log')
     if ($Windowed) { $mode = '-screen-fullscreen 0 -screen-width 800 -screen-height 450' } else { $mode = '-batchmode -nographics' }
-    $argText = ('{0} -logFile "{1}" -csDoorRole {2} -csDoorScenario {3} -csDoorPort {4} -csDoorExpect {5}' -f $mode, $log, $Role, $Scenario, $Port, $Players)
+    $argText = ('{0} -logFile "{1}" -csDoorRole {2} -csDoorScenario {3} -csDoorPort {4} -csDoorExpect {5} -csDoorTimeoutScale {6}' -f $mode, $log, $Role, $Scenario, $ConnectPort, $Players, $timeoutScale)
     $proc = Start-Process -FilePath $script:Exe -ArgumentList $argText -PassThru
     return [pscustomobject]@{ Name = $Name; Role = $Role; Scenario = $Scenario; Log = $log; Process = $proc }
 }
@@ -121,11 +146,19 @@ if (Test-Path $script:Exe) {
     $listening = Wait-LogLine $host1.Log '\[DoorTest\] host started' 90
     if (-not $listening) { Add-Result 'basic_host_start' 'FAIL' 'host never logged "started"' }
     else {
-        $started += Start-Player 'client' 'basic' 'basic-client1'
-        for ($i = 2; $i -lt $Players; $i++) { $started += Start-Player 'client' 'observer' ("basic-observer$i") }
+        $clientNames = @('basic-client1')
+        for ($i = 2; $i -lt $Players; $i++) { $clientNames += ("basic-observer$i") }
+        for ($i = 0; $i -lt $clientNames.Count; $i++) {
+            $cport = $Port
+            if ($Profile -ne 'none') { $px = Start-Proxy ($Port + 1 + $i) $clientNames[$i]; $proxies += $px; $cport = $px.Port; Start-Sleep -Milliseconds 500 }
+            $scen = 'basic'; if ($i -gt 0) { $scen = 'observer' }
+            $started += Start-Player 'client' $scen $clientNames[$i] $cport
+        }
     }
     Wait-Players $started $TimeoutSec
     Start-Sleep -Seconds 3
+    foreach ($px in $proxies) { if (-not $px.Process.HasExited) { Stop-Process -Id $px.Process.Id -Force } }
+    # A killed proxy cannot write its summary; ask politely first in a later revision. For now the proxy also exits on --duration.
 
     # late join: the door is already open before the client connects
     $late = @()
@@ -194,13 +227,50 @@ if ($hostPairs.Count -gt 0 -and (Test-Path $clientLog)) {
 }
 else { Add-Result 'client_states_subset_of_host_states' 'NOT RUN' 'missing host or client state lines' }
 
-Add-Result 'impaired_network' 'NOT RUN' 'not automated (needs a packet-shaping tool); test by hand'
+if ($Profile -eq 'none') {
+    Add-Result 'impaired_network' 'NOT RUN' 'run again with -Profile baseline|moderate|high|jitter|loss'
+}
+else {
+    # SIMULATED LOCAL evidence only (loopback + udp_impair.py); not a real-network result.
+    foreach ($px in $proxies) {
+        $cfg = $profiles[$Profile]
+        if (-not (Test-Path $px.Stats)) { Add-Result ('proxy_stats_' + $px.Name) 'FAIL' 'proxy wrote no stats file (python missing or crashed)'; continue }
+        $st = Get-Content $px.Stats -Raw | ConvertFrom-Json
+        $traffic = [int]$st.packets_up + [int]$st.packets_down
+        $okTraffic = $traffic -gt 50
+        $tr = 'FAIL'; if ($okTraffic) { $tr = 'PASS' }
+        Add-Result ('proxy_carried_game_traffic_' + $px.Name) $tr "packets up=$($st.packets_up) down=$($st.packets_down) (client really went through the proxy)"
+        if ($okTraffic) {
+            $dOk = [math]::Abs([double]$st.added_delay_ms.p50 - $cfg[0]) -le (5 + $cfg[1])
+            $d = 'FAIL'; if ($dOk) { $d = 'PASS' }
+            Add-Result ('proxy_added_delay_matches_' + $px.Name) $d "configured one-way $($cfg[0]) ms +-$($cfg[1]); measured p50=$($st.added_delay_ms.p50) p95=$($st.added_delay_ms.p95)"
+            if ($cfg[2] -gt 0 -and $traffic -ge 400) {
+                $lOk = ([double]$st.loss_pct_observed -ge ($cfg[2] / 3.0)) -and ([double]$st.loss_pct_observed -le ($cfg[2] * 3.0))
+                $l = 'FAIL'; if ($lOk) { $l = 'PASS' }
+                Add-Result ('proxy_loss_matches_' + $px.Name) $l "configured $($cfg[2])%; observed $($st.loss_pct_observed)% of $traffic packets"
+            }
+            elseif ($cfg[2] -gt 0) { Add-Result ('proxy_loss_matches_' + $px.Name) 'NOT RUN' "only $traffic packets; too few to judge a $($cfg[2])% rate" }
+        }
+        # independent check: RTT measured inside the game by the transport, not by the proxy
+        $clog = Join-Path $OutDir ($px.Name + '.log')
+        $m = [regex]::Match((Read-SharedLog $clog), '\[DoorTest\] NET_SUMMARY role=client samples=(\d+) median_ms=(\d+) p95_ms=(\d+) max_ms=(\d+)')
+        if ($m.Success) {
+            $median = [int]$m.Groups[2].Value
+            $expected = 2 * $cfg[0]
+            $rOk = ($median -ge ($expected - 20)) -and ($median -le ($expected + 2 * $cfg[1] + 60))
+            $r = 'FAIL'; if ($rOk) { $r = 'PASS' }
+            Add-Result ('ingame_rtt_matches_' + $px.Name) $r "transport-measured RTT median=$median ms p95=$($m.Groups[3].Value) ms over $($m.Groups[1].Value) samples; expected about $expected ms"
+        }
+        else { Add-Result ('ingame_rtt_matches_' + $px.Name) 'NOT RUN' 'client logged no NET_SUMMARY' }
+    }
+}
+Add-Result 'real_network' 'NOT RUN' 'two machines on a real network are out of scope here; all impairment above is simulated local'
 Add-Result 'aim_prompt_and_E_key' 'NOT RUN' 'manual: RequestToggle is called directly by the scripts'
 Add-Result 'visual_door_agrees_on_both_windows' 'NOT RUN' 'manual: run with -Windowed and compare screenshots'
 
 # ---- 5. summary ----
 $results | ConvertTo-Json -Depth 3 | Set-Content (Join-Path $OutDir 'results.json')
-$lines = @("# Door validation", "", "- Commit: $sha", "- Unity: $pinned ($UnityExe)", "- OS: $($os.Caption) $($os.Version)", "- Players: $Players, port $Port", "- Evidence: $OutDir", "", "| Check | Result | Detail |", "|---|---|---|")
+$lines = @("# Door validation", "", "- Commit: $sha", "- Unity: $pinned ($UnityExe)", "- OS: $($os.Caption) $($os.Version)", "- Players: $Players, port $Port, network profile: $Profile (simulated local)", "- Evidence: $OutDir", "", "| Check | Result | Detail |", "|---|---|---|")
 foreach ($r in $results) { $lines += ('| {0} | {1} | {2} |' -f $r.Name, $r.Status, ($r.Detail -replace '\|', '/')) }
 $lines | Set-Content (Join-Path $OutDir 'summary.md')
 $failCount = @($results | Where-Object { $_.Status -eq 'FAIL' }).Count
