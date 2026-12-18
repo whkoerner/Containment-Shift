@@ -124,6 +124,7 @@ namespace ContainmentShift.Playground
         {
             var go = Instantiate(a.lods[Mathf.Clamp(lod, 0, a.lods.Length - 1)], pos, rot);
             if (a.material) foreach (var r in go.GetComponentsInChildren<Renderer>()) r.sharedMaterial = a.material;
+            foreach (var sm in go.GetComponentsInChildren<SkinnedMeshRenderer>()) sm.updateWhenOffscreen = true;
             return go;
         }
 
@@ -205,6 +206,10 @@ namespace ContainmentShift.Playground
                 {
                     if (nclips > 0) PlayClip(sp, c);
                     yield return new WaitForSeconds(0.6f);
+                    // animation may move the model (root translation): frame whatever the renderers currently cover
+                    var rs = sp.go.GetComponentsInChildren<Renderer>(); var bb = rs[0].bounds; foreach (var r in rs) bb.Encapsulate(r.bounds);
+                    cam.transform.position = bb.center + sp.go.transform.forward * Mathf.Max(h * 1.7f, bb.extents.magnitude * 2.4f); cam.transform.LookAt(bb.center);
+                    log.Add(a.id + ": bounds center " + bb.center + " size " + bb.size);
                     yield return new WaitForEndOfFrame();
                     var tex = ScreenToTexture();
                     string f = Path.Combine(shotDir, Safe(a.id + "_" + (nclips > 0 ? a.clips[c].name : "static")) + ".png");
