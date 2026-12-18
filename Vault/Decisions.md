@@ -19,3 +19,11 @@ The [canonical decision log](../docs/DECISIONS.md) holds the full rationale, sta
 | D-011: Procedural generation is manifest-first and deterministic, with versioned seeds (owner directive + Claude, 2026-12-17). | Host manifest is authoritative; separate seed streams keep content additions from rerolling worlds. See [[ProcGen]]. |
 
 See [[Architecture]] for the current contracts and [[CurrentStatus]] for the next validation.
+
+## ProcGen profile implementation
+
+The owner JSON imports through schema 1. Runtime schema 2 serializes an immutable rating snapshot. Profile identity is separate from calibration identity and seed derivation. New wire metadata requires a coordinated schema revision with Claude.
+
+The first coolant model uses integer mL/tick and joules above ambient. The closed loop returns coolant and moves losses into a tracked spill. A protected pickup reserve lets players recover from a late response. The overlay version is independent of CSPG 1. See the detailed [canonical decision](../docs/DECISIONS.md#d-012-owner-profile-and-coolant-overlay).
+
+The tests now build the domain and test fixtures as separate .NET assemblies, matching Unity's assembly boundary. The intent-to-station lookup is shared through `CoolingSimulation.TryGetTargetKind`.

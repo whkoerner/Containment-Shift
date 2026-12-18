@@ -45,3 +45,7 @@ Use `tools/validation/udp_impair.py` (stdlib Python, UDP, per client) because th
 
 ## D-011 Procedural generation foundation (2026-12-17; owner directive, implemented by Claude, PR #11 draft)
 Long-term goal: Minecraft-scale procedural variety, measured rather than claimed. Foundation pg-0.1.0: a 64-bit master seed with documented hierarchical derivation (FNV-1a 64 + SplitMix64, xoshiro256**), separate seed streams per subsystem, a data-driven versioned and hashed content catalog, constrained graph embedding on a 1 m grid, an independent validator, and a canonical manifest. The host's manifest is authoritative; clients compare hashes or fetch the manifest; runtime state is never inferred from the seed. WFC and shape grammars are deferred until a measured gap needs them. Any change to generator output bumps the generator version (a golden test enforces this). Evidence: 19 .NET tests and a 30,000-seed sweep; Unity execution NOT RUN.
+
+## D-012 Owner profile and coolant overlay
+
+The exact 104 owner ratings are versioned separately from calibration. Runtime profile schema 2 migrates from the shipped schema 1. The first industrial coolant model advances a single host at 10 Hz using integer flow, volume and heat. Choose verified recovery routes using compatible equipment and tools from generated layouts. Keep the overlay independently versioned until Claude and Sol agree on the host manifest and runtime snapshot protocol. The slice is implemented in draft PR #14. Broader machinery, hazards, campaign and multiplayer acceptance remain open.
