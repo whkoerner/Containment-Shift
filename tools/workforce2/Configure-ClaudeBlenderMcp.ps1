@@ -5,7 +5,7 @@ $rep = Join-Path $root 'reports'; $log = Join-Path $rep 'claude-blender-config.t
 function L($m){ Add-Content $log ("$(Get-Date -Format HH:mm:ss) $m"); Write-Host $m }
 $uv = (Get-Command uv -ErrorAction Stop).Source
 $proj = Join-Path $root 'tools\blender-mcp-server'
-$cands = @("$env:APPDATA\Claude\claude_desktop_config.json") + (Get-ChildItem "$env:LOCALAPPDATA\Packages\Claude_*\LocalCache\Roaming\Claude\claude_desktop_config.json" -ErrorAction SilentlyContinue | % FullName)
+$cands = @("$env:APPDATA\Claude\claude_desktop_config.json") + (Get-ChildItem "$env:LOCALAPPDATA\Packages\Claude_*\LocalCache\Roaming\Claude" -Directory -ErrorAction SilentlyContinue | % { Join-Path $_.FullName "claude_desktop_config.json" })
 $cands = $cands | Where-Object { Test-Path (Split-Path $_) } | Select -Unique
 if (-not $cands) { L "no Claude Desktop config folder found"; exit 1 }
 foreach ($f in $cands) {
