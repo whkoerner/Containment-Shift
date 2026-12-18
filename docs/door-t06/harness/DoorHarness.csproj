@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Engine-free check of DoorModel: dotnet run -p:NUnitDll=/path/to/nunit.framework.dll (NUnit 2.6 or 3.x) -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Run.cs;../../../Assets/ContainmentShift/Door/Rules/*.cs;../../../Assets/ContainmentShift/Door/Tests/*.cs" />
+    <Reference Include="nunit.framework"><HintPath>$(NUnitDll)</HintPath></Reference>
+  </ItemGroup>
+</Project>
