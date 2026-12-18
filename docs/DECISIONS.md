@@ -57,3 +57,7 @@ Long-term goal: Minecraft-scale procedural variety, measured rather than claimed
 
 ## D-015 Walkable stairwells and generator pg-0.2.0 (2026-12-17, Claude, PROPOSED on PR #16)
 - Stairwells are built as two 32-degree flights with a landing and an opening in the slab above; the generator (pg-0.2.0) gives stairwell doors only on short walls. This changes every pg-0.1.0 layout (golden hash and the 3,000-line hash file regenerated). PR #14 (Sol) pins pg-0.1.0 hashes, so the two stacks must be reconciled (rerun Sol's cooling sweep on pg-0.2.0) before either is merged.
+
+## D-012 Owner profile and coolant overlay
+
+The exact 104 owner ratings are versioned separately from calibration. Runtime profile schema 2 migrates from the shipped schema 1. The first industrial coolant model advances a single host at 10 Hz using integer flow, volume and heat. Choose verified recovery routes using compatible equipment and tools from generated layouts. Keep the overlay independently versioned until Claude and Sol agree on the host manifest and runtime snapshot protocol. The slice is implemented in draft PR #14. Broader machinery, hazards, campaign and multiplayer acceptance remain open.
