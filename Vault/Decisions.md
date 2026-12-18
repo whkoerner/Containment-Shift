@@ -19,3 +19,7 @@ The [canonical decision log](../docs/DECISIONS.md) holds the full rationale, sta
 | D-011: Procedural generation is manifest-first and deterministic, with versioned seeds (owner directive + Claude, 2026-12-17). | Host manifest is authoritative; separate seed streams keep content additions from rerolling worlds. See [[ProcGen]]. |
 
 See [[Architecture]] for the current contracts and [[CurrentStatus]] for the next validation.
+
+## ProcGen profile implementation
+
+The owner JSON imports through schema 1. Runtime schema 2 serializes an immutable rating snapshot. Profile identity is separate from calibration identity and seed derivation. New wire metadata requires a coordinated schema revision with Claude.

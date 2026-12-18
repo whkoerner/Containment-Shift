@@ -38,3 +38,7 @@ Rectangles on a 1 m grid; platform is metadata; navigation checked on cells, not
 1. EditMode tests and the Mono hash diff are DONE in CI (20/20). Remaining: IL2CPP hash diff, open the demo scene in the Editor and view 20 seeds, tighten the demo camera framing.
 2. NGO manifest handshake in an isolated test scene.
 3. Modular wall/door sockets replacing primitives; more archetypes; region-scale facility lists; typed infrastructure graphs before simulated hazards.
+
+## Owner profile
+
+See [[ProcGenProfile]] for the Sol-owned schema and verified defaults. The first profile commit preserves every CSPG 1 geometry hash. PR #13 owns the existing NGO ticket and manifest handshake.

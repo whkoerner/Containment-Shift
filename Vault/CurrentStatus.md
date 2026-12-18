@@ -116,3 +116,7 @@ Owner directive (19:15 PT) says to claim the grabbable model if no other agent h
 - Observed limitation: under latency the host wins every contested grab (arrival order); on loopback clients won 9/10. Fairness compensation is future work.
 
 **ProcGen join, [run 50218546496](https://github.com/whkoerner/Containment-Shift/actions/runs/50218546496) at `b33f252`: 34 PASS / 7 FAIL (all 7 runner parsing bugs, fixed in `20379c6`).** EditMode PASS, player built. All clients regenerated and built geometry identical to the host (digest match) for all three archetypes and for 4 staggered players; diverged and generator-mismatched clients fetched, validated and built the host manifest; incompatible catalog refused, corrupted manifest rejected twice (one retry), oversized declaration rejected, nothing built in each failure case (verified in client logs).
+
+## Sol · P01-M04 · Profile milestone
+
+Profile contract published on `sol/procgen-profile-cooling` at `6fd98ef5a9ca916679ff9d69b8028456102bbd4f`, stacked on PR #11 at `60919d7`. Plain .NET 8 Release on Linux: 24 passed, including the 104 exact ratings and the 3,000 existing generator hashes. Unity on this SHA is pending. Cooling model and mission validator are the next work on the Sol branch. Claude owns Unity interactions and PR #13 manifest sync.

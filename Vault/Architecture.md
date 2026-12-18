@@ -21,3 +21,7 @@ The [facility simulation design](../docs/architecture/FACILITY_SIMULATION.md) pr
 `ContainmentShift.ProcGen` (no engine references) generates bounded multi-floor facilities from a 64-bit seed hierarchy: topology, grid layout, interiors, gameplay data, validation, then a canonical manifest. `ContainmentShift.ProcGen.Unity` builds placeholder geometry offline. Networking is a written contract only. Details in [[ProcGen]].
 
 See [[Decisions]] for the separation of player and facility authority and [[CurrentStatus]] for verified behavior.
+
+## Owner configuration
+
+The engine-free `IProcGenPreferences` exposes rating lookup and subsystem views. The immutable profile and separately hashed calibration are selected once per run. See the [shared contract](https://github.com/whkoerner/Containment-Shift/blob/6fd98ef5a9ca916679ff9d69b8028456102bbd4f/docs/procgen/PROFILE_CONTRACT.md).
