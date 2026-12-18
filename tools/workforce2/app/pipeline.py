@@ -61,9 +61,9 @@ def blender(job, cfg, script, args, timeout):
 
 
 NEG_BASE = "multiple views, turnaround, character sheet, text, watermark, extra limbs, cropped, robot, mechanical, skeleton, skull, exposed bones, ribcage, anatomy diagram, x-ray"
-POS_PREFIX = "single full-body character concept art, plain light grey background, full body head to feet, front view, one figure only, "
-CONCEPT_SCHEMA = {"type": "object", "properties": {"matches_brief": {"type": "integer"}, "skeleton_or_exposed_bones": {"type": "boolean"}, "single_full_body_figure": {"type": "boolean"}, "rig_friendly_pose": {"type": "boolean"}, "problems": {"type": "array", "items": {"type": "string"}}},
-                  "required": ["matches_brief", "skeleton_or_exposed_bones", "single_full_body_figure", "rig_friendly_pose", "problems"]}
+POS_PREFIX = "single full-body character concept art of an unclothed creature, plain light grey background, full body head to feet, front view, one figure only, "
+CONCEPT_SCHEMA = {"type": "object", "properties": {"matches_brief": {"type": "integer"}, "skeleton_or_exposed_bones": {"type": "boolean"}, "single_full_body_figure": {"type": "boolean"}, "rig_friendly_pose": {"type": "boolean"}, "violates_brief_prohibitions": {"type": "boolean"}, "problems": {"type": "array", "items": {"type": "string"}}},
+                  "required": ["matches_brief", "skeleton_or_exposed_bones", "single_full_body_figure", "rig_friendly_pose", "violates_brief_prohibitions", "problems"]}
 
 
 def score_concept(r, brief):
@@ -71,7 +71,19 @@ def score_concept(r, brief):
     wants_bones = bool(re.search(r"skelet|skull|bone", brief.lower()))
     if not r.get("single_full_body_figure"): return 0, "not a single full-body figure"
     if r.get("skeleton_or_exposed_bones") and not wants_bones: return 0, "skeleton/exposed bones but the brief does not ask for them"
+    if r.get("violates_brief_prohibitions"): return 0, "shows something the brief prohibits: " + "; ".join(r.get("problems") or [])[:160]
+    if int(r.get("matches_brief", 1)) < 3: return 0, "does not match the brief (score %s)" % r.get("matches_brief")
     return int(r.get("matches_brief", 1)) + (1 if r.get("rig_friendly_pose") else 0), "ok"
+
+
+def extract_negatives(brief):
+    """Prohibitions written in the brief ('No spikes, horns, fangs or blood', 'without wings') become negative-prompt terms automatically."""
+    out = []
+    for m in re.finditer(r"\b(?:no|without|never has|does not have)\s+([^.;]+)", brief, re.I):
+        for t in re.split(r",|\bor\b|\band\b", m.group(1)):
+            t = t.strip(" .")
+            if 2 < len(t) < 30: out.append(t)
+    return out
 
 
 def select_concept(job, cfg, imgs, judge=None):
@@ -81,7 +93,7 @@ def select_concept(job, cfg, imgs, judge=None):
         import worker
         llm = worker.Ollama(cfg["ollama_url"])
         def judge(img):
-            return llm.chat_json(cfg["models"]["vision"], [{"role": "user", "content": "The image is concept art for this brief: \"%s\". Judge it strictly. matches_brief 1-5 (5 = clearly the described creature). skeleton_or_exposed_bones: true if the figure is a skeleton, has a skull face or visible ribs/bones. single_full_body_figure: true only if exactly one figure is visible head to feet. rig_friendly_pose: true if limbs are separated from the torso in a simple standing pose. List concrete problems." % job.j["brief"][:400]}], CONCEPT_SCHEMA, images=[str(img)])
+            return llm.chat_json(cfg["models"]["vision"], [{"role": "user", "content": "The image is concept art for this brief: \"%s\". Judge it strictly. matches_brief 1-5 (5 = clearly the described creature). skeleton_or_exposed_bones: true if the figure is a skeleton, has a skull face or visible ribs/bones. violates_brief_prohibitions: true if the figure shows ANY feature the brief says it must not have (for example horns, spikes, claws, fangs, blood) or is dressed in clothes the brief does not mention. single_full_body_figure: true only if exactly one figure is visible head to feet. rig_friendly_pose: true if limbs are separated from the torso in a simple standing pose. List concrete problems." % job.j["brief"][:400]}], CONCEPT_SCHEMA, images=[str(img)])
     for img in imgs:
         try: r = judge(img); sc, why = score_concept(r, job.j["brief"])
         except Exception as e: r, sc, why = {"error": repr(e)[:200]}, None, "judge unavailable"
@@ -102,7 +114,7 @@ def run_stage(job, cfg, s):
     if n == "concept":
         refs = job.j["reference_images"]
         if refs: s["outputs"] = {"reference": str(d / refs[0]), "source": "user reference image"}; return
-        opts = s.get("strategy_opts", {}); neg = NEG_BASE + (", " + opts["extra_negative"] if opts.get("extra_negative") else "")
+        opts = s.get("strategy_opts", {}); neg = ", ".join([NEG_BASE] + extract_negatives(job.j["brief"]) + ([opts["extra_negative"]] if opts.get("extra_negative") else []))
         pr = {"id": job.j["job_id"], "positive_common": POS_PREFIX + job.j["brief"][:260], "negative": neg, "candidates": [{"name": "A", "text": "neutral standing pose"}], "width": 832, "height": 1216, "steps": 30, "cfg": 6.5}
         (out / "prompts.json").write_text(json.dumps(pr)); o = sh(job, "concept_gen", [sys.executable, HERE / "concept_gen.py", "--config", WF / "config.json", "--prompts", out / "prompts.json", "--out", out, "--seeds", 3], 3600)
         imgs = sorted(out.glob("*_s?_*.png")); assert imgs, "no concept image produced: " + o.stdout[-300:]
@@ -122,7 +134,7 @@ def run_stage(job, cfg, s):
         import character_stage, worker
         def rb(c, script, args, timeout):  # same Blender runner, but every invocation is recorded in the job's tool log
             t = time.time(); rc, lg = worker.run_blender(c, script, args, timeout); job.tool("blender:" + pathlib.Path(str(script)).name, [pathlib.Path(str(script)).name] + [pathlib.Path(str(a)).name for a in args], rc, time.time() - t); return rc, lg
-        r = character_stage.run(rb, cfg, WF / "blender", job.stage("refine")["outputs"]["dir"], "asset", template=it["rig_template"], log=job.log)
+        r = character_stage.run(rb, cfg, WF / "blender", job.stage("refine")["outputs"]["dir"], "asset", template=it["rig_template"], log=job.log, max_tries=1)  # blend-scale retries were measured ineffective: one honest try
         s["outputs"] = {k: r.get(k) for k in ("ok", "best_try", "deformation", "clips", "unresolved", "bones")}; return
     if n == "room_kit": rc, lg = blender(job, cfg, "room_kit.py", [out], cfg["blender_timeout_s"] * 3); assert (out / "kit_manifest.json").exists(), lg[-300:]; s["outputs"] = {"kit": str(out)}; return
     if n == "room_assemble": rc, lg = blender(job, cfg, "room_assemble.py", [out, "render=0"], cfg["blender_timeout_s"] * 3); assert (out / "assembly_summary.json").exists(), lg[-300:]; s["outputs"] = {"lab": str(out)}; return
@@ -133,7 +145,7 @@ def run_stage(job, cfg, s):
 
 
 # failure-specific strategies: (stage, failure test) -> next options. Each differs MEANINGFULLY from the last; bounded by MAX_TRIES.
-STRATEGIES = {"refine": [{"surface_smooth": 2}, {"surface_smooth": 3, "lod3": None}], "concept": [{"extra_negative": "bare ribs, hollow eye sockets, bony face, emaciated corpse, gore"}, {"extra_negative": "bare ribs, hollow eye sockets, bony face, corpse, gore, horror creature with skull, undead"}]}
+STRATEGIES = {"refine": [{"surface_smooth": 2}, {"surface_smooth": 3, "lod3": None}], "concept": [{"extra_negative": "clothing, shirt, shorts, boots, costume, horns, elf ears, makeup, cosplay, human wearing clothes, bare ribs, gore"}, {"extra_negative": "clothing, costume, horns, antlers, demon, devil, elf, claws, long nails, face paint, tattoos, skull, undead"}]}
 MAX_TRIES = 3
 
 

@@ -43,7 +43,7 @@ def test_failed_stage_stops_job_and_keeps_completed_stages(monkeypatch):
 
 
 def test_concept_scoring_rejects_skeleton_unless_requested():
-    ok = {"matches_brief": 4, "skeleton_or_exposed_bones": False, "single_full_body_figure": True, "rig_friendly_pose": True, "problems": []}
+    ok = {"matches_brief": 4, "skeleton_or_exposed_bones": False, "single_full_body_figure": True, "rig_friendly_pose": True, "violates_brief_prohibitions": False, "problems": []}
     skel = dict(ok, skeleton_or_exposed_bones=True)
     assert pipeline.score_concept(ok, "thin creature")[0] == 5
     assert pipeline.score_concept(skel, "thin creature with smooth face")[0] == 0
@@ -60,3 +60,11 @@ def test_select_concept_picks_best_and_raises_when_none_acceptable(tmp_path):
     out = pipeline.select_concept(job, {"ollama_url": "x"}, imgs, judge=lambda i: res[i]); assert out["reference"].endswith("c.png") or out["reference"].endswith("b.png"); assert out["chosen_score"] == 4
     import pytest
     with pytest.raises(RuntimeError): pipeline.select_concept(job, {"ollama_url": "x"}, ["a.png"], judge=lambda i: res["a.png"])
+
+
+def test_prohibitions_in_brief_are_rejected_and_become_negatives():
+    ok = {"matches_brief": 4, "skeleton_or_exposed_bones": False, "single_full_body_figure": True, "rig_friendly_pose": True, "violates_brief_prohibitions": False, "problems": []}
+    assert pipeline.score_concept(dict(ok, violates_brief_prohibitions=True, problems=["horns"]), "no horns")[0] == 0
+    assert pipeline.score_concept(dict(ok, matches_brief=2), "x")[0] == 0
+    neg = pipeline.extract_negatives("A thin creature. No spikes, horns, fangs, claws or blood. Standing pose.")
+    assert {"spikes", "horns", "fangs", "claws", "blood"} <= set(neg)
