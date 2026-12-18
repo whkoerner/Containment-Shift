@@ -32,10 +32,10 @@ class Ollama:
             d = json.loads(r.read())
         return d["message"]["content"]
 
-    def chat_json(self, model, messages, schema, images=None, tries=2):
+    def chat_json(self, model, messages, schema, images=None, tries=2, temperature=0.2):
         last = None
         for _ in range(tries):
-            txt = self.chat(model, messages, schema=schema, images=images)
+            txt = self.chat(model, messages, schema=schema, images=images, temperature=temperature)
             try:
                 return json.loads(txt)
             except Exception as e:
@@ -286,15 +286,22 @@ class Worker:
             self.log("task %d attempt %d failed: %s" % (tid, attempt, fails))
             if attempt >= max_rep: break
             self.db.set(tid, "repairing", repair_attempts=attempt + 1)
-            msgs = [{"role": "user", "content": plan_prompt(c, analysis)}, {"role": "assistant", "content": json.dumps({"family": family, "params": clean, "mandatory_features": spec.get("mandatory_features", []), "ambiguities": [], "conflicts": [], "needs_higher_level": False})},
-                    {"role": "user", "content": "Technical validation of this spec FAILED: " + "; ".join(fails) + ". Measured dimensions: %s. Adjust ONLY the numeric parameters needed to fix this while preserving the approved design. Return the corrected full JSON spec." % json.dumps((verdict.get("validation") or {}).get("dims"))}]
-            try:
-                spec2 = llm.chat_json(models["planner"], msgs, spec_schema(family))
-                c2, e2 = validate_params(family, spec2.get("params", {}))
-                if e2: self.log("task %d repair proposal invalid: %s" % (tid, e2))
-                else: clean = c2
-            except Exception as e:
-                self.log("task %d repair call failed: %r" % (tid, e))
+            meas = (verdict.get("validation") or {}).get("dims")
+            hint = ""
+            if meas and expected:
+                hint = " Per-axis (x width, y depth, z height): measured %s, required %s -> change factor %s." % (meas, expected, [round(expected[i] / meas[i], 2) if meas[i] else None for i in range(3)])
+            prev = clean
+            for k, temp in enumerate((0.2, 0.8)):
+                msgs = [{"role": "user", "content": plan_prompt(c, analysis)}, {"role": "assistant", "content": json.dumps({"params": prev, "mandatory_features": spec.get("mandatory_features", []), "ambiguities": [], "conflicts": []})},
+                        {"role": "user", "content": "Technical validation of these parameters FAILED: " + "; ".join(fails) + "." + hint + " Change the numeric parameters that determine the failing dimensions (e.g. radii, lengths, base size, pipe length) proportionally so the model meets the required size, keeping the approved design. Returning identical numbers is not acceptable. Return the full corrected JSON."}]
+                try:
+                    spec2 = llm.chat_json(models["planner"], msgs, spec_schema(family), temperature=temp)
+                    c2, e2 = validate_params(family, spec2.get("params", {}))
+                    if e2: self.log("task %d repair proposal invalid: %s" % (tid, e2)); continue
+                    if c2 == clean: self.log("task %d repair proposal identical, retrying hotter" % tid); continue
+                    clean = c2; break
+                except Exception as e:
+                    self.log("task %d repair call failed: %r" % (tid, e))
         final = evidence[-1]
         json.dump(evidence, open(out / "production_history.json", "w"), indent=1)
         if final["failures"]:

@@ -9,7 +9,7 @@ GOOD = {"base_w": 0.8, "base_l": 1.6, "base_h": 0.1, "housing_radius": 0.3, "hou
 
 class FakeLLM:
     def __init__(self, script): self.script = list(script); self.calls = []
-    def chat_json(self, model, messages, schema, images=None, tries=2):
+    def chat_json(self, model, messages, schema, images=None, tries=2, temperature=0.2):
         self.calls.append(messages[-1]["content"][:60])
         if "reason" in schema.get("required", []):  # family-decision call: peek, do not consume
             n = self.script[0]; return {"family": n["family"], "needs_higher_level": n.get("needs_higher_level", False), "reason": n.get("reason_unsupported", "")}
@@ -76,7 +76,7 @@ class T(unittest.TestCase):
         cr = self.cfg["concepts_root"]; mk_concept(cr, "TEST-BAD", 1, disposable_test=True); mk_concept(cr, "TEST-OK", 1, disposable_test=True)
         wrong = dict(GOOD, base_h=0.3)
         # TEST-BAD: always wrong dims (4 attempts incl. 3 repairs all return wrong); then TEST-OK succeeds
-        w = self.W([spec(wrong)] * 5 + [spec(GOOD)]); w.run(once=True)
+        w = self.W([spec(wrong)] * 7 + [spec(GOOD)]); w.run(once=True)
         rows = {r["concept_id"]: r for r in w.db.all()}
         self.assertEqual(rows["TEST-BAD"]["state"], "failed"); self.assertEqual(rows["TEST-OK"]["state"], "awaiting_review")
 unittest.main(verbosity=2)
