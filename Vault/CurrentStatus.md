@@ -1,7 +1,7 @@
 ---
 title: Current Status
 project: Containment Shift
-updated: 2026-12-17
+updated: 2026-12-17 (Claude section added 16:40 PT)
 task: P01-M01-T04
 ---
 
@@ -16,3 +16,33 @@ task: P01-M01-T04
 - Windows validation owns reproduced movement and session blockers. The networked door is a separate task, P01-M03-T06. Flag any changed shared contract in the handoff.
 
 See the [active queue](../docs/CURRENT_TASKS.md), [test plan](../docs/TEST_PLAN.md), and [evidence record](../docs/TEST_RESULTS.md). See [[Architecture]] and [[Decisions]] for the current contracts.
+
+
+## Claude update, 2026-12-17 16:40 PT (T06 door and Gate A support)
+
+**Owner decisions accepted** (see [[Decisions]] D-006..D-010): keep NGO and Unity 6000.6.7f1 for Gate A; host-authoritative critical state; owner-driven movement accepted as technical debt (TD-001); UDP loopback proxy accepted for simulated impairment.
+
+**Branches and PRs (all draft, none merged):**
+- [PR #9](https://github.com/whkoerner/Containment-Shift/pull/9) `claude/annex-networked-door`, base `fix/annex-session-controls` (`2dd4eac`). Door, scene builder, 12 rules tests, scripted validation, impairment proxy. Head moves; read the live head.
+- [PR #10](https://github.com/whkoerner/Containment-Shift/pull/10) `claude/vault-t06-handoff`, base `docs/annex-obsidian-vault`. Docs only.
+
+**Executed so far (cloud sandbox, not Windows, not Unity):** 12 rules tests under plain .NET: PASS. Proxy self-test against a UDP echo, 3 tests: PASS. Stub compile of the Unity-facing door code, with and without the automation define: PASS (syntax and types only).
+
+**NOT RUN:** everything that needs Unity or Windows: the T04 baseline, Unity compile, 12 EditMode tests in Unity, door scene generation, Windows builds, two-process and four-process runs, late join, range and obstruction rejection in play, impairment against real Unity Transport traffic, the PowerShell runner itself, grab and release (T07 not started on the repo).
+
+**Blocker:** the laptop's "Turn on computer use?" dialog is unanswered, so Unity cannot be driven. Isolated clones exist on the laptop under `ContainmentShift-Unity\_cs-validation\` (`baseline-pr6`, `door-t06`).
+
+**Gate A acceptance, honest status** (from `docs/architecture/FIRST_VERTICAL_SLICE.md`): **NOT COMPLETE.**
+| Criterion | Status |
+|---|---|
+| Grey room, capsule motor, door, 12 props, grabbing, diagnostics | Room and motor exist; door written, unrun; props/grabbing (T07) not started; diagnostics = door log lines only |
+| Host + 1 and host + 3 remote processes, standalone Windows build | NOT RUN |
+| Profiles: LAN, 100 ms/20 ms/1%, 200 ms/40 ms/3%, 500 ms stall, per client | Tooling written (proxy, runner profiles); NOT RUN; stall not wired in runner |
+| Grab/release/throw x100, same-tick contention, disconnect while holding | Not built |
+| p95 reconciliation <0.15 m | NOT APPLICABLE until server-checked movement exists (TD-001) |
+| Zero duplicate holders/inventory; no divergent collision | Door duplicate protection unit-tested only |
+| IL2CPP build | NOT RUN |
+
+**Next executable tasks:** (1) enable computer use, then T04 baseline in `baseline-pr6`; (2) door validation in `door-t06` with `tools\validation\Invoke-DoorValidation.ps1` (`-Players 2`, then `4`, then `-Profile moderate|high`); (3) Sol: T07 model, then Claude builds its Unity-facing components.
+
+**For Sol:** no shared file was changed. Proposed shared edits (door prompt wiring, test scene) are in `docs/door-t06/HANDOFF.md` on PR #9. The door test scene builder edits `EditorBuildSettings.asset` when "Add to Build Settings" is used; do not commit that.
