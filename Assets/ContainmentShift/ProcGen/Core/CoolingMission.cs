@@ -172,7 +172,7 @@ namespace ContainmentShift.ProcGen
                 : new[] { CoolingIntent.CollectKit, CoolingIntent.CloseValve, CoolingIntent.PatchMain, CoolingIntent.OpenMain };
             foreach (var step in routeSteps)
             {
-                CoolingSimulation.TryTarget(step, out var kind);
+                CoolingSimulation.TryGetTargetKind(step, out var kind);
                 if (!graph.Nodes.TryGetValue(kind, out var node))
                     return new CoolingRouteCheck(route, CoolingPlanIssue.MissingTool, initialTicks);
                 var command = new CoolingCommand(step, node.Id, simulation.CommandRevision);

@@ -99,7 +99,7 @@ namespace ContainmentShift.ProcGen
         {
             if (actor == ulong.MaxValue) return CoolingCommandResult.InvalidActor;
             if (command.ExpectedRevision != revision) return CoolingCommandResult.StaleRevision;
-            if (!TryTarget(command.Intent, out var kind) || !Graph.Nodes.TryGetValue(kind, out var node) ||
+            if (!TryGetTargetKind(command.Intent, out var kind) || !Graph.Nodes.TryGetValue(kind, out var node) ||
                 !string.Equals(node.Id, command.TargetId, StringComparison.Ordinal))
                 return CoolingCommandResult.WrongTarget;
             if (!canOperate(actor, node.Id)) return CoolingCommandResult.Inaccessible;
@@ -178,7 +178,8 @@ namespace ContainmentShift.ProcGen
             return Math.Min(inventory, damaged ? 45 : 300);
         }
 
-        internal static bool TryTarget(CoolingIntent intent, out CoolingNodeKind kind)
+        /// <summary>Returns the station kind a host or UI adapter should bind for this intent.</summary>
+        public static bool TryGetTargetKind(CoolingIntent intent, out CoolingNodeKind kind)
         {
             switch (intent)
             {

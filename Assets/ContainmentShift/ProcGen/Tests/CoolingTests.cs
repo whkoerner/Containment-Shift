@@ -12,7 +12,7 @@ namespace ContainmentShift.ProcGen.Tests
 
         private static CoolingCommandResult Apply(CoolingSimulation simulation, CoolingIntent intent)
         {
-            CoolingSimulation.TryTarget(intent, out var node);
+            CoolingSimulation.TryGetTargetKind(intent, out var node);
             return simulation.Apply(0, new CoolingCommand(intent, simulation.Graph.Nodes[node].Id,
                 simulation.CommandRevision));
         }
