@@ -154,7 +154,7 @@ def build_modular_wall(p, prefix):
         z = p["trim_height"] + rw / 2 + r * (ch + rw)
         parts.append(add_part("box", "%s_HRib%d" % (prefix, r), frame, loc=(0, 0, z), size=(W, T, rw)))
     if p["trim_height"] > 0:
-        parts.append(add_part("box", prefix + "_Trim", frame, loc=(0, 0, p["trim_height"] / 2), size=(W, T * 1.1, p["trim_height"])))
+        parts.append(add_part("box", prefix + "_Trim", frame, loc=(0, 0, p["trim_height"] / 2), size=(W, T, p["trim_height"])))
     return parts
 
 
