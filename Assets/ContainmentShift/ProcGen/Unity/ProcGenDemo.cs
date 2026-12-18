@@ -158,13 +158,46 @@ namespace ContainmentShift.ProcGen.Unity
             Debug.Log("[ProcGen] " + status);
         }
 
+        /// <summary>
+        /// Builds geometry from an already validated layout (for example a manifest received from a host) without
+        /// running the generator. Returns a digest of the built geometry so peers can compare what they constructed.
+        /// </summary>
+        public ulong BuildFromLayout(FacilityLayout validated, string source)
+        {
+            Clear();
+            layout = validated;
+            lastHash = Seeds.Hex(Manifest.Hash(layout));
+            BuildGeometry();
+            status = $"{layout.Archetype} seed {Seeds.Hex(layout.FacilitySeed)}  rooms {layout.Rooms.Count}  floors {layout.FloorCount}  from {source}  hash {lastHash}";
+            return GeometryDigest();
+        }
+
+        public bool BuildOnStart { get => buildOnStart; set => buildOnStart = value; }
+
+        /// <summary>FNV-1a over every built object's name, local position and scale (centimetres), in hierarchy order.</summary>
+        public ulong GeometryDigest()
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (Transform t in GetComponentsInChildren<Transform>(true))
+            {
+                if (t == transform) continue;
+                Vector3 p = t.localPosition, k = t.localScale;
+                sb.Append(t.name).Append('|')
+                  .Append(Mathf.RoundToInt(p.x * 100f)).Append(',').Append(Mathf.RoundToInt(p.y * 100f)).Append(',').Append(Mathf.RoundToInt(p.z * 100f)).Append('|')
+                  .Append(Mathf.RoundToInt(k.x * 100f)).Append(',').Append(Mathf.RoundToInt(k.y * 100f)).Append(',').Append(Mathf.RoundToInt(k.z * 100f)).Append('\n');
+            }
+            return Seeds.Fnv1a64(sb.ToString());
+        }
+
+        public int BuiltObjectCount => GetComponentsInChildren<Transform>(true).Length - 1;
+
         private void Clear()
         {
             floorRoots.Clear();
             for (int i = transform.childCount - 1; i >= 0; i--)
             {
                 GameObject child = transform.GetChild(i).gameObject;
-                if (Application.isPlaying) Destroy(child); else DestroyImmediate(child);
+                if (Application.isPlaying) { child.transform.SetParent(null, false); Destroy(child); } else DestroyImmediate(child); // detach first so a digest taken this frame ignores it
             }
         }
 
