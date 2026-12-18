@@ -146,9 +146,10 @@ namespace ContainmentShift.ProcGen.Unity
                     for (int dz = -1; dz <= 1; dz++)
                     {
                         if (dx == 0 && dz == 0) continue;
-                        int j = Near(byColumn, spots, cx + dx, cz + dz, spots[i].P.y);
+                        int j = Near(byColumn, spots, cx + dx, cz + dz, spots[i].P.y, SlopeReach(dx, dz));
                         if (j < 0) continue;
-                        if (dx != 0 && dz != 0 && (Near(byColumn, spots, cx + dx, cz, spots[i].P.y) < 0 || Near(byColumn, spots, cx, cz + dz, spots[i].P.y) < 0)) continue;
+                        if (!Climbable(spots[i].P, spots[j].P)) continue;
+                        if (dx != 0 && dz != 0 && (Near(byColumn, spots, cx + dx, cz, spots[i].P.y, SlopeReach(dx, 0)) < 0 || Near(byColumn, spots, cx, cz + dz, spots[i].P.y, SlopeReach(0, dz)) < 0)) continue;
                         Vector3 mid = (spots[i].P + spots[j].P) / 2f + Vector3.up * 0.05f;
                         if (Physics.CheckCapsule(mid + Vector3.up * (Radius + Lift), mid + Vector3.up * (Height - Radius), Radius, ~0, QueryTriggerInteraction.Ignore)) continue;
                         adj[i].Add(j);
@@ -248,11 +249,25 @@ namespace ContainmentShift.ProcGen.Unity
 
         private static long Key(int x, int z) => ((long)x << 32) ^ (uint)z;
 
-        private static int Near(Dictionary<long, List<int>> byColumn, List<Spot> spots, int cx, int cz, float y)
+        // Largest height change a walkable slope (up to the player's slope limit) allows between two neighbouring spots.
+        private static float SlopeReach(int dx, int dz) => Mathf.Max(Step, Cell * Mathf.Sqrt(dx * dx + dz * dz) * Mathf.Tan(PlayerSlope * Mathf.Deg2Rad) + 0.02f);
+
+        // A height change up to the step height is always fine; more is only fine on a continuous slope, i.e. when the ground
+        // halfway between the two spots lies on the line between them (a ledge would put it at one end's height).
+        private static bool Climbable(Vector3 a, Vector3 b)
+        {
+            float dy = Mathf.Abs(a.y - b.y);
+            if (dy <= Step) return true;
+            Vector3 mid = (a + b) / 2f;
+            if (!Physics.Raycast(mid + Vector3.up * 0.6f, Vector3.down, out RaycastHit hit, 1.2f, ~0, QueryTriggerInteraction.Ignore)) return false;
+            return Mathf.Abs(hit.point.y - mid.y) < 0.08f;
+        }
+
+        private static int Near(Dictionary<long, List<int>> byColumn, List<Spot> spots, int cx, int cz, float y, float reach)
         {
             if (!byColumn.TryGetValue(Key(cx, cz), out List<int> list)) return -1;
             int best = -1;
-            float bestDy = Step;
+            float bestDy = reach;
             foreach (int s in list)
             {
                 float dy = Mathf.Abs(spots[s].P.y - y);
