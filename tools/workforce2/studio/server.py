@@ -286,6 +286,11 @@ def _version_file():
 _RUNNING_VERSION = _version_file()  # captured at process start: tells whether the running code is older than what is installed on disk
 
 
+try:  # startup stamp: durable evidence of which code this process actually runs (read by humans and by acceptance tests)
+    _sp = WF / "reports" / "studio-startup.json"; _sp.parent.mkdir(parents=True, exist_ok=True)
+    _sp.write_text(json.dumps({"started": time.strftime("%Y-%m-%dT%H:%M:%S"), "pid": os.getpid(), "version": _RUNNING_VERSION, "python": sys.version.split()[0], "port": PORT}, indent=1), encoding="utf-8")
+except Exception: pass
+
 def app_health(c):
     """Application version + dependency health. Everything here is measured on the machine the server runs on."""
     disk = _version_file(); run = _RUNNING_VERSION; cc = c.get("comfyui") or {}
