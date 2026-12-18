@@ -10,7 +10,7 @@ namespace ContainmentShift.ProcGen.Unity
     /// <summary>
     /// Physical traversal check of generated facilities using Unity's own colliders, not the generator's grid.
     /// "-pgWalkTest N [-pgWalkStyles Ramp,Switchback]" builds N seeds of every archetype with floors stacked at their real
-    /// spacing, then for each facility:
+    /// spacing, then for each facility (0.25 m grid: a 0.5 m grid sat 0.30 m from the boxes beside 1 m aisles and missed them):
     ///   1. samples standing spots on a 0.5 m grid: downward raycasts find upward-facing surfaces, and a capsule the size of
     ///      a player (radius 0.35 m, height 1.8 m) must fit at each one;
     ///   2. links neighbouring spots whose height differs by at most a step (0.45 m), without cutting corners;
@@ -22,7 +22,7 @@ namespace ContainmentShift.ProcGen.Unity
     public sealed class ProcGenWalkTest : MonoBehaviour
     {
         // Probe radius is 5 cm wider than the player for margin; the walker uses NetworkPlayer.prefab's controller values exactly.
-        private const float Cell = 0.5f, Radius = 0.35f, Height = 1.8f, Step = 0.3f;
+        private const float Cell = 0.25f, Radius = 0.35f, Height = 1.8f, Step = 0.3f;
         private const float PlayerRadius = 0.3f, PlayerStep = 0.3f, PlayerSlope = 45f, PlayerSkin = 0.08f;
         // Gap between the probe capsule and the surface. On a slope the capsule's perpendicular clearance is (Radius + Lift) * cos(slope),
         // which must exceed Radius: 0.06 m was too little for a 32-degree flight (first CI run: no standing spots on any stair).
