@@ -80,9 +80,32 @@ jobs:
         run: |
           mkdir -p cooling-player
           sudo chown -R "$(id -u):$(id -g)" build
-          chmod +x build/CoolingBench/CoolingBench.x86_64
-          timeout 45s build/CoolingBench/CoolingBench.x86_64 -batchmode -nographics -csCoolingSmoke -logFile cooling-player/player.log
-          rg 'CS_COOLING_SMOKE PASS' cooling-player/player.log
+          exe=build/CoolingBench/CoolingBench.x86_64
+          if [ ! -f "$exe" ]; then
+            echo "::error title=Cooling smoke::Expected Linux executable is missing"
+            find build -maxdepth 4 -type f -name '*.x86_64' | tee cooling-player/build-listing.txt
+            exit 1
+          fi
+          chmod +x "$exe"
+          ldd "$exe" "$(dirname "$exe")/UnityPlayer.so" > cooling-player/linked-libraries.txt 2>&1 || true
+          if grep -q 'not found' cooling-player/linked-libraries.txt; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends libgl1-mesa-dri libglu1-mesa
+            ldd "$exe" "$(dirname "$exe")/UnityPlayer.so" > cooling-player/linked-libraries.txt 2>&1 || true
+          fi
+          code=0
+          timeout 60s "$exe" -batchmode -nographics -csCoolingSmoke -logFile "$PWD/cooling-player/player.log" \
+            > cooling-player/stdout.log 2>&1 || code=$?
+          echo "$code" > cooling-player/exit.txt
+          if [ "$code" -eq 0 ] && grep -Fq 'CS_COOLING_SMOKE PASS' cooling-player/player.log; then
+            echo "::notice title=Cooling smoke::Linux standalone passed both recovery paths and extraction"
+          else
+            echo "::error title=Cooling smoke::Player exit $code or missing success marker"
+            grep -Ei 'not found|error while loading shared librar|Cooling smoke failed|Exception' \
+              cooling-player/linked-libraries.txt cooling-player/stdout.log cooling-player/player.log 2>/dev/null \
+              | head -10 | while IFS= read -r line; do printf '::error title=Cooling smoke::%s\n' "$line"; done || true
+            exit 1
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
