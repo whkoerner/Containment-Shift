@@ -222,7 +222,8 @@ class Worker:
 
     def run(self, once=False):
         self.log("worker start pid=%d max_hours=%s" % (os.getpid(), self.cfg["max_hours"]))
-        self.db.recover()
+        n = self.db.recover()
+        if n: self.log("recovered %d interrupted task(s) -> pending" % n)
         while True:
             if not self.ctl.gate(): self.log("stop requested or time limit reached"); break
             self.scan()
