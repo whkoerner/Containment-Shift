@@ -94,6 +94,30 @@ namespace ContainmentShift.ProcGen.EditorTools
             return failures;
         }
 
+        /// <summary>
+        /// Batch: builds the demo scene into a development player (creates the scene first if it is missing).
+        /// -executeMethod ContainmentShift.ProcGen.EditorTools.ProcGenEditorTools.BuildDemoPlayer [-csTarget linux|windows] -csOut path
+        /// The player accepts -pgMaster, -pgArchetype, -pgFacility, -pgShots N and -pgShotDir dir (see ProcGenDemo).
+        /// </summary>
+        public static void BuildDemoPlayer()
+        {
+            string[] args = Environment.GetCommandLineArgs();
+            string output = Arg(args, "-csOut", "");
+            if (string.IsNullOrEmpty(output)) throw new Exception("Missing -csOut");
+            if (!File.Exists(ScenePath)) CreateDemoScene();
+            output = Path.GetFullPath(output);
+            Directory.CreateDirectory(Path.GetDirectoryName(output));
+            var report = UnityEditor.BuildPipeline.BuildPlayer(new UnityEditor.BuildPlayerOptions
+            {
+                scenes = new[] { ScenePath },
+                locationPathName = output,
+                target = Arg(args, "-csTarget", "linux") == "windows" ? UnityEditor.BuildTarget.StandaloneWindows64 : UnityEditor.BuildTarget.StandaloneLinux64,
+                options = UnityEditor.BuildOptions.Development,
+            });
+            Debug.Log("PROCGEN_DEMO_BUILD unity=" + Application.unityVersion + " result=" + report.summary.result + " path=" + output);
+            if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded) throw new Exception("ProcGen demo build failed: " + report.summary.result);
+        }
+
         private static string Arg(string[] args, string key, string fallback)
         {
             int i = Array.IndexOf(args, key);

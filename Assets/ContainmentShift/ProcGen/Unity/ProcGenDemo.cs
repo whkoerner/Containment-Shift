@@ -18,6 +18,9 @@ namespace ContainmentShift.ProcGen.Unity
         [SerializeField] private bool buildOnStart = true;
         [SerializeField] private bool showPanel = true;
         [SerializeField, Min(0f)] private float extraFloorSpacing = 2f;
+        [Tooltip("Lay floors out side by side instead of stacked, so a top-down view shows every floor.")]
+        [SerializeField] private bool floorsSideBySide = true;
+        [SerializeField] private bool frameCamera = true;
 
         private ContentCatalog catalog;
         private FacilityLayout layout;
@@ -31,7 +34,67 @@ namespace ContainmentShift.ProcGen.Unity
 
         private void Start()
         {
+            // Command line (players and batch runs): -pgMaster 1 -pgArchetype pump_annex -pgFacility 0
+            //   -pgShots 6 -pgShotDir out   captures one screenshot per facility index, then quits.
+            string[] args = System.Environment.GetCommandLineArgs();
+            masterSeed = Arg(args, "-pgMaster", masterSeed);
+            facilityArchetype = Arg(args, "-pgArchetype", facilityArchetype);
+            if (int.TryParse(Arg(args, "-pgFacility", ""), out int fi)) facilityIndex = fi;
+            if (int.TryParse(Arg(args, "-pgShots", ""), out int shots) && shots > 0)
+            {
+                StartCoroutine(Shots(shots, Arg(args, "-pgShotDir", "procgen-shots")));
+                return;
+            }
             if (buildOnStart) Build();
+        }
+
+        private static string Arg(string[] args, string key, string fallback)
+        {
+            int i = System.Array.IndexOf(args, key);
+            return i >= 0 && i + 1 < args.Length ? args[i + 1] : fallback;
+        }
+
+        private System.Collections.IEnumerator Shots(int count, string dir)
+        {
+            System.IO.Directory.CreateDirectory(dir);
+            showPanel = true;
+            int first = facilityIndex;
+            for (int k = 0; k < count; k++)
+            {
+                facilityIndex = first + k;
+                Build();
+                for (int f = 0; f < 3; f++) yield return null;
+                string file = System.IO.Path.Combine(dir, $"{facilityArchetype}_{facilityIndex:D3}.png");
+                ScreenCapture.CaptureScreenshot(file);
+                for (int f = 0; f < 3; f++) yield return null;
+                Debug.Log("[ProcGen] screenshot " + file);
+            }
+            Application.Quit(0);
+        }
+
+        private void FrameAll()
+        {
+            Camera cam = Camera.main;
+            if (!frameCamera || cam == null || layout == null) return;
+            float minX = float.MaxValue, minZ = float.MaxValue, maxX = float.MinValue, maxZ = float.MinValue;
+            foreach (Room r in layout.Rooms)
+            {
+                Vector3 o = FloorOffset(r.Floor);
+                minX = Mathf.Min(minX, o.x + r.Rect.X); maxX = Mathf.Max(maxX, o.x + r.Rect.MaxX);
+                minZ = Mathf.Min(minZ, o.z + r.Rect.Z); maxZ = Mathf.Max(maxZ, o.z + r.Rect.MaxZ);
+            }
+            float span = Mathf.Max(maxX - minX, (maxZ - minZ) * cam.aspect);
+            var center = new Vector3((minX + maxX) / 2f, 0f, (minZ + maxZ) / 2f);
+            cam.transform.position = transform.TransformPoint(center + new Vector3(0f, span * 0.95f + 8f, -span * 0.25f));
+            cam.transform.rotation = Quaternion.Euler(75f, 0f, 0f);
+        }
+
+        private Vector3 FloorOffset(int floor)
+        {
+            if (!floorsSideBySide || layout == null) return new Vector3(0f, floor * layout.FloorDirection * (layout.FloorHeightM + extraFloorSpacing), 0f);
+            int minX = int.MaxValue, maxX = int.MinValue;
+            foreach (Room r in layout.Rooms) { minX = Mathf.Min(minX, r.Rect.X); maxX = Mathf.Max(maxX, r.Rect.MaxX); }
+            return new Vector3(floor * (maxX - minX + 10), 0f, 0f);
         }
 
         public ulong FacilitySeed() =>
@@ -78,7 +141,8 @@ namespace ContainmentShift.ProcGen.Unity
             HazardColor = new Color(0.9f, 0.2f, 0.15f), EnemyColor = new Color(0.6f, 0.05f, 0.05f), ColumnColor = new Color(0.45f, 0.45f, 0.45f),
             WindowColor = new Color(0.6f, 0.8f, 0.95f), LandmarkColor = new Color(0.62f, 0.55f, 0.42f);
 
-        private float Elevation(int floor) => floor * layout.FloorDirection * (layout.FloorHeightM + extraFloorSpacing);
+        // Heights inside a floor root; the floor root itself carries the floor's offset (stacked or side by side).
+        private float Elevation(int floor) => 0f;
 
         private void BuildGeometry()
         {
@@ -86,11 +150,13 @@ namespace ContainmentShift.ProcGen.Unity
             {
                 var go = new GameObject("Floor " + f);
                 go.transform.SetParent(transform, false);
+                go.transform.localPosition = FloorOffset(f);
                 floorRoots.Add(go);
             }
             foreach (Room r in layout.Rooms) BuildRoom(r);
             foreach (PlacedItem it in layout.Items) BuildItem(it);
             ApplyFloorVisibility();
+            FrameAll();
         }
 
         private void BuildRoom(Room r)
@@ -114,7 +180,7 @@ namespace ContainmentShift.ProcGen.Unity
             if (r.Role == RoomRole.Stair && r.StairPartner >= 0 && layout.Rooms[r.StairPartner].Floor > r.Floor)
             {
                 // One ramp per shaft, from this floor to the partner's floor (downward for underground facilities).
-                float rise = Elevation(layout.Rooms[r.StairPartner].Floor) - y;
+                float rise = floorsSideBySide ? 0f : FloorOffset(layout.Rooms[r.StairPartner].Floor).y - FloorOffset(r.Floor).y;
                 bool longX = g.W > g.D;
                 float run = (longX ? g.W : g.D) - 1f;
                 GameObject ramp = Box(root, "stairs", new Vector3(g.X + g.W / 2f, y + rise / 2f, g.Z + g.D / 2f),
@@ -194,7 +260,7 @@ namespace ContainmentShift.ProcGen.Unity
                     var e = GameObject.CreatePrimitive(PrimitiveType.Capsule);
                     e.name = "enemy " + it.DefId;
                     e.transform.SetParent(root, false);
-                    e.transform.position = new Vector3(cx, y + 1f, cz);
+                    e.transform.localPosition = new Vector3(cx, y + 1f, cz);
                     e.GetComponent<Renderer>().sharedMaterial = Mat(EnemyColor);
                     Kill(e.GetComponent<Collider>());
                     break;
@@ -211,7 +277,7 @@ namespace ContainmentShift.ProcGen.Unity
             GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             go.name = name;
             go.transform.SetParent(parent, false);
-            go.transform.position = transform.TransformPoint(center);
+            go.transform.localPosition = center;   // parent chain (floor root, room root) carries the offsets
             go.transform.localScale = size;
             go.GetComponent<Renderer>().sharedMaterial = Mat(color);
             return go;

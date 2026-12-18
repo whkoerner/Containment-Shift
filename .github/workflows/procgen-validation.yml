@@ -1,0 +1,94 @@
+name: ProcGen validation (Unity EditMode + demo screenshots)
+# Runs the ProcGen EditMode tests inside Unity (including the cross-runtime hash-file check against plain .NET),
+# then builds the demo scene as a Linux player and captures screenshots under a virtual display.
+# Uses the repository's existing Unity activation secrets, the same way annex-cloud-playtest.yml does.
+on:
+  push:
+    branches: [claude/procgen-foundation]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  procgen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: EditMode tests (all project test assemblies)
+        uses: game-ci/unity-test-runner@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: 6000.6.7f1
+          customImage: unityci/editor:ubuntu-6000.6.7f1-base-3
+          testMode: editmode
+          artifactsPath: editmode-results
+      - name: Report EditMode results
+        if: always()
+        run: |
+          python3 - <<'PYTHON'
+          import glob, xml.etree.ElementTree as ET
+          files = glob.glob("editmode-results/*.xml")
+          if not files:
+              print("::error title=EditMode::no results file (compile error or activation failure; see the step log)")
+          for f in files:
+              run = ET.parse(f).getroot()
+              a = run.attrib
+              print(f"::notice title=EditMode totals::total={a.get('total')} passed={a.get('passed')} failed={a.get('failed')} skipped={a.get('skipped')}")
+              for case in run.iter("test-case"):
+                  r = case.attrib.get("result")
+                  msg = ""
+                  fail = case.find("failure/message")
+                  if fail is not None and fail.text:
+                      msg = " :: " + fail.text.strip().replace("\n", " ")[:250]
+                  print(f"::{'notice' if r == 'Passed' else 'error'} title=EditMode {r}::{case.attrib.get('fullname')} ({case.attrib.get('duration')} s){msg}")
+          PYTHON
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: editmode-results
+          path: editmode-results/
+          if-no-files-found: ignore
+      - name: Build demo player (Linux, development)
+        if: success() || failure()
+        uses: game-ci/unity-builder@4423ee75828dff56037d1d1cfdac6b68e3a6ba00
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: 6000.6.7f1
+          targetPlatform: StandaloneLinux64
+          customImage: unityci/editor:ubuntu-6000.6.7f1-base-3
+          buildMethod: ContainmentShift.ProcGen.EditorTools.ProcGenEditorTools.BuildDemoPlayer
+          customParameters: -csTarget linux -csOut build/ProcGenDemo/ProcGenDemo.x86_64
+          versioning: None
+      - name: Capture demo screenshots (virtual display, software GL)
+        if: success() || failure()
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglu1-mesa
+          sudo chmod -R a+rwX build || true
+          chmod +x build/ProcGenDemo/ProcGenDemo.x86_64
+          mkdir -p procgen-shots
+          for a in pump_annex research_wing deep_plant; do
+            timeout 180 xvfb-run -a -s '-screen 0 1600x900x24 +extension GLX' \
+              build/ProcGenDemo/ProcGenDemo.x86_64 -screen-fullscreen 0 -screen-width 1600 -screen-height 900 \
+              -logFile procgen-shots/$a.log -pgMaster 1 -pgArchetype $a -pgFacility 0 -pgShots 4 -pgShotDir "$PWD/procgen-shots" || echo "::error title=Demo $a::player exited with $?"
+          done
+          ls -la procgen-shots
+          count=$(ls procgen-shots/*.png 2>/dev/null | wc -l)
+          grep -h "\[ProcGen\]" procgen-shots/*.log | head -40 | while read -r line; do echo "::notice title=Demo log::${line}"; done
+          echo "::notice title=Demo screenshots::${count} PNG files"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: procgen-shots
+          path: procgen-shots/
+          if-no-files-found: ignore

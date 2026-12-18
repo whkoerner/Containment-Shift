@@ -43,6 +43,39 @@ namespace ContainmentShift.ProcGen.Tests
         }
 
         [Test]
+        public void GeneratorMatchesCommittedHashFile()
+        {
+            // Cross-runtime determinism: docs/procgen/hashes-dotnet-1000.txt was written by plain .NET 8.
+            // In Unity this proves Mono (and later IL2CPP) builds the same 3,000 facilities byte for byte.
+            string dir = System.IO.Directory.GetCurrentDirectory(), file = null;
+            for (int up = 0; up < 6 && dir != null && file == null; up++, dir = System.IO.Path.GetDirectoryName(dir))
+            {
+                string candidate = System.IO.Path.Combine(dir, "docs", "procgen", "hashes-dotnet-1000.txt");
+                if (System.IO.File.Exists(candidate)) file = candidate;
+            }
+            Assert.IsNotNull(file, "docs/procgen/hashes-dotnet-1000.txt not found above " + System.IO.Directory.GetCurrentDirectory());
+            ContentCatalog cat = Cat();
+            int checkedLines = 0, mismatches = 0;
+            string first = null;
+            var perArchetype = new Dictionary<string, int>();
+            foreach (string line in System.IO.File.ReadAllLines(file))
+            {
+                string[] p = line.Split(' ');
+                if (p.Length < 5) continue;
+                int i = perArchetype.TryGetValue(p[0], out int k) ? k : 0;
+                perArchetype[p[0]] = i + 1;
+                ulong seed = SeedTree.Facility(SeedTree.Region(1, i % 1000 - 500, i / 1000), (ulong)i);
+                Assert.AreEqual(p[1], Seeds.Hex(seed), "seed derivation differs at " + p[0] + " #" + i);
+                GenerationResult res = FacilityGenerator.Generate(cat, p[0], seed);
+                string got = res.Success ? Seeds.Hex(Manifest.Hash(res.Layout)) : "FAILED";
+                if (got != p[2]) { mismatches++; first = first ?? (p[0] + " " + p[1] + " expected " + p[2] + " got " + got); }
+                checkedLines++;
+            }
+            Assert.AreEqual(3000, checkedLines);
+            Assert.AreEqual(0, mismatches, first);
+        }
+
+        [Test]
         public void ChildSeedsDoNotCollideAndDependOnLabelAndIndex()
         {
             var seen = new HashSet<ulong>();
