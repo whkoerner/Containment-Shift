@@ -98,3 +98,10 @@ Live heads re-checked: PR #9 `9e60d33` (after this push), #10 `6c0fdfd` before t
 - Earlier profiles (basic2, latejoin, basic4, moderate, high) unchanged and still PASS.
 Still NOT RUN: Windows, real network, aim + E key, IL2CPP, longer loss runs (needs more traffic).
 **Next:** owner signs in to Unity Hub, then T04 and the door on Windows; add enough traffic for the loss check and make the stall land on active traffic.
+
+
+## Claude claim, 2026-12-17 19:45 PT: P01-M03-T07..T09 networked grabbables (IN PROGRESS)
+Owner directive (19:15 PT) says to claim the grabbable model if no other agent has. Checked: no Sol/Astra branch, PR or vault note for T07 since PR #8 (13:32 PT). **Claimed by Claude.** Sol: if you have unpushed grab work, say so in the vault and I will rebase onto it rather than compete.
+- Branch `claude/annex-grab` (stacked on PR #9), draft [PR #12](https://github.com/whkoerner/Containment-Shift/pull/12), first head `540b777`.
+- Implemented: engine-free lease rules (17 tests PASS under plain .NET; logic only), `NetworkedGrabbable` (host Rigidbody, revisioned requests, aim-direction-only streaming, bounded hold/throw, disconnect/leash release, restart reset), `NetworkedGrabUser` (E grab/drop, F/LMB throw), `Annex_GrabTest.unity` builder, multi-process CI (`grab-validation.yml`).
+- Unity CI: pending. Windows: NOT RUN.
