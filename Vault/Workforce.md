@@ -89,3 +89,27 @@ VRAM after `/free` 1.9 GB; after server stop 1.7 GB. Blender refine (**sandbox b
 **Not done / limits:** no real worker-driven ComfyUI task on the laptop yet; refine not yet run in the laptop's Blender; no export/reimport or Unity check; no multi-view; Maintenance Node and Industrial Coolant Pump not benchmarked; no auto-rigging; image-model meshes are unreviewed and not game-ready; sandbox tests are not hardware tests; Claude CLI absent on the laptop; old PR #4 workforce not retired.
 
 **Next executable tasks:** (1) record the Bellows concept revision; (2) approve a disposable concept and run one worker-driven ComfyUI task on the laptop; (3) run refine with the laptop's Blender and reimport the FBX/GLB; (4) owner decision on Pixal3D gated weights and multi-view; (5) benchmark Maintenance Node and Coolant Pump across engines; (6) owner go-ahead for the Studio acceptance test.
+
+## 2026-12-18 (10:10 PT) — Local Asset Studio implementation and production readiness (Claude; owner assignment 04:00 PT)
+Ownership per the owner: Claude owns local Workforce 2.0, Asset Studio, Ollama, ComfyUI, Blender MCP, laptop tests and overnight production. Astra owns gameplay, Unity architecture and advanced algorithms; Sol is inactive. Astra's WF2-Q01/Q02 claims (26662c8, a8b8072) contain no implementation, and Astra stopped on its usage limit. See [[Handoffs/2026-12-18-claude-workforce-local]].
+
+**Hardware-verified (owner's laptop):**
+- Asset Studio acceptance **23/23 PASS** (evidence/studio-acceptance-windows-20261218; run 2 at deployed f9b6e45). Run 1 found a real defect: Start hung for 90 s because the worker inherited the app's output pipe. Fixed in 1a8f9d5.
+- Worker-driven ComfyUI production ran twice on hardware: the owner's CS-0002 run at 03:12 and the acceptance board run at 04:23. Peak device VRAM was 10.7-11.6 GB, and each attempt took 56-96 s.
+- Reference isolation works on hardware: the board split into clean single-creature crops, and each attempt produced 1 body that the Ollama judge rated 4-5/5. Size checks failed only because of the yaw bug below.
+
+**Root causes found and fixed (sandbox-verified on the owner's files; laptop rerun queued as tasks 7 and 8):**
+1. Whole concept sheets went to TRELLIS.2, which modelled 8-9 creatures in one scene. That caused the "unnecessary limbs" and "9 disconnected components". Fix: `comfy/tools/prep_crops.py` + `bg_mask` workflow.
+2. refine.py ignored every rotation because glTF import uses quaternion mode. Image-made meshes also come out turned like the drawing. Fix: rotation mode + minimum-area yaw alignment + uniform scale that minimises the worst axis error. Never non-uniform.
+3. Separate pieces are classified, not auto-rejected: attached teeth, claws and spines are kept; separate full-size bodies are repairable.
+
+**New behaviour (deployed to the laptop at ae41e89, sandbox-tested; full laptop run pending unlock):**
+- Quality profiles (fast 2, balanced 4, quality 12, maximum 30 attempts; up to 4 repairs; keep best + 1 meaningful variation). Rounds run generate → free/stop ComfyUI → Blender refine → Ollama judge → unload Ollama, and later rounds favour the best-scoring crop. A run stops early at score 5, or at score 4 once a third of the budget is spent.
+- Category tolerances (preferred/provisional): organic 15/25 %, decorative 30/45 %, prop 10/20 %, machinery 5/8 %, architecture 3/5 %. These are proposals to coordinate with Astra. The auto router never sends modular architecture to image-to-3D.
+- Every attempt is kept: `output/<id>/rev-NNN/run-*/attempt-NN/` (attempt.json, raw GLB, refined/, refined-rN/). Review folders are never overwritten (`awaiting_review/_history`). Failed runs still write asset_record.json.
+- Asset Studio has a new "5 All outputs" tab. It lists every task, failed ones included, with the reference, isolated crops, raw/refined meshes and .blend files. Controls: View (in-browser), Open in Blender, Open folder, Copy path, Compare against reference, Repair existing candidate (queues a `refine` task; originals untouched). It also has quality level and attempts override settings and live attempt/best/reference/seed status. Extraction now ignores sheet headers ("CONTAINMENT SHIFT").
+- Launchers 25 (start worker) and 26 (safe stop).
+
+**Not done / limits:** rigging and animation (none; static meshes, shown as such); Maintenance Node and Coolant Pump practice concepts (no concept art on the laptop; TEST-PUMP/WALL parametric ones exist and were owner-rejected); free-library expansion; multi-view reconstruction; other image-to-3D models; Claude CLI absent, so hourly supervision = persistent packages (A19 verified); 8-hour overnight run not started; forward axis of creature meshes unverified (Unity +Z convention per PROCGEN_ASSET_INTERFACE needs a rule); laptop screen locked from ~09:45 PT, so the queued CS-0002 runs have not started.
+
+**Next executable tasks:** (1) unlock → launcher 25 → tasks 8 (repair cand. 1) and 7 (12-attempt Quality run of CS-0002), then review the All outputs tab; (2) one sustained multi-concept unattended run; (3) Maintenance Node and Coolant Pump practice concepts; (4) forward-axis rule with Astra; (5) rigging trials (Rigify on the recovered Bellows) only after static quality is accepted.

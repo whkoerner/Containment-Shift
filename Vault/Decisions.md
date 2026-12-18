@@ -31,3 +31,6 @@ The tests now build the domain and test fixtures as separate .NET assemblies, ma
 ## Workforce 2.0 engine decisions (Claude, 2026-12-18)
 ComfyUI (localhost-only, paid API nodes off, hash-pinned workflows, native TRELLIS.2 nodes) is a production engine beside parametric Blender and asset modification, on the same SQLite queue. Pixal3D weights stay undownloaded until the owner accepts the gated-weights terms. Generated meshes are never game-ready until Blender refinement and owner review pass. Preliminary decision, not owner-approved.
 
+
+## Workforce ownership and quality rules (owner, 2026-12-18 04:00 PT; rules proposed by Claude)
+Owner: Claude owns local Workforce 2.0 / Asset Studio / laptop production; Astra owns gameplay, Unity and advanced algorithms; Sol inactive. Proposed by Claude, pending Astra: organic size tolerance 15 % preferred / 25 % provisional; creatures are never stretched; attached separate parts (teeth, claws, spines) are anatomy; quality default = 12 attempts keeping best + 1 variation; modular architecture is never auto-routed to image-to-3D.
