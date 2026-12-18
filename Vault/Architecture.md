@@ -29,3 +29,5 @@ The engine-free `IProcGenPreferences` exposes rating lookup and subsystem views.
 ## First engineering slice
 
 `CoolingGraph` binds typed power and coolant paths. `CoolingSimulation` accepts validated intents on the host and publishes a coherent immutable snapshot at 10 Hz. `CoolingMissionPlanner` checks two bounded solo plans against the actual validated room graph, control stations, tool rack and extraction. See the [handoff](https://github.com/whkoerner/Containment-Shift/blob/94258b0c0bc0d0cb5fcb3367c98df6022aa30a52/docs/procgen/COOLING_HANDOFF.md) for units, network adapter boundaries, and the isolated Unity bench.
+
+The Unity 6000.6.7f1 Linux bench and 32 EditMode tests are verified in [run 50222692757](https://github.com/whkoerner/Containment-Shift/actions/runs/50222692757). The bench runs a local host rule instance. Integrate physical controls and authoritative snapshots through Claude's NGO adapter and validate player reach and late join on that candidate.

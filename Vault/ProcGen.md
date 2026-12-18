@@ -36,7 +36,7 @@ Rectangles on a 1 m grid; platform is metadata; navigation checked on cells, not
 
 ## Next
 1. EditMode tests and the Mono hash diff are DONE in CI (20/20). Remaining: IL2CPP hash diff, open the demo scene in the Editor and view 20 seeds, tighten the demo camera framing.
-2. NGO manifest handshake in an isolated test scene.
+2. Carry host-owned cooling snapshots and commands alongside PR #13's verified Linux static manifest handshake.
 3. Modular wall/door sockets replacing primitives; more archetypes; region-scale facility lists; typed infrastructure graphs before simulated hazards.
 
 ## Owner profile
@@ -46,3 +46,5 @@ See [[ProcGenProfile]] for the Sol-owned schema and verified defaults. The first
 ## Infrastructure overlay
 
 Version 1 binds the pump, valve, gauge, breaker and optional rack to stable room/cell port IDs. The coolant variant draws from `infrastructure/cooling-v1`; the owner profile hash is compatibility metadata and does not salt the seed. The existing 3,000 golden CSPG 1 hashes passed on `94258b0`. Equipment-ineligible layouts return an explicit status. See [[Handoffs/2026-12-17-sol-cooling-recovery]].
+
+The 1,000-seed pump_annex sweep found 764 valid cooling mission bindings, including 405 with two verified paths. 236 reported missing equipment. The host can pick a different supported mission for those layouts. The Unity bench validates both routes on the authored fixture in [run 50222692757](https://github.com/whkoerner/Containment-Shift/actions/runs/50222692757).

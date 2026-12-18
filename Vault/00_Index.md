@@ -17,4 +17,4 @@ Use the [contributor protocol](../AGENTS.md) for agent workflow. The [task catal
 
 - [[ProcGenProfile]] tracks the owner ratings, calibration and integration evidence.
 
-- [[Handoffs/2026-12-17-sol-cooling-recovery]] records the coolant-loop acceptance evidence and Claude integration work.
+- [[Handoffs/2026-12-17-sol-cooling-recovery]] links the verified Unity bench, test evidence and Claude integration contract.
