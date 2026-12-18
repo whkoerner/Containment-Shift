@@ -15,3 +15,7 @@ for (n,) in c.execute("select name from sqlite_master where type='table'"):
         print(cols); [print(r) for r in c.execute("select * from settings")]
 '@
 $code | & $py - 2>&1 | Add-Content $out
+# copy logs (read-only) so the server's effective OLLAMA_HOST can be read
+Copy-Item "$d\server-1.log" (Join-Path (Split-Path $out) 'ollama-server-1.log') -ErrorAction SilentlyContinue
+Copy-Item "$d\app-1.log" (Join-Path (Split-Path $out) 'ollama-app-1.log') -ErrorAction SilentlyContinue
+"python exit: $LASTEXITCODE; exists: " + (Test-Path $py) | Add-Content $out
