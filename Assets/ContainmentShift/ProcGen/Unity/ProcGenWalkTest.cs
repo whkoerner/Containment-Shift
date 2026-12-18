@@ -156,6 +156,12 @@ namespace ContainmentShift.ProcGen.Unity
                     }
             }
 
+            // Links are found from each spot's side; a column with spots at two heights can make that one-sided. Walking is
+            // symmetric for every link the rules accept (step and slope limits are symmetric), so mirror every link.
+            for (int i = 0; i < adj.Length; i++)
+                foreach (int j in adj[i].ToArray())
+                    if (!adj[j].Contains(i)) adj[j].Add(i);
+
             // 3. spawn in the entry room, reachability
             Room entry = layout.Rooms[layout.Entry];
             int spawn = Closest(spots, entry, demo.FloorOrigin(entry.Floor), layout.Entry);
