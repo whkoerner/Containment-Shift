@@ -40,7 +40,7 @@ namespace ContainmentShift.Playground
             flashlight = cam.GetComponentInChildren<Light>(true);
             string[] args = Environment.GetCommandLineArgs();
             int i = Array.IndexOf(args, "-cs-autoshot");
-            if (i >= 0 && i + 1 < args.Length) { autoshot = true; shotDir = args[i + 1]; showHelp = false; StartCoroutine(AutoShots()); }
+            if (i >= 0 && i + 1 < args.Length) { autoshot = true; shotDir = args[i + 1].Trim('"'); showHelp = false; StartCoroutine(AutoShots()); }
             else { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; }
             Teleport(0); ApplyLighting();
         }
@@ -207,7 +207,7 @@ namespace ContainmentShift.Playground
                     yield return new WaitForSeconds(0.6f);
                     yield return new WaitForEndOfFrame();
                     var tex = ScreenToTexture();
-                    string f = Path.Combine(shotDir, a.id + "_" + (nclips > 0 ? a.clips[c].name : "static") + ".png");
+                    string f = Path.Combine(shotDir, Safe(a.id + "_" + (nclips > 0 ? a.clips[c].name : "static")) + ".png");
                     File.WriteAllBytes(f, tex.EncodeToPNG()); Destroy(tex);
                     log.Add(a.id + ": shot " + Path.GetFileName(f) + " tris=" + Tris(sp.go) + " clips=" + nclips);
                 }
@@ -215,7 +215,7 @@ namespace ContainmentShift.Playground
                 for (int l = 1; l < a.lods.Length; l++)
                 {
                     CycleLod(sp); yield return new WaitForSeconds(0.4f); yield return new WaitForEndOfFrame();
-                    var tex = ScreenToTexture(); File.WriteAllBytes(Path.Combine(shotDir, a.id + "_LOD" + l + ".png"), tex.EncodeToPNG()); Destroy(tex);
+                    var tex = ScreenToTexture(); File.WriteAllBytes(Path.Combine(shotDir, Safe(a.id + "_LOD" + l) + ".png"), tex.EncodeToPNG()); Destroy(tex);
                     log.Add(a.id + ": LOD" + l + " tris=" + Tris(sp.go));
                 }
             }
@@ -223,6 +223,8 @@ namespace ContainmentShift.Playground
             File.WriteAllLines(Path.Combine(shotDir, "autoshot.log"), log.ToArray());
             Application.Quit();
         }
+
+        static string Safe(string n) { foreach (char ch in Path.GetInvalidFileNameChars()) n = n.Replace(ch, '_'); return n; }
 
         static Texture2D ScreenToTexture()
         {
