@@ -1,0 +1,24 @@
+{
+    "name": "ContainmentShift.ProcGen.Tests",
+    "rootNamespace": "ContainmentShift.ProcGen.Tests",
+    "references": [
+        "ContainmentShift.ProcGen",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

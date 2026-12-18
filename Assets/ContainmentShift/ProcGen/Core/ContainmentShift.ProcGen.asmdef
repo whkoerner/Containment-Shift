@@ -1,0 +1,14 @@
+{
+    "name": "ContainmentShift.ProcGen",
+    "rootNamespace": "ContainmentShift.ProcGen",
+    "references": [],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

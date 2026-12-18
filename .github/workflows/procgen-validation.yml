@@ -1,0 +1,144 @@
+name: ProcGen validation (Unity EditMode + demo screenshots)
+# Runs the ProcGen EditMode tests inside Unity (including the cross-runtime hash-file check against plain .NET),
+# then builds the demo scene as a Linux player and captures screenshots under a virtual display.
+# Uses the repository's existing Unity activation secrets, the same way annex-cloud-playtest.yml does.
+on:
+  push:
+    branches: [claude/procgen-foundation]
+  workflow_dispatch:
+permissions:
+  contents: read
+  checks: write   # unity-test-runner publishes its test report as a check run
+jobs:
+  procgen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: EditMode tests (all project test assemblies)
+        uses: game-ci/unity-test-runner@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: 6000.6.7f1
+          customImage: unityci/editor:ubuntu-6000.6.7f1-base-3
+          testMode: editmode
+          artifactsPath: editmode-results
+      - name: Report EditMode results
+        if: always()
+        run: |
+          python3 - <<'PYTHON'
+          import glob, xml.etree.ElementTree as ET
+          files = glob.glob("editmode-results/*.xml")
+          if not files:
+              print("::error title=EditMode::no results file (compile error or activation failure; see the step log)")
+          for f in files:
+              run = ET.parse(f).getroot()
+              a = run.attrib
+              print(f"::notice title=EditMode totals::total={a.get('total')} passed={a.get('passed')} failed={a.get('failed')} skipped={a.get('skipped')}")
+              for case in run.iter("test-case"):
+                  r = case.attrib.get("result")
+                  msg = ""
+                  fail = case.find("failure/message")
+                  if fail is not None and fail.text:
+                      msg = " :: " + fail.text.strip().replace("\n", " ")[:250]
+                  print(f"::{'notice' if r == 'Passed' else 'error'} title=EditMode {r}::{case.attrib.get('fullname')} ({case.attrib.get('duration')} s){msg}")
+          PYTHON
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: editmode-results
+          path: editmode-results/
+          if-no-files-found: ignore
+      - name: Build demo player (Linux, development)
+        if: success() || failure()
+        uses: game-ci/unity-builder@4423ee75828dff56037d1d1cfdac6b68e3a6ba00
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: 6000.6.7f1
+          targetPlatform: StandaloneLinux64
+          customImage: unityci/editor:ubuntu-6000.6.7f1-base-3
+          buildMethod: ContainmentShift.ProcGen.EditorTools.ProcGenEditorTools.BuildDemoPlayer
+          customParameters: -csTarget linux -csOut build/ProcGenDemo/ProcGenDemo.x86_64
+          versioning: None
+      - name: Capture demo screenshots (Xvfb + openbox, strict)
+        if: success() || failure()
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth x11-utils openbox imagemagick libgl1-mesa-dri libglu1-mesa
+          sudo chown -R "$(id -u):$(id -g)" build   # the Unity container writes the player as root
+          chmod +x build/ProcGenDemo/ProcGenDemo.x86_64
+          bash tools/procgen/capture_shots.sh build/ProcGenDemo/ProcGenDemo.x86_64 procgen-shots 4
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: procgen-shots
+          path: procgen-shots/
+          if-no-files-found: error
+
+  il2cpp-hashes:
+    # Cross-backend determinism: an IL2CPP release player regenerates the 3,000 facilities in
+    # docs/procgen/hashes-dotnet-1000.txt (written by plain .NET 8) and must match every manifest hash.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build IL2CPP hash-check player (Linux, release)
+        uses: game-ci/unity-builder@4423ee75828dff56037d1d1cfdac6b68e3a6ba00
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: 6000.6.7f1
+          targetPlatform: StandaloneLinux64
+          customImage: unityci/editor:ubuntu-6000.6.7f1-linux-il2cpp-3
+          buildMethod: ContainmentShift.ProcGen.EditorTools.ProcGenEditorTools.BuildIl2CppHashPlayer
+          customParameters: -csTarget linux -csOut build/ProcGenIl2Cpp/ProcGenIl2Cpp.x86_64
+          versioning: None
+      - name: Run the hash check in the IL2CPP player
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglu1-mesa
+          sudo chown -R "$(id -u):$(id -g)" build
+          chmod +x build/ProcGenIl2Cpp/ProcGenIl2Cpp.x86_64
+          export HOME="$(mktemp -d)"
+          mkdir -p il2cpp-evidence
+          ls -la build/ProcGenIl2Cpp | tee il2cpp-evidence/build-listing.txt
+          ldd build/ProcGenIl2Cpp/ProcGenIl2Cpp.x86_64 build/ProcGenIl2Cpp/GameAssembly.so build/ProcGenIl2Cpp/UnityPlayer.so > il2cpp-evidence/ldd.txt 2>&1 || true
+          grep -i "not found" il2cpp-evidence/ldd.txt || echo "no missing libraries" | tee -a il2cpp-evidence/ldd.txt
+          set +e
+          # Variant 1: headless. Variant 2 (only if 1 fails): windowed under Xvfb with software GL.
+          timeout 900 build/ProcGenIl2Cpp/ProcGenIl2Cpp.x86_64 -batchmode -nographics -logFile "$PWD/il2cpp-evidence/player-headless.log" \
+            -pgHashCheck "$PWD/docs/procgen/hashes-dotnet-1000.txt" > il2cpp-evidence/stdout-headless.txt 2>&1
+          code=$?
+          echo "headless exit=$code" | tee il2cpp-evidence/exit.txt
+          line=$(grep -h "\[ProcGenHash\] SUMMARY" il2cpp-evidence/player-headless.log 2>/dev/null || true)
+          if [ -z "$line" ]; then
+            LIBGL_ALWAYS_SOFTWARE=1 timeout 900 xvfb-run -a -s '-screen 0 1280x720x24 +extension GLX' build/ProcGenIl2Cpp/ProcGenIl2Cpp.x86_64 \
+              -screen-fullscreen 0 -logFile "$PWD/il2cpp-evidence/player-xvfb.log" -pgHashCheck "$PWD/docs/procgen/hashes-dotnet-1000.txt" > il2cpp-evidence/stdout-xvfb.txt 2>&1
+            code=$?
+            echo "xvfb exit=$code" | tee -a il2cpp-evidence/exit.txt
+            line=$(grep -h "\[ProcGenHash\] SUMMARY" il2cpp-evidence/player-xvfb.log 2>/dev/null || true)
+          fi
+          set -e
+          tail -30 il2cpp-evidence/stdout-headless.txt || true
+          echo "$line" | tee il2cpp-evidence/summary.txt
+          echo "::notice title=IL2CPP hash check::exit=$code ${line}"
+          echo "$line" | grep -q "backend=IL2CPP" || { echo "::error title=IL2CPP::player did not report the IL2CPP backend (see il2cpp-evidence)"; exit 1; }
+          [ "$code" -eq 0 ] || { echo "::error title=IL2CPP::hash mismatches or player error (exit $code)"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: il2cpp-evidence
+          path: il2cpp-evidence/
+          if-no-files-found: ignore

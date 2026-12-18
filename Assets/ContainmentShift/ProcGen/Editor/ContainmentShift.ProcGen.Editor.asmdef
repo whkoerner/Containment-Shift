@@ -1,0 +1,19 @@
+{
+    "name": "ContainmentShift.ProcGen.Editor",
+    "rootNamespace": "ContainmentShift.ProcGen.EditorTools",
+    "references": [
+        "ContainmentShift.ProcGen",
+        "ContainmentShift.ProcGen.Unity"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
