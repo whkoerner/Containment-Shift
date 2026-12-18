@@ -82,13 +82,15 @@ jobs:
           export HOME="$(mktemp -d)"
           mkdir -p procgen-walk
           set +e
-          timeout 1500 build/ProcGenDemo/ProcGenDemo.x86_64 -batchmode -nographics -logFile procgen-walk/walk.log -pgWalkTest 12 -pgWalkStyles Ramp,Switchback
+          # Absolute -logFile: a relative path left no log at all in the first run (player exited 1 after 5 s).
+          timeout 1500 build/ProcGenDemo/ProcGenDemo.x86_64 -batchmode -nographics -logFile "$PWD/procgen-walk/walk.log" -pgWalkTest 12 -pgWalkStyles Ramp,Switchback > procgen-walk/stdout.txt 2>&1
           code=$?
           set -e
           grep -h "\[ProcGenWalk\] SUMMARY\|\[ProcGenWalk\] DONE" procgen-walk/walk.log | tee procgen-walk/summary.txt | while read -r l; do echo "::notice title=Walk::$l"; done
           grep -h "\[ProcGenWalk\] RESULT" procgen-walk/walk.log > procgen-walk/results.txt || true
           grep -h "style=Switchback" procgen-walk/results.txt | grep -v "walked=True" | head -10 | while read -r l; do echo "::warning title=Walk failure::$l"; done
           echo "exit=$code" | tee procgen-walk/exit.txt
+          tail -20 procgen-walk/stdout.txt || true
           grep -q "DONE switchbackAllPass" procgen-walk/walk.log || { echo "::error title=Walk::player did not finish"; exit 1; }
           [ "$code" -eq 0 ] || { echo "::error title=Walk::some Switchback facilities are not physically traversable (see procgen-walk)"; exit 1; }
       - uses: actions/upload-artifact@v4

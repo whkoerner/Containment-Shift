@@ -43,7 +43,7 @@ namespace ContainmentShift.ProcGen.Unity
         {
             int seeds = int.TryParse(Arg("-pgWalkTest", "10"), out int n) ? n : 10;
             string[] styles = Arg("-pgWalkStyles", "Ramp,Switchback").Split(',');
-            ProcGenDemo demo = FindFirstObjectByType<ProcGenDemo>();
+            ProcGenDemo demo = FindAnyObjectByType<ProcGenDemo>();
             if (demo == null) demo = new GameObject("Facility").AddComponent<ProcGenDemo>();
             bool switchbackAllPass = true;
             yield return null;
