@@ -1,0 +1,275 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Text;
+using UnityEngine;
+using Debug = UnityEngine.Debug;
+
+namespace ContainmentShift.ProcGen.Unity
+{
+    /// <summary>
+    /// Physical traversal check of generated facilities using Unity's own colliders, not the generator's grid.
+    /// "-pgWalkTest N [-pgWalkStyles Ramp,Switchback]" builds N seeds of every archetype with floors stacked at their real
+    /// spacing, then for each facility:
+    ///   1. samples standing spots on a 0.5 m grid: downward raycasts find upward-facing surfaces, and a capsule the size of
+    ///      a player (radius 0.35 m, height 1.8 m) must fit at each one;
+    ///   2. links neighbouring spots whose height differs by at most a step (0.45 m), without cutting corners;
+    ///   3. checks the entry spawn is clear, then which rooms are reachable from it (extraction, objectives, all rooms);
+    ///   4. walks a real CharacterController along the found route to the extraction room.
+    /// One "[ProcGenWalk] RESULT" line per facility and one "[ProcGenWalk] SUMMARY" line per style and archetype; exit 0
+    /// when every Switchback facility passes spawn, extraction reachability and the physical walk.
+    /// </summary>
+    public sealed class ProcGenWalkTest : MonoBehaviour
+    {
+        private const float Cell = 0.5f, Radius = 0.35f, Height = 1.8f, Step = 0.45f;
+        private static readonly string[] Archetypes = { "pump_annex", "research_wing", "deep_plant" };
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void Boot()
+        {
+            string[] a = Environment.GetCommandLineArgs();
+            if (Array.IndexOf(a, "-pgWalkTest") < 0) return;
+            new GameObject("ProcGenWalkTest").AddComponent<ProcGenWalkTest>();
+        }
+
+        private static string Arg(string key, string fallback)
+        {
+            string[] a = Environment.GetCommandLineArgs();
+            int i = Array.IndexOf(a, key);
+            return i >= 0 && i + 1 < a.Length ? a[i + 1] : fallback;
+        }
+
+        private System.Collections.IEnumerator Start()
+        {
+            int seeds = int.TryParse(Arg("-pgWalkTest", "10"), out int n) ? n : 10;
+            string[] styles = Arg("-pgWalkStyles", "Ramp,Switchback").Split(',');
+            ProcGenDemo demo = FindFirstObjectByType<ProcGenDemo>();
+            if (demo == null) demo = new GameObject("Facility").AddComponent<ProcGenDemo>();
+            bool switchbackAllPass = true;
+            yield return null;
+            foreach (string styleName in styles)
+            {
+                var style = (ProcGenDemo.StairStyle)Enum.Parse(typeof(ProcGenDemo.StairStyle), styleName);
+                foreach (string arch in Archetypes)
+                {
+                    int ok = 0, spawnOk = 0, reachExit = 0, walkOk = 0, objTotal = 0, objReached = 0, roomsTotal = 0, roomsReached = 0;
+                    long ms = 0;
+                    for (int i = 0; i < seeds; i++)
+                    {
+                        demo.ConfigureWalkable(style);
+                        demo.SetFacility("1", arch, i);
+                        demo.Build();
+                        yield return null; // let destroyed objects from the previous facility go
+                        FacilityLayout layout = demo.CurrentLayout;
+                        if (layout == null) { Debug.Log($"[ProcGenWalk] RESULT style={style} archetype={arch} index={i} generated=False"); continue; }
+                        Physics.SyncTransforms();
+                        var sw = Stopwatch.StartNew();
+                        Report r = Check(demo, layout);
+                        ms += sw.ElapsedMilliseconds;
+                        if (r.SpawnClear) spawnOk++;
+                        if (r.ExtractionReachable) reachExit++;
+                        if (r.Walked) walkOk++;
+                        objTotal += r.Objectives; objReached += r.ObjectivesReached;
+                        roomsTotal += r.Rooms; roomsReached += r.RoomsReached;
+                        bool pass = r.SpawnClear && r.ExtractionReachable && r.Walked;
+                        if (pass) ok++;
+                        Debug.Log($"[ProcGenWalk] RESULT style={style} archetype={arch} index={i} seed={Seeds.Hex(layout.FacilitySeed)} floors={layout.FloorCount} " +
+                                  $"spawnClear={r.SpawnClear} extractionReachable={r.ExtractionReachable} walked={r.Walked} objectives={r.ObjectivesReached}/{r.Objectives} " +
+                                  $"rooms={r.RoomsReached}/{r.Rooms} spots={r.Spots} walkDetail={r.WalkDetail} unreached={r.Unreached}");
+                    }
+                    if (style == ProcGenDemo.StairStyle.Switchback && ok != seeds) switchbackAllPass = false;
+                    Debug.Log($"[ProcGenWalk] SUMMARY style={style} archetype={arch} facilities={seeds} pass={ok} spawnClear={spawnOk} extractionReachable={reachExit} " +
+                              $"walked={walkOk} objectivesReached={objReached}/{objTotal} roomsReached={roomsReached}/{roomsTotal} checkMs={ms}");
+                }
+            }
+            Debug.Log($"[ProcGenWalk] DONE switchbackAllPass={switchbackAllPass}");
+            Application.Quit(switchbackAllPass ? 0 : 1);
+        }
+
+        private struct Report
+        {
+            public bool SpawnClear, ExtractionReachable, Walked;
+            public int Objectives, ObjectivesReached, Rooms, RoomsReached, Spots;
+            public string WalkDetail, Unreached;
+        }
+
+        private struct Spot { public Vector3 P; public int Room; }
+
+        private static Report Check(ProcGenDemo demo, FacilityLayout layout)
+        {
+            var rep = new Report { WalkDetail = "-", Unreached = "" };
+            var spots = new List<Spot>();
+            var byColumn = new Dictionary<long, List<int>>();
+            var hits = new RaycastHit[32];
+
+            // 1. standing spots per room footprint (rooms on different floors may overlap in plan)
+            for (int ri = 0; ri < layout.Rooms.Count; ri++)
+            {
+                Room room = layout.Rooms[ri];
+                Vector3 origin = demo.FloorOrigin(room.Floor);
+                float floorTop = origin.y;
+                for (float x = room.Rect.X + Cell / 2f; x < room.Rect.MaxX; x += Cell)
+                    for (float z = room.Rect.Z + Cell / 2f; z < room.Rect.MaxZ; z += Cell)
+                    {
+                        Vector3 top = new Vector3(origin.x + x, floorTop + layout.FloorHeightM - 0.25f, origin.z + z);
+                        int count = Physics.RaycastNonAlloc(top, Vector3.down, hits, layout.FloorHeightM + 0.5f, ~0, QueryTriggerInteraction.Ignore);
+                        for (int h = 0; h < count; h++)
+                        {
+                            if (hits[h].normal.y < 0.7f) continue;
+                            Vector3 p = hits[h].point;
+                            Vector3 a = p + Vector3.up * (Radius + 0.06f), b = p + Vector3.up * (Height - Radius);
+                            if (Physics.CheckCapsule(a, b, Radius, ~0, QueryTriggerInteraction.Ignore)) continue;
+                            long key = Key(Mathf.RoundToInt((p.x - Cell / 2f) / Cell), Mathf.RoundToInt((p.z - Cell / 2f) / Cell));
+                            if (!byColumn.TryGetValue(key, out List<int> list)) byColumn[key] = list = new List<int>();
+                            bool dup = false;
+                            foreach (int s in list) if (Mathf.Abs(spots[s].P.y - p.y) < 0.05f) { dup = true; break; }
+                            if (dup) continue;
+                            list.Add(spots.Count);
+                            spots.Add(new Spot { P = p, Room = ri });
+                        }
+                    }
+            }
+            rep.Spots = spots.Count;
+
+            // 2. graph
+            var adj = new List<int>[spots.Count];
+            for (int i = 0; i < spots.Count; i++)
+            {
+                adj[i] = new List<int>();
+                int cx = Mathf.RoundToInt((spots[i].P.x - Cell / 2f) / Cell), cz = Mathf.RoundToInt((spots[i].P.z - Cell / 2f) / Cell);
+                for (int dx = -1; dx <= 1; dx++)
+                    for (int dz = -1; dz <= 1; dz++)
+                    {
+                        if (dx == 0 && dz == 0) continue;
+                        int j = Near(byColumn, spots, cx + dx, cz + dz, spots[i].P.y);
+                        if (j < 0) continue;
+                        if (dx != 0 && dz != 0 && (Near(byColumn, spots, cx + dx, cz, spots[i].P.y) < 0 || Near(byColumn, spots, cx, cz + dz, spots[i].P.y) < 0)) continue;
+                        Vector3 mid = (spots[i].P + spots[j].P) / 2f + Vector3.up * 0.05f;
+                        if (Physics.CheckCapsule(mid + Vector3.up * (Radius + 0.06f), mid + Vector3.up * (Height - Radius), Radius, ~0, QueryTriggerInteraction.Ignore)) continue;
+                        adj[i].Add(j);
+                    }
+            }
+
+            // 3. spawn in the entry room, reachability
+            Room entry = layout.Rooms[layout.Entry];
+            int spawn = Closest(spots, entry, demo.FloorOrigin(entry.Floor), layout.Entry);
+            rep.SpawnClear = spawn >= 0;
+            rep.Rooms = layout.Rooms.Count;
+            rep.Objectives = layout.ObjectiveRooms.Count;
+            if (spawn < 0) return rep;
+            var prev = new int[spots.Count];
+            for (int i = 0; i < prev.Length; i++) prev[i] = -2;
+            var queue = new Queue<int>();
+            queue.Enqueue(spawn);
+            prev[spawn] = -1;
+            var roomReached = new bool[layout.Rooms.Count];
+            while (queue.Count > 0)
+            {
+                int u = queue.Dequeue();
+                roomReached[spots[u].Room] = true;
+                foreach (int v in adj[u]) if (prev[v] == -2) { prev[v] = u; queue.Enqueue(v); }
+            }
+            var unreached = new StringBuilder();
+            for (int ri = 0; ri < roomReached.Length; ri++)
+            {
+                if (roomReached[ri]) rep.RoomsReached++;
+                else unreached.Append(ri).Append(':').Append(layout.Rooms[ri].Role).Append(',');
+            }
+            rep.Unreached = unreached.Length > 0 ? unreached.ToString().TrimEnd(',') : "none";
+            foreach (int o in layout.ObjectiveRooms) if (roomReached[o]) rep.ObjectivesReached++;
+            rep.ExtractionReachable = roomReached[layout.Extraction];
+            if (!rep.ExtractionReachable) return rep;
+
+            // 4. physical walk with a CharacterController along the route to the extraction room
+            Room exit = layout.Rooms[layout.Extraction];
+            int goal = Closest(spots, exit, demo.FloorOrigin(exit.Floor), layout.Extraction, prev);
+            var path = new List<Vector3>();
+            for (int v = goal; v >= 0; v = prev[v]) path.Add(spots[v].P);
+            path.Reverse();
+            rep.Walked = Walk(path, out rep.WalkDetail);
+            return rep;
+        }
+
+        private static bool Walk(List<Vector3> path, out string detail)
+        {
+            var go = new GameObject("Walker");
+            var cc = go.AddComponent<CharacterController>();
+            cc.radius = Radius;
+            cc.height = Height;
+            cc.center = new Vector3(0f, Height / 2f, 0f);
+            cc.stepOffset = 0.4f;
+            cc.slopeLimit = 50f;
+            cc.skinWidth = 0.03f;
+            go.transform.position = path[0] + Vector3.up * 0.05f;
+            Physics.SyncTransforms();
+            const float dt = 0.02f, speed = 3.5f;
+            float vy = 0f;
+            int steps = 0;
+            detail = "ok";
+            bool ok = true;
+            for (int w = 1; w < path.Count && ok; w++)
+            {
+                Vector3 target = path[w];
+                float budget = 3f, bestDist = float.MaxValue, sinceProgress = 0f;
+                while (true)
+                {
+                    Vector3 pos = go.transform.position;
+                    Vector3 flat = new Vector3(target.x - pos.x, 0f, target.z - pos.z);
+                    float d = flat.magnitude;
+                    if (d < 0.12f) break;
+                    vy = cc.isGrounded ? -1f : vy - 9.81f * dt;
+                    Vector3 move = flat / d * Mathf.Min(speed * dt, d) + Vector3.up * vy * dt;
+                    cc.Move(move);
+                    steps++;
+                    budget -= dt;
+                    if (d < bestDist - 0.01f) { bestDist = d; sinceProgress = 0f; } else sinceProgress += dt;
+                    if (budget <= 0f || sinceProgress > 0.8f)
+                    {
+                        ok = false;
+                        detail = $"stuck_at_waypoint_{w}/{path.Count}_pos={pos.x:F1},{pos.y:F1},{pos.z:F1}_target={target.x:F1},{target.y:F1},{target.z:F1}";
+                        break;
+                    }
+                }
+            }
+            if (ok)
+            {
+                Vector3 end = go.transform.position, goal = path[path.Count - 1];
+                if (Mathf.Abs(end.y - goal.y) > 0.6f) { ok = false; detail = $"wrong_level_end_y={end.y:F2}_goal_y={goal.y:F2}"; }
+                else detail = $"ok_steps={steps}_waypoints={path.Count}";
+            }
+            Destroy(go);
+            return ok;
+        }
+
+        private static long Key(int x, int z) => ((long)x << 32) ^ (uint)z;
+
+        private static int Near(Dictionary<long, List<int>> byColumn, List<Spot> spots, int cx, int cz, float y)
+        {
+            if (!byColumn.TryGetValue(Key(cx, cz), out List<int> list)) return -1;
+            int best = -1;
+            float bestDy = Step;
+            foreach (int s in list)
+            {
+                float dy = Mathf.Abs(spots[s].P.y - y);
+                if (dy <= bestDy) { bestDy = dy; best = s; }
+            }
+            return best;
+        }
+
+        // The spot of room `ri` at that room's floor level nearest its centre (optionally only among reached spots).
+        private static int Closest(List<Spot> spots, Room room, Vector3 floorOrigin, int ri, int[] reachedPrev = null)
+        {
+            Vector3 c = floorOrigin + new Vector3(room.Rect.X + room.Rect.W / 2f, 0f, room.Rect.Z + room.Rect.D / 2f);
+            int best = -1;
+            float bestD = float.MaxValue;
+            for (int i = 0; i < spots.Count; i++)
+            {
+                if (spots[i].Room != ri || Mathf.Abs(spots[i].P.y - floorOrigin.y) > 0.3f) continue;
+                if (reachedPrev != null && reachedPrev[i] == -2) continue;
+                float d = (spots[i].P - c).sqrMagnitude;
+                if (d < bestD) { bestD = d; best = i; }
+            }
+            return best;
+        }
+    }
+}
