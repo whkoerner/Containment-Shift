@@ -371,6 +371,7 @@ class Worker:
         max_tris = c.get("max_triangles", cfg["max_triangles"])
         engine = c.get("engine") or cfg.get("engine", "auto")  # auto | modify | parametric | comfy_i2m | comfy_mv | hybrid
         if engine in ("comfy_i2m", "hybrid") and comfy_worker.comfy_available(cfg, c):
+            json.dump({"engine": engine, "selected_by": "owner/config setting", "why": "engine set to %s" % engine}, open(out / "engine_decision.json", "w"), indent=1)
             return comfy_worker.process_comfy(self, t, c, out, reason, t_start, expected, max_tris, min(n_var, int((cfg.get("comfyui") or {}).get("candidates", 2))))
         if engine == "comfy_mv": self.db.set(tid, "blocked", error="comfy_mv (multi-view) is not implemented yet"); return
         # 1 interpret references
@@ -400,8 +401,11 @@ class Worker:
         except Exception as e:
             self.db.set(tid, "failed", error="family decision failed: %r" % e); return
         family = fam.get("family")
-        if (fam.get("needs_higher_level") or family not in SCHEMA) and engine in ("auto",) and comfy_worker.comfy_available(cfg, c):
-            self.log("task %d: parametric families cannot represent this concept; using ComfyUI image-to-3D" % tid)
+        if (fam.get("needs_higher_level") or family not in SCHEMA) and engine in ("auto",) and comfy_worker.comfy_available(cfg, c) \
+                and comfy_worker.category_class(c) != "architecture":  # strict modular dimensions: never image-to-3D by default
+            why = "parametric families cannot represent this concept (%s); class %s; reference image available -> ComfyUI image-to-3D" % (str(fam.get("reason") or family)[:200], comfy_worker.category_class(c))
+            json.dump({"engine": "comfy_i2m", "selected_by": "auto router", "why": why}, open(out / "engine_decision.json", "w"), indent=1)
+            self.log("task %d: %s" % (tid, why))
             return comfy_worker.process_comfy(self, t, c, out, reason, t_start, expected, max_tris, min(n_var, int((cfg.get("comfyui") or {}).get("candidates", 2))))
         if fam.get("needs_higher_level") or family not in SCHEMA:
             self.db.set(tid, "blocked", error="beyond current worker capabilities: " + str(fam.get("reason") or family))
