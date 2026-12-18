@@ -24,8 +24,21 @@ A Unity Editor menu creates the actual scene using Unity APIs, registers it in b
 ## D-005 Authoritative task catalog and static-only CI (2026-10-08)
 PROJECT_EXECUTION_PLAN.md owns every milestone/task ID and test gate; ROADMAP.md is only a pointer and CURRENT_TASKS.md/ NEXT_SESSION.md are views. Keep the prior nine Astra docs intact and treat published scope as architecture hypotheses, not verified behavior. Add lightweight static repository validation independent of the Unity runtime. Green static checks are never sufficient to merge the playable gate. GitHub issues are desirable but the currently accessible GitHub connector cannot create issues; retain task IDs in-repository until that action is available.
 
-## D-006 Annex operating baseline, proposed 2026-12-17
+## D-006 Annex operating baseline, accepted 2026-12-17 (owner approval in chat)
 
 For the root-layout Annex, retain Unity 6000.6.7f1, NGO 2.13.3, Unity Transport 2.6.0 and Input System 1.20.1. D-002/D-003 described the earlier nested prototype. Preserve stable task IDs and apply P01-M03-T01 to validating the installed stack and its licenses. Keep host-owned facility state separate from the existing owner-driven avatar transform. The hosted Linux run clears a narrow movement/session risk. It does not freeze the production authority design.
 
 The [Unity first-person co-op sample](https://github.com/Unity-Technologies/U6-First-Person-Multiplayer) is a plausible reference for future Relay and voice integration. A project transplant would duplicate demonstrated spawn/movement, rebind the Annex scene/prefab and add service dependencies without delivering pressure gameplay. Reopen only against a named failing gate. In a disposable branch compare current stack versus sample at pinned revisions, verify per-asset commercial/public redistribution rights, editor/package compatibility, service costs, integration time and measured two/four-player behavior. Register any adopted material in THIRD_PARTY_NOTICES.md on the playable branch. No dependency adopted by this decision.
+
+
+## D-007 NGO stays for Gate A; FishNet deferred (accepted 2026-12-17, owner)
+Retain Netcode for Gate A on the pinned Unity 6000.6.7f1. The FishNet spike in D-003 and `docs/architecture/INITIAL_STACK.md` is not started. Reopen only on a measured limitation recorded against a Gate A criterion (for example a reconciliation or bandwidth failure that NGO cannot meet), with exact evidence. Do not mix transports. Engine-free rules code (for example `DoorModel`) must stay free of netcode types so a later migration only touches adapters. Status: decision accepted; Gate A itself is NOT complete.
+
+## D-008 Host-authoritative critical state (accepted 2026-12-17, owner)
+Doors, object ownership and leases, inventory, damage and other state that affects outcomes are written only by the host. Clients send requests with the revision they saw; the host validates sender, revision, cooldown, range and line of sight, and applies at most once. Clients never commit these changes. Implemented so far: door only (PR #9, NOT RUN in Unity).
+
+## D-009 Owner-driven player movement is accepted for now, recorded as technical debt (accepted 2026-12-17, owner)
+Avatars keep owner-driven movement (`OwnerNetworkTransform`) for the current phase. Limitations, not production-ready: the host does not validate speed, teleports, collisions or reach; a modified client can walk through walls and closed doors and can report any position, which also weakens the door's range check, because the host measures from the player position the owner reports. Mitigation to schedule before any public or untrusted-peer play: server-side movement bounds (speed and step limits), collision-consistent correction, and a host-owned reach check. Gate A's reconciliation metric is not meaningful until that path exists; until then record it as NOT APPLICABLE, not passed.
+
+## D-010 Loopback proxy for impaired-network testing (accepted 2026-12-17, owner, conditional)
+Use `tools/validation/udp_impair.py` (stdlib Python, UDP, per client) because the NGO simulator is a no-op in 2.13.3. Conditions: it must carry the real Unity Transport traffic, and its effect must be independently verified for every run, by (a) the proxy's own counters and (b) an in-game measurement (host-observed round trip and loss from the transport, or timestamps in game logs). Results from the proxy are labeled SIMULATED LOCAL, never real-network evidence. Status: proxy verified only against a UDP echo; NOT YET verified with Unity Transport.

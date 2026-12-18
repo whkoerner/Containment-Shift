@@ -1,5 +1,7 @@
 # Initial stack and implementation handoff
 
+> **Update 2026-12-17 (D-006, D-007):** the verified Annex implementation uses Unity **6000.6.7f1** with **Netcode for GameObjects 2.13.3**, Unity Transport 2.6.0 and Input System 1.20.1. The Unity 6.3 and FishNet rows below are the original proposal and are **not** being implemented; the FishNet spike is deferred unless a measured Gate A limitation justifies it. Other rows are unchanged and unverified.
+
 Status: PLANNED. No dependencies installed; no lockfile/build compatibility claim. Research date: 2026-10-08.
 
 ## Bootstrap list

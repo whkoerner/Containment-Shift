@@ -1,5 +1,7 @@
 # Containment Shift — architecture decision
 
+> **Update 2026-12-17:** Gate A proceeds on Netcode for GameObjects on Unity 6000.6.7f1 (D-006, D-007). FishNet in this document is the original provisional choice and is deferred.
+
 Review date: 2026-10-08. Status: PLANNED architecture; implementation and runtime validation NOT TESTED.
 
 ## Decision

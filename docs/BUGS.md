@@ -11,3 +11,7 @@ No runtime defects have been confirmed, because Unity has not been run.
 
 When reproducing a real failure, add Unity version, steps, expected/actual, logs, severity and commit.
 
+
+## Technical debt (known, accepted by the owner for now)
+- **TD-001 Owner-driven movement is not validated by the host (D-009).** A modified client can move anywhere, pass closed doors and spoof the position the door range check uses. Not production-ready. Needs server-side movement bounds and reach checks before untrusted-peer play.
+- **TD-002 NGO's built-in network simulator is a no-op (2.13.3).** Impairment uses the loopback proxy (D-010), which is simulated local evidence only.
