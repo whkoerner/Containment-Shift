@@ -3,7 +3,7 @@ blender --background --factory-startup --python modify.py -- request.json outdir
 request: {source_gltf, ops:[{op:..., ...}], out_name}
 ops: rescale_to_dims{dims:[x,y,z]} | uniform_scale{factor} | tint_material{rgba,strength} | decimate{ratio} | set_pivot_base | corrode{amount}
 Writes <out_name>.fbx/.glb/.blend, previews, modify_report.json (with provenance: source file hash is recorded by the caller)."""
-import bpy, sys, json, pathlib, mathutils, math
+import bpy, sys, os, json, pathlib, mathutils, math
 SCHEMA = {"uniform_scale": {"factor": (0.05, 20)}, "decimate": {"ratio": (0.05, 1.0)}, "corrode": {"amount": (0.0, 1.0)}, "tint_material": {"strength": (0.0, 1.0)}, "rescale_to_dims": {}, "set_pivot_base": {}}
 def validate(ops):
     if not isinstance(ops, list) or not 1 <= len(ops) <= 12: raise ValueError("ops must be a list of 1..12")
@@ -74,7 +74,13 @@ def main():
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.export_scene.fbx(filepath=str(out / f"{name}.fbx"), use_selection=True, apply_scale_options="FBX_SCALE_ALL", bake_anim=False, add_leaf_bones=False, object_types={"MESH", "ARMATURE", "EMPTY"}, use_mesh_modifiers=True)
     bpy.ops.export_scene.gltf(filepath=str(out / f"{name}.glb"), use_selection=True, export_format="GLB")
+    previews = []
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import gen as _gen
+        previews = [os.path.basename(p) for p in _gen.render_previews(meshes, str(out), name)]
+    except Exception as e:
+        previews = ["preview error: %r" % e]
     bpy.ops.wm.save_as_mainfile(filepath=str(out / f"{name}.blend"))
-    json.dump({"ok": True, "ops": log, "dims_m": dims, "triangles": tris, "rigged": has_arm}, open(out / "modify_report.json", "w"), indent=1)
+    json.dump({"ok": True, "ops": log, "dims_m": dims, "triangles": tris, "rigged": has_arm, "previews": previews}, open(out / "modify_report.json", "w"), indent=1)
     print("MODIFIED", name, dims, tris)
 main()

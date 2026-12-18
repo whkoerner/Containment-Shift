@@ -1,7 +1,8 @@
 """Persistent task database (SQLite). Survives restarts: 'running'-type states are recovered on startup."""
 import sqlite3, json, time
 
-STATES = ["pending", "running", "validating", "repairing", "awaiting_review", "completed", "blocked", "failed", "cancelled"]
+STATES = ["pending", "held", "running", "validating", "repairing", "awaiting_review", "completed", "rejected", "blocked", "failed", "cancelled"]
+KINDS = ("produce", "correction", "regenerate")
 ACTIVE = ("running", "validating", "repairing")
 
 SCHEMA = """
@@ -14,8 +15,12 @@ CREATE TABLE IF NOT EXISTS history(ts REAL, task_id INTEGER, event TEXT, detail 
 
 class DB:
     def __init__(self, path):
-        self.c = sqlite3.connect(path); self.c.row_factory = sqlite3.Row
+        self.c = sqlite3.connect(path, timeout=15); self.c.row_factory = sqlite3.Row
         self.c.executescript(SCHEMA); self.c.commit()
+        cols = {r[1] for r in self.c.execute("PRAGMA table_info(tasks)")}
+        for col, ddl in (("kind", "TEXT DEFAULT 'produce'"), ("payload", "TEXT")):  # additive migration, old rows keep working
+            if col not in cols: self.c.execute("ALTER TABLE tasks ADD COLUMN %s %s" % (col, ddl))
+        self.c.commit()
 
     def hist(self, tid, event, detail=""):
         self.c.execute("INSERT INTO history VALUES(?,?,?,?)", (time.time(), tid, event, str(detail)[:2000])); self.c.commit()
@@ -26,7 +31,37 @@ class DB:
                                  (rev_dir, concept_id, revision, content_hash, priority, time.time(), time.time()))
             self.c.commit(); self.hist(cur.lastrowid, "queued"); return cur.lastrowid
         except sqlite3.IntegrityError:
+            self.c.rollback()  # end the implicit transaction, or this connection keeps the write lock (blocks Asset Studio / other writers)
             return None  # same revision content already queued
+
+    def add_followup(self, rev_dir, concept_id, revision, base_hash, kind, payload, priority=3):
+        """Correction / regeneration task for an existing candidate. Unique key uses a suffix so it never collides with the production task."""
+        assert kind in KINDS and kind != "produce"
+        key = "%s#%s-%d" % (base_hash, kind, int(time.time() * 1000))
+        cur = self.c.execute("INSERT INTO tasks(rev_dir,concept_id,revision,content_hash,priority,kind,payload,created,updated) VALUES(?,?,?,?,?,?,?,?,?)",
+                             (rev_dir, concept_id, revision, key, priority, kind, json.dumps(payload), time.time(), time.time()))
+        self.c.commit(); self.hist(cur.lastrowid, "queued", kind); return cur.lastrowid
+
+    # ---- owner queue operations (used by Asset Studio). Never touch running tasks.
+    def set_priority(self, tid, prio):
+        self.c.execute("UPDATE tasks SET priority=?, updated=? WHERE id=?", (int(prio), time.time(), tid)); self.c.commit(); self.hist(tid, "priority", prio)
+
+    def owner_op(self, tid, op):
+        r = self.get(tid)
+        if not r: return False, "no such task"
+        st = r["state"]
+        rules = {"remove": (("pending", "held", "blocked", "failed"), "cancelled"), "skip": (("pending", "held", "blocked"), "cancelled"),
+                 "hold": (("pending",), "held"), "release": (("held",), "pending"), "retry": (("failed", "cancelled", "blocked"), "pending")}
+        if op not in rules: return False, "unknown op"
+        ok_from, to = rules[op]
+        if st not in ok_from: return False, "cannot %s a task in state %s" % (op, st)
+        extra = ", attempts=0, repair_attempts=0, error=NULL" if op == "retry" else ""
+        self.c.execute("UPDATE tasks SET state=?, updated=?%s WHERE id=?" % extra, (to, time.time(), tid)); self.c.commit()
+        self.hist(tid, "owner_" + op, "%s -> %s" % (st, to)); return True, to
+
+    def history(self, tid=None, limit=200):
+        q = "SELECT * FROM history" + (" WHERE task_id=?" if tid else "") + " ORDER BY ts DESC LIMIT ?"
+        return [dict(r) for r in self.c.execute(q, ((tid, limit) if tid else (limit,)))]
 
     def recover(self):
         n = self.c.execute("UPDATE tasks SET state='pending', updated=? WHERE state IN ('running','validating','repairing')", (time.time(),)).rowcount
@@ -35,7 +70,7 @@ class DB:
         return n
 
     def next_pending(self):
-        r = self.c.execute("SELECT * FROM tasks WHERE state='pending' ORDER BY priority, id LIMIT 1").fetchone()
+        r = self.c.execute("SELECT * FROM tasks WHERE state='pending' ORDER BY priority, id LIMIT 1").fetchone()  # 'held' tasks are skipped
         return dict(r) if r else None
 
     def set(self, tid, state=None, **kw):

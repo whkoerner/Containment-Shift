@@ -39,8 +39,9 @@ def route(lib, req):
     return {"method": "C", "why": "no inspected, commercially-usable library asset matches the tags/dimensions; use the parametric generator (existing worker) if the family is supported, otherwise F escalate", "asset": None}
 
 def run_blender(exe, script, args, timeout=300):
+    import os
     t = time.time()
-    p = subprocess.run([exe, "--background", "--factory-startup", "--python", str(script), "--"] + [str(a) for a in args], capture_output=True, text=True, timeout=timeout)
+    p = subprocess.run([exe, "--background", "--factory-startup", "--python", str(script), "--"] + [str(a) for a in args], capture_output=True, text=True, timeout=timeout, creationflags=(0x08000000 if os.name == "nt" else 0))
     return p.returncode, p.stdout[-2000:], time.time() - t
 
 def method_a(lib, exe, req, asset_key, out, variants):

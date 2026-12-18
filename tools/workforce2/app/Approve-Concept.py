@@ -11,6 +11,5 @@ print("Approve FOR MESH PRODUCTION: %s  revision %s  (%s)" % (c["name"], c["revi
 print("Content hash:", c["_hash"])
 if input("Type the concept ID to confirm: ").strip() != c["id"]:
     print("Not confirmed. Nothing written."); sys.exit(1)
-json.dump({"approved_for_production": True, "approved_by": "owner", "concept_id": c["id"], "revision": c["revision"],
-           "content_hash": c["_hash"], "ts": time.time()}, open(d / "approval.json", "w"), indent=1)
+concepts.write_approval(d, c["id"], via="Approve-Concept.py")
 print("Approval recorded.")

@@ -53,3 +53,5 @@ __pycache__/
 tools/workforce2/production/
 tools/workforce2/library/originals/
 tools/workforce2/library/derivatives/
+tools/workforce2/studio/state/
+tools/workforce2/production-studio-acceptance/

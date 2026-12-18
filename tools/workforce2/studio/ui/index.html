@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Containment Shift — Asset Studio</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#15171a;--panel:#1e2126;--panel2:#262a31;--line:#343a43;--text:#e6e8eb;--dim:#9aa3ad;--accent:#e08a2c;--ok:#4caf7a;--warn:#d9a53a;--bad:#d9534f;--blue:#4b8fd9}
+*{box-sizing:border-box}body{margin:0;font:14px/1.4 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text)}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:#0f1113;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+header h1{font-size:16px;margin:0 12px 0 0;font-weight:600}header h1 span{color:var(--accent)}
+.pill{padding:3px 10px;border-radius:12px;font-weight:600;font-size:12px;background:var(--panel2)}
+.pill.running{background:#1f4d33;color:#9fe3bb}.pill.paused{background:#5a4718;color:#f3d48c}.pill.stopped{background:#3a3f47}.pill.stopping{background:#5a3418;color:#f3b68c}
+button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer;font:inherit}
+button:hover{border-color:#566070}button.primary{background:var(--accent);border-color:var(--accent);color:#1a1205;font-weight:600}
+button.big{padding:8px 16px;font-weight:600}button.danger{background:#6b2523;border-color:#8a2f2c}button.ok{background:#245a3c;border-color:#2e7550}
+button:disabled{opacity:.45;cursor:default}
+nav{display:flex;gap:2px;padding:0 16px;background:#0f1113;border-bottom:1px solid var(--line)}
+nav a{padding:10px 14px;color:var(--dim);text-decoration:none;border-bottom:2px solid transparent;cursor:pointer}nav a.on{color:var(--text);border-color:var(--accent)}
+nav a .n{background:var(--accent);color:#000;border-radius:8px;padding:0 6px;font-size:11px;margin-left:4px}
+main{padding:16px;max-width:1600px;margin:auto}.tab{display:none}.tab.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:15px}.card h3{margin:12px 0 6px;font-size:13px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em}
+.row{display:flex;gap:14px;flex-wrap:wrap}.col{flex:1;min-width:300px}
+.drop{border:2px dashed #4a525e;border-radius:10px;padding:34px;text-align:center;color:var(--dim)}.drop.over{border-color:var(--accent);color:var(--text);background:#2a2319}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px}.thumb{width:140px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:4px;font-size:11px;word-break:break-all}
+.thumb img{width:100%;height:100px;object-fit:contain;background:#0c0d0f;border-radius:4px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--dim);font-weight:500}
+tr.sel{background:#2b2419}
+input[type=text],input[type=number],textarea,select{background:#111316;color:var(--text);border:1px solid var(--line);border-radius:5px;padding:6px;font:inherit;width:100%}
+textarea{min-height:70px;resize:vertical}label{display:block;color:var(--dim);font-size:12px;margin:8px 0 3px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 10px}
+.badge{display:inline-block;padding:1px 7px;border-radius:9px;font-size:11px;background:var(--panel2);border:1px solid var(--line)}
+.badge.ok{background:#1f4d33;border-color:#2e7550}.badge.warn{background:#5a4718;border-color:#7a6020}.badge.bad{background:#5a2321;border-color:#7a302d}.badge.blue{background:#1d3a5c;border-color:#2b5687}.badge.practice{background:#3f2d5c;border-color:#5b4185}
+.muted{color:var(--dim)}.small{font-size:12px}.mono{font-family:Consolas,monospace;font-size:12px;white-space:pre-wrap;word-break:break-word}
+.list .it{padding:8px;border-bottom:1px solid var(--line);cursor:pointer}.list .it:hover{background:var(--panel2)}.list .it.on{background:#2b2419}
+.imgs img{max-height:260px;max-width:100%;border-radius:6px;background:#0c0d0f;margin:0 6px 6px 0;cursor:zoom-in}
+.renders{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.renders figure{margin:0}.renders img{width:100%;border-radius:4px;background:#0c0d0f;cursor:zoom-in}.renders figcaption{font-size:11px;color:var(--dim);text-align:center}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:13px}.kv div:nth-child(odd){color:var(--dim)}
+.stat{display:inline-block;min-width:150px;background:var(--panel2);border-radius:8px;padding:10px 12px;margin:0 8px 8px 0}.stat b{display:block;font-size:20px}
+.toast{position:fixed;right:16px;bottom:16px;max-width:520px;background:#222;border:1px solid var(--line);border-left:4px solid var(--accent);padding:10px 14px;border-radius:6px;display:none;z-index:20;white-space:pre-wrap}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;z-index:30}.modal.on{display:flex}
+.modal .box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;max-width:92vw;max-height:92vh;overflow:auto}
+#zoom img{max-width:90vw;max-height:86vh}
+#cropwrap{position:relative;display:inline-block;cursor:crosshair}#cropwrap img{max-width:80vw;max-height:70vh;display:block}#croprect{position:absolute;border:2px solid var(--accent);background:rgba(224,138,44,.15);display:none}
+.mode{display:inline-block;margin-right:10px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);cursor:pointer;width:250px;vertical-align:top}
+.mode.on{border-color:var(--accent);background:#2b2419}.mode b{display:block}
+.stage{font-size:18px;font-weight:600;color:var(--accent)}
+.ext td:first-child{color:var(--dim);white-space:nowrap}.conf{color:#f3b68c}
+</style></head><body>
+<header>
+ <h1>Containment Shift — <span>Asset Studio</span></h1>
+ <span id="wstate" class="pill stopped">worker: …</span><span id="wstage" class="small muted"></span>
+ <span style="flex:1"></span>
+ <button class="big primary" id="bStart" onclick="startWorker()">▶ Start</button>
+ <button class="big" id="bPause" onclick="act('pause')">❚❚ Pause</button>
+ <button class="big" id="bResume" onclick="act('resume')">▶ Resume</button>
+ <button class="big" id="bStop" onclick="act('stop')">■ Safe stop</button>
+ <button class="big danger" id="bEmerg" onclick="emergency()">⚠ Emergency stop</button>
+</header>
+<nav id="nav"></nav>
+<main>
+<!-- IMPORT -->
+<section class="tab" id="t-import">
+ <div class="card"><h2>1. Import concept artwork and descriptions</h2>
+  <div class="drop" id="drop">Drag images (PNG, JPEG, WEBP), descriptions (TXT, MD, JSON), ZIP packages or whole folders here<br><br>
+   <button onclick="fileIn.click()">Choose files…</button> <button onclick="dirIn.click()">Choose a folder…</button>
+   <div class="small" style="margin-top:10px">Tip: in ChatGPT, right-click an image → <i>Copy image</i>, then press <b>Ctrl+V</b> here.</div></div>
+  <input type="file" id="fileIn" multiple accept=".png,.jpg,.jpeg,.webp,.txt,.md,.json,.zip" style="display:none">
+  <input type="file" id="dirIn" webkitdirectory multiple style="display:none">
+  <div id="upmsg" class="small muted" style="margin-top:8px"></div>
+ </div>
+ <div class="card" id="batchCard" style="display:none"><h2>2. Group the files into concepts <span class="muted small" id="batchName"></span></h2>
+  <div>How do these files relate?
+   <label style="display:inline"><input type="radio" name="gmode" value="auto" checked> Suggest automatically</label> &nbsp;
+   <label style="display:inline"><input type="radio" name="gmode" value="one"> Multiple views of ONE asset</label> &nbsp;
+   <label style="display:inline"><input type="radio" name="gmode" value="independent"> Each image is a DIFFERENT asset</label>
+   &nbsp; <button onclick="suggest()">Apply</button> <button onclick="visionGroup()">Ask Ollama to suggest grouping</button></div>
+  <div id="gnote" class="small muted" style="margin:6px 0"></div>
+  <div id="groups"></div>
+  <div style="margin-top:10px"><button onclick="addGroup()">+ Add empty group</button> <button class="primary" onclick="createConcepts()">Create concepts from these groups</button>
+   <span class="small muted">Creating concepts does NOT authorize production. Originals are stored unchanged.</span></div>
+ </div>
+</section>
+<!-- REVIEW -->
+<section class="tab" id="t-review"><div class="row">
+ <div class="card" style="flex:0 0 330px"><h2>Concepts</h2>
+  <div class="small"><label style="display:inline"><input type="checkbox" id="selAll" onchange="selAllC(this.checked)"> select all</label>
+   <button onclick="batchApprove()" style="float:right">Approve selected…</button></div>
+  <div class="list" id="clist" style="margin-top:6px"></div></div>
+ <div class="col" id="cdetail"><div class="card muted">Select a concept.</div></div>
+</div></section>
+<!-- PRODUCTION -->
+<section class="tab" id="t-prod">
+ <div class="card"><h2>Viewing mode and run settings</h2>
+  <div id="modes"></div>
+  <div class="grid3" style="max-width:900px;margin-top:8px">
+   <div><label>Maximum runtime (hours)</label><input type="number" id="rHours" step="0.5" min="0.05" max="24"></div>
+   <div><label>Concepts this run (0 = all approved)</label><input type="number" id="rTasks" min="0" max="1000"></div>
+   <div><label>Candidate variants per concept</label><input type="number" id="rVar" min="1" max="6"></div>
+   <div><label>Max automatic repair attempts</label><input type="number" id="rRep" min="0" max="8"></div>
+   <div><label>Ollama model</label><select id="rModel"></select></div>
+   <div><label>Live Blender delay between stages (s)</label><input type="number" id="rDelay" step="0.1" min="0" max="10"></div>
+  </div>
+  <label style="display:inline"><input type="checkbox" id="rExit" checked> Stop automatically when the approved queue is empty (no filler assets)</label>
+ </div>
+ <div class="row"><div class="col card"><h2>Live preview</h2><div id="livebox" class="muted">Worker is idle.</div></div></div>
+ <div class="card"><h2>Production queue</h2>
+  <div style="margin-bottom:8px">Selected: <button onclick="q('up')">↑ Up</button> <button onclick="q('down')">↓ Down</button> <button onclick="q('hold')">Pause job</button>
+   <button onclick="q('release')">Release job</button> <button onclick="q('retry')">Retry</button> <button onclick="q('skip')">Skip</button> <button onclick="q('remove')">Remove</button>
+   &nbsp; <label style="display:inline"><input type="checkbox" id="showDone"> show finished</label></div>
+  <table id="qtab"></table>
+ </div>
+ <div class="card"><h2>Worker log</h2><div id="logbox" class="mono small" style="max-height:260px;overflow:auto"></div></div>
+</section>
+<!-- GALLERY -->
+<section class="tab" id="t-gallery">
+ <div class="card">Show: <select id="gfilter" onchange="renderGallery()"><option value="final">Game assets</option><option value="practice">Practice (disposable)</option><option value="all">All</option></select>
+  <button onclick="compareSel()">Compare selected candidates</button> <span class="small muted">Accepting a candidate never imports it into Unity.</span></div>
+ <div id="gal"></div>
+</section>
+<!-- MONITOR -->
+<section class="tab" id="t-mon"><div class="card"><h2>System</h2><div id="mon"></div>
+ <button onclick="post('/api/worker',{action:'stop_ollama'}).then(r=>toast(r.detail||JSON.stringify(r)))">Stop workforce Ollama (frees VRAM; worker must be stopped)</button></div></section>
+<!-- SUPERVISOR -->
+<section class="tab" id="t-sup"><div class="card"><h2>Claude supervisor</h2><div id="sup"></div></div></section>
+<!-- SETTINGS -->
+<section class="tab" id="t-set"><div class="card"><h2>Settings (advanced)</h2><div id="setbox"></div></div></section>
+<!-- SETUP -->
+<section class="tab" id="t-setup"><div class="card"><h2>Setup check</h2><button onclick="runSetup()">Run checks again</button><div id="setupbox" style="margin-top:10px"></div></div></section>
+</main>
+<div class="toast" id="toast"></div>
+<div class="modal" id="zoom" onclick="this.classList.remove('on')"><div class="box"><img id="zimg"></div></div>
+<div class="modal" id="cropm"><div class="box"><h2>Select a region of the board</h2><div id="cropwrap"><img id="cimg"><div id="croprect"></div></div>
+ <div style="margin-top:10px"><button class="primary" onclick="cropSave('add')">Add as clean reference to this concept</button> <button onclick="cropSave('new')">Create a separate concept from this region</button> <button onclick="cropm.classList.remove('on')">Cancel</button></div></div></div>
+<div class="modal" id="cmpm" onclick="if(event.target===this)this.classList.remove('on')"><div class="box"><div id="cmpbox"></div><button onclick="cmpm.classList.remove('on')">Close</button></div></div>
+<script>
+const TOKEN="__TOKEN__";
+const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const F=p=>"/file?t="+TOKEN+"&p="+encodeURIComponent(p);
+async function get(u){const r=await fetch(u,{headers:{"X-Studio-Token":TOKEN}});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j}
+async function post(u,b){const r=await fetch(u,{method:"POST",headers:{"X-Studio-Token":TOKEN,"Content-Type":"application/json"},body:JSON.stringify(b||{})});const j=await r.json();if(!r.ok){toast("Error: "+(j.error||r.status));throw new Error(j.error)}return j}
+function toast(m,ms=6000){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",ms)}
+function zoom(src){$("#zimg").src=src;$("#zoom").classList.add("on")}
+const TABS=[["import","1 Import"],["review","2 Review & approve"],["prod","3 Production"],["gallery","4 Finished models"],["mon","Monitor"],["sup","Claude supervisor"],["set","Settings"],["setup","Setup check"]];
+let TAB=localStorage.getItem("tab")||"import";
+function nav(){$("#nav").innerHTML=TABS.map(([k,l])=>`<a class="${k==TAB?"on":""}" onclick="show('${k}')">${l}<span id="n-${k}"></span></a>`).join("")}
+function show(k){TAB=k;localStorage.setItem("tab",k);nav();document.querySelectorAll(".tab").forEach(s=>s.classList.toggle("on",s.id=="t-"+k));refresh(true)}
+// ---------- worker controls
+let W={state:"stopped"},CFG={};
+async function act(a){const r=await post("/api/worker",{action:a});toast((r.ok?"":"Not done: ")+r.detail);paintW(r.worker)}
+async function emergency(){if(!confirm("Emergency stop kills the workforce's own worker, its Blender jobs and its private Ollama now. Your other Blender/Unity/Ollama windows are not touched. Continue?"))return;act("emergency")}
+async function startWorker(){const s=runSettings();const r=await post("/api/worker",{action:"start",settings:s});toast(r.ok?"Worker started (pid "+r.worker.pid+"). Mode: "+s.view_mode:"Start failed: "+r.detail);paintW(r.worker)}
+function runSettings(){return{view_mode:MODE,max_hours:+$("#rHours").value,max_tasks_per_run:+$("#rTasks").value,candidate_variants:+$("#rVar").value,max_repair_attempts:+$("#rRep").value,model:$("#rModel").value,live_step_delay_s:+$("#rDelay").value,exit_when_queue_empty:$("#rExit").checked}}
+function paintW(w){W=w;const p=$("#wstate");p.className="pill "+w.state;p.textContent="worker: "+w.state+(w.pid?" (pid "+w.pid+")":"");
+ const st=w.status||{};$("#wstage").textContent=w.state!="stopped"&&st.stage?("· "+st.stage+(st.concept_id?" · "+st.concept_id:"")+(w.elapsed_s!=null?" · "+fmtT(w.elapsed_s):"")):"";
+ $("#bStart").disabled=w.state!="stopped";$("#bPause").disabled=w.state!="running";$("#bResume").disabled=w.state!="paused";$("#bStop").disabled=w.state=="stopped";$("#bEmerg").disabled=w.state=="stopped"}
+const fmtT=s=>{s=Math.round(s);return (s>=3600?Math.floor(s/3600)+"h ":"")+Math.floor(s%3600/60)+"m "+(s%60)+"s"};
+// ---------- import
+let BATCH=null,GROUPS=[];
+const drop=$("#drop");["dragenter","dragover"].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add("over")}));
+["dragleave","drop"].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove("over")}));
+drop.addEventListener("drop",async ev=>{const items=[...ev.dataTransfer.items].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);const files=[];for(const e of items)await walk(e,"",files);upload(files)});
+async function walk(entry,path,out){if(entry.isFile){const f=await new Promise(r=>entry.file(r));out.push([f,path+f.name])}else if(entry.isDirectory){const rd=entry.createReader();let ents=[];while(true){const b=await new Promise(r=>rd.readEntries(r));if(!b.length)break;ents=ents.concat(b)}for(const e of ents)await walk(e,path+entry.name+"/",out)}}
+$("#fileIn").onchange=e=>upload([...e.target.files].map(f=>[f,f.name]));$("#dirIn").onchange=e=>upload([...e.target.files].map(f=>[f,f.webkitRelativePath||f.name]));
+document.addEventListener("paste",e=>{if(TAB!="import")return;const fs=[...e.clipboardData.files];if(fs.length){upload(fs.map((f,i)=>[f,"pasted-"+Date.now()+"-"+i+"."+(f.type.split("/")[1]||"png")]))}});
+async function upload(list){if(!list.length)return;BATCH=BATCH||("batch-"+new Date().toISOString().replace(/[:T]/g,"-").slice(0,19));let n=0,errs=[];
+ for(const[f,rel]of list){$("#upmsg").textContent=`Uploading ${++n}/${list.length}: ${rel}`;
+  try{let r=await fetch(`/api/upload?batch=${BATCH}&path=${encodeURIComponent(rel)}`,{method:"POST",headers:{"X-Studio-Token":TOKEN},body:f});if(!r.ok)throw new Error((await r.json()).error);
+   if(/\.webp$/i.test(rel)){const png=await toPng(f);await fetch(`/api/upload?batch=${BATCH}&path=${encodeURIComponent(rel+".png")}`,{method:"POST",headers:{"X-Studio-Token":TOKEN},body:png})}}
+  catch(e){errs.push(rel+": "+e.message)}}
+ $("#upmsg").textContent=`Uploaded ${list.length-errs.length} file(s) to ${BATCH}.`+(errs.length?" Problems: "+errs.join("; "):"");suggest()}
+async function toPng(file){const bmp=await createImageBitmap(file);const c=document.createElement("canvas");c.width=bmp.width;c.height=bmp.height;c.getContext("2d").drawImage(bmp,0,0);return await new Promise(r=>c.toBlob(r,"image/png"))}
+let BFILES=[];
+async function suggest(){if(!BATCH)return;const mode=document.querySelector("input[name=gmode]:checked").value;const ib=await get("/api/inbox?batch="+BATCH);BFILES=ib.files;
+ const r=await post("/api/inbox/suggest",{batch:BATCH,mode});GROUPS=r.groups.map(g=>({...g,name:"",id:"",disposable:false}));$("#gnote").textContent=r.note||"";paintGroups()}
+async function visionGroup(){toast("Ollama is looking at the images (can take a minute)…",60000);const j=await post("/api/inbox/vision_group",{batch:BATCH});const r=await waitJob(j.job);if(r.status!="done")return toast("Ollama grouping failed: "+r.error);
+ GROUPS=r.result.groups.map(g=>({...g,name:"",id:"",disposable:false}));$("#gnote").textContent="Ollama suggestion — check it. "+(r.result.reasons||[]).join(" ");paintGroups();toast("Grouping suggested.")}
+async function waitJob(id){while(true){const j=await get("/api/job?id="+id);if(j.status!="running")return j;await new Promise(r=>setTimeout(r,1500))}}
+function paintGroups(){$("#batchCard").style.display="block";$("#batchName").textContent=BATCH;const byRel=Object.fromEntries(BFILES.map(f=>[f.rel,f]));
+ $("#groups").innerHTML=GROUPS.map((g,i)=>`<div class="card" style="background:var(--panel2)"><div class="grid3"><div><label>Concept name (optional)</label><input type="text" value="${esc(g.name)}" oninput="GROUPS[${i}].name=this.value"></div>
+ <div><label>Concept ID (optional, e.g. ENT-003; blank = automatic)</label><input type="text" value="${esc(g.id)}" oninput="GROUPS[${i}].id=this.value"></div>
+ <div><label>&nbsp;</label><label style="display:inline"><input type="checkbox" ${g.disposable?"checked":""} onchange="GROUPS[${i}].disposable=this.checked"> Disposable practice task (not a game asset)</label></div></div>
+ <div class="small muted">Group ${i+1}: ${esc(g.why||"")}</div><div class="thumbs">${g.files.map(rel=>{const f=byRel[rel]||{rel,kind:"?"};return `<div class="thumb">${f.kind=="image"?`<img src="${F(f.path)}">`:`<div style="height:100px;display:flex;align-items:center;justify-content:center">${esc(f.kind.toUpperCase())}</div>`}
+ ${esc(rel)}<br>Move to group <select onchange="moveFile('${esc(rel)}',${i},this.value)">${GROUPS.map((_,k)=>`<option ${k==i?"selected":""} value="${k}">${k+1}</option>`).join("")}<option value="new">new</option></select></div>`}).join("")}</div></div>`).join("")}
+function moveFile(rel,from,to){GROUPS[from].files=GROUPS[from].files.filter(x=>x!=rel);if(to=="new"){GROUPS.push({files:[rel],name:"",id:"",disposable:false,why:"moved by you"})}else GROUPS[+to].files.push(rel);GROUPS=GROUPS.filter(g=>g.files.length);paintGroups()}
+function addGroup(){GROUPS.push({files:[],name:"",id:"",disposable:false,why:"empty"});paintGroups()}
+async function createConcepts(){const gs=GROUPS.filter(g=>g.files.length);if(!gs.length)return;const r=await post("/api/concepts/create",{batch:BATCH,groups:gs});
+ toast("Created "+r.created.map(c=>c.id).join(", ")+". Review them, then approve.");BATCH=null;GROUPS=[];$("#batchCard").style.display="none";SELC=r.created[0]?.rev_dir;show("review")}
+// ---------- review
+let CONCEPTS=[],SELC=null,CHK=new Set(),DSIG="",DIRTY=false;
+document.addEventListener("input",e=>{if(e.target.closest&&e.target.closest("#cdetail"))DIRTY=true});
+async function loadConcepts(){CONCEPTS=await get("/api/concepts");const pend=CONCEPTS.filter(c=>c.status=="Awaiting owner approval").length;$("#n-review").innerHTML=pend?`<span class="n">${pend}</span>`:"";
+ $("#clist").innerHTML=CONCEPTS.map(c=>`<div class="it ${c.rev_dir==SELC?"on":""}" onclick="SELC='${esc(c.rev_dir).replace(/\\/g,"\\\\")}';DIRTY=false;DSIG='';loadConcepts()"><input type="checkbox" ${CHK.has(c.rev_dir)?"checked":""} onclick="event.stopPropagation();this.checked?CHK.add('${esc(c.rev_dir).replace(/\\/g,"\\\\")}'):CHK.delete('${esc(c.rev_dir).replace(/\\/g,"\\\\")}')">
+ <b>${esc(c.id)}</b> r${c.revision} ${esc(c.concept?.name||"")}<br>${stBadge(c.status)}</div>`).join("")||'<div class="muted">No concepts yet. Import some artwork first.</div>';
+ const c=CONCEPTS.find(x=>x.rev_dir==SELC);if(!c){$("#cdetail").innerHTML='<div class="card muted">Select a concept.</div>';DSIG="";return}
+ const sig=c.rev_dir+c.hash+c.status+(c.extraction?.ts||"")+JSON.stringify(c.decision||{});if(sig.split(c.hash)[0]!=DSIG.split(c.hash)[0])DIRTY=false;
+ if(sig!=DSIG&&!DIRTY){renderConcept(c);DSIG=sig}}
+function stBadge(s){const k={"Approved for production":"ok","Awaiting owner approval":"warn","Approval outdated":"bad","Rejected":"bad","Changes requested":"warn","Practice (disposable)":"practice"}[s]||"";return `<span class="badge ${k}">${esc(s)}</span>`}
+function selAllC(v){CHK=new Set(v?CONCEPTS.map(c=>c.rev_dir):[]);loadConcepts()}
+const L=v=>Array.isArray(v)?v.join("\n"):(v??"");
+function renderConcept(c){const k=c.concept,d=k.dimensions_m||{};const ex=c.extraction?.result;
+ $("#cdetail").innerHTML=`<div class="card"><h2>${esc(c.id)} · revision ${c.revision} · ${esc(k.name||"(no name)")} ${stBadge(c.status)}</h2>
+ <div class="small muted">${esc(c.eligibility)} · hash ${c.hash.slice(0,12)}… · revisions: ${c.revisions.join(", ")}${c.latest?"":" (not the latest)"}</div>
+ <h3>Original artwork</h3><div class="imgs">${(c.original_images.length?c.original_images:c.images).map(p=>`<img src="${F(p)}" onclick="zoom(this.src)">`).join("")||'<span class="muted">no images</span>'}</div>
+ ${c.images.length?`<div class="small">${c.images.map(p=>`<button onclick="openCrop('${esc(p).replace(/\\/g,"\\\\")}')">Crop / split ${esc(p.split(/[\\/]/).pop())}</button>`).join(" ")}</div>`:""}
+ <h3>Production</h3><div class="kv"><div>Proposed method</div><div>${esc(c.proposed_method)}</div><div>Candidate variants</div><div>${c.candidate_variants}</div><div>Approval</div><div>${c.approval?("by "+esc(c.approval.approved_by)+" via "+esc(c.approval.via||"")+" · "+(c.eligible?"valid for this exact content":"NOT valid for the current content")):"none"}</div></div>
+ <div style="margin-top:10px">${k.disposable_test?"":`<button class="ok" onclick="approve()">✔ Approve for production…</button>`}
+ <button onclick="decide('changes_requested')">Request changes…</button> <button onclick="decide('rejected')">Reject</button> <button onclick="decide('undecided')">Leave undecided</button>
+ <label style="display:inline;margin-left:8px"><input type="checkbox" id="fDisp" ${k.disposable_test?"checked":""}> Disposable practice (no approval needed, never a game asset)</label></div>
+ ${c.decision?.decision?`<div class="small conf">Owner decision: ${esc(c.decision.decision)} ${esc(c.decision.note||"")}</div>`:""}</div>
+ <div class="card"><h2>Requirements <span class="small muted">(edit freely; saving an approved revision creates a new revision that needs approval again)</span></h2>
+ <div class="grid2"><div><label>Name</label><input type="text" id="fName" value="${esc(k.name)}"></div><div><label>Asset category (e.g. equipment, prop, modular wall, creature)</label><input type="text" id="fCat" value="${esc(k.category)}"></div></div>
+ <div class="grid3"><div><label>Width X (m)</label><input type="number" step="0.01" id="fX" value="${d.x??""}"></div><div><label>Depth Y (m)</label><input type="number" step="0.01" id="fY" value="${d.y??""}"></div><div><label>Height Z (m)</label><input type="number" step="0.01" id="fZ" value="${d.z??""}"></div></div>
+ <label>Description / technical specification</label><textarea id="fDesc" style="min-height:120px">${esc(c.description)}</textarea>
+ <div class="grid2"><div><label>Required features (one per line)</label><textarea id="fFeat">${esc(L(k.required_features))}</textarea></div><div><label>Materials (one per line)</label><textarea id="fMat">${esc(L(k.materials))}</textarea></div>
+ <div><label>Permitted variations</label><textarea id="fVar">${esc(L(k.permitted_variations))}</textarea></div><div><label>Prohibited changes</label><textarea id="fProh">${esc(L(k.prohibited_changes))}</textarea></div>
+ <div><label>Backstory</label><textarea id="fBack">${esc(k.backstory)}</textarea></div><div><label>Gameplay purpose</label><textarea id="fGame">${esc(k.gameplay_purpose)}</textarea></div>
+ <div><label>Rigging requirements</label><input type="text" id="fRig" value="${esc(k.rigging)}"></div><div><label>Free-library search tags (optional)</label><input type="text" id="fTags" value="${esc(L(k.library_tags).replace(/\n/g,"; "))}"></div></div>
+ <div class="grid3"><div><label>Candidate variants</label><input type="number" id="fCV" min="1" max="6" value="${k.candidate_variants??""}"></div><div><label>Max triangles</label><input type="number" id="fTri" value="${k.max_triangles??""}"></div><div><label>Priority (1 first … 9 last)</label><input type="number" id="fPri" min="1" max="9" value="${k.priority??""}"></div></div>
+ <div style="margin-top:10px"><button class="primary" onclick="saveC()">Save requirements</button></div></div>
+ <div class="card"><h2>What Ollama read from the artwork <span class="small muted">(unverified; nothing is applied until you click Use)</span></h2>
+ <button onclick="extractC()">${ex?"Read the artwork again":"Read the artwork with Ollama"}</button> <span class="small muted">${c.extraction?esc(c.extraction.model+" · "+c.extraction.ts+" · "+c.extraction.seconds+" s"):""}</span>
+ ${ex?extTable(ex):""}</div>`}
+function extTable(ex){const rows=[["Name","concept_name","fName"],["Category","asset_category","fCat"],["Visual characteristics","visual_characteristics",null],["Required features","required_features","fFeat"],["Materials","materials","fMat"],["Colours","colors",null],["Backstory","backstory","fBack"],["Gameplay purpose","gameplay_purpose","fGame"],["Rigging","rigging_requirements","fRig"],["Permitted variations","permitted_variations","fVar"],["Prohibited changes","prohibited_changes","fProh"],["Triangle budget","triangle_budget",null],["Views in the image","views_present",null]];
+ const dm=ex.dimensions_m;return `<table class="ext">${rows.map(([l,k,f])=>`<tr><td>${l}</td><td>${esc(L(ex[k])).replace(/\n/g,"<br>")||'<span class="muted">not shown</span>'}</td><td>${f&&(Array.isArray(ex[k])?ex[k].length:ex[k])?`<button onclick="useF('${f}','${k}')">Use</button>`:""}</td></tr>`).join("")}
+ <tr><td>Dimensions (m)</td><td>${dm&&(dm.x||dm.y||dm.z)?`${dm.x??"?"} × ${dm.y??"?"} × ${dm.z??"?"} <span class="muted">${esc(ex.dimension_notes||"")}</span>`:'<span class="muted">not written</span>'}</td><td>${dm&&dm.x&&dm.y&&dm.z?`<button onclick="useDims()">Use</button>`:""}</td></tr>
+ <tr><td>Written text in image</td><td class="mono">${esc(ex.visible_text)}</td><td>${ex.visible_text?`<button onclick="appendDesc()">Append to description</button>`:""}</td></tr>
+ <tr><td>Several different assets?</td><td>${ex.multiple_distinct_assets?'<b class="conf">Yes — consider "Crop / split" to make separate concepts</b>':"no"}</td><td></td></tr>
+ <tr><td class="conf">Conflicts (not resolved)</td><td class="conf">${esc(L(ex.conflicts)).replace(/\n/g,"<br>")||"none reported"}</td><td></td></tr>
+ <tr><td>Unclear</td><td>${esc(L(ex.unclear)).replace(/\n/g,"<br>")||"none"}</td><td></td></tr></table>`}
+function curEx(){return CONCEPTS.find(x=>x.rev_dir==SELC).extraction.result}
+function useF(f,k){const v=curEx()[k];$("#"+f).value=Array.isArray(v)?v.join(f=="fTags"?"; ":"\n"):v;toast("Filled from Ollama's reading — check it, then Save.")}
+function useDims(){const d=curEx().dimensions_m;$("#fX").value=d.x;$("#fY").value=d.y;$("#fZ").value=d.z}
+function appendDesc(){$("#fDesc").value+="\n\n## Text read from the artwork (Ollama)\n"+curEx().visible_text}
+async function saveC(){const f={name:$("#fName").value,category:$("#fCat").value,description:$("#fDesc").value,dimensions_m:{x:$("#fX").value,y:$("#fY").value,z:$("#fZ").value},
+ required_features:$("#fFeat").value,materials:$("#fMat").value,permitted_variations:$("#fVar").value,prohibited_changes:$("#fProh").value,backstory:$("#fBack").value,gameplay_purpose:$("#fGame").value,
+ rigging:$("#fRig").value,library_tags:$("#fTags").value,candidate_variants:$("#fCV").value,max_triangles:$("#fTri").value,priority:$("#fPri").value,disposable:$("#fDisp").checked};
+ const r=await post("/api/concepts/save",{rev_dir:SELC,fields:f});if(!r.ok)return toast("Not saved: "+r.message.join("; "));SELC=r.rev_dir;toast(r.message);DIRTY=false;DSIG="";loadConcepts()}
+async function extractC(){toast("Ollama is reading the artwork (about a minute)…",90000);const j=await post("/api/concepts/extract",{rev_dir:SELC});const r=await waitJob(j.job);
+ toast(r.status=="done"?"Done. Check the reading below; nothing was applied automatically.":"Reading failed: "+r.error);loadConcepts()}
+async function approve(){const c=CONCEPTS.find(x=>x.rev_dir==SELC);const t=prompt(`Approve ${c.id} revision ${c.revision} for FINAL production?\n\nThis approval is bound to the exact current content; any later edit needs a new approval.\nType the concept ID (${c.id}) to confirm:`);
+ if(t==null)return;const r=await post("/api/concepts/approve",{items:[{rev_dir:SELC,typed:t}]});toast("Approved "+r.approved.map(a=>a.id+" r"+a.revision).join(", "));loadConcepts()}
+async function batchApprove(){const ids=[...CHK].filter(r=>{const c=CONCEPTS.find(x=>x.rev_dir==r);return c&&!c.concept.disposable_test});if(!ids.length)return toast("Tick the concepts to approve first.");
+ const names=ids.map(r=>CONCEPTS.find(x=>x.rev_dir==r)).map(c=>c.id+" r"+c.revision).join(", ");const t=prompt(`Approve ${ids.length} concept(s) for FINAL production: ${names}\nType APPROVE ${ids.length} to confirm:`);if(t==null)return;
+ const r=await post("/api/concepts/approve",{items:ids.map(r=>({rev_dir:r})),confirm:t.trim()});toast("Approved "+r.approved.length);CHK.clear();loadConcepts()}
+async function decide(d){let note="";if(d!="undecided"){note=prompt(d=="rejected"?"Reason for rejecting (optional):":"What should change?");if(note==null)return}await post("/api/concepts/decision",{rev_dir:SELC,decision:d,note});loadConcepts()}
+// crop
+let CROP={};function openCrop(p){CROP={p};$("#cimg").src=F(p);$("#croprect").style.display="none";$("#cropm").classList.add("on")}
+(()=>{const w=$("#cropwrap");let s=null;w.onmousedown=e=>{const r=w.getBoundingClientRect();s=[e.clientX-r.left,e.clientY-r.top];e.preventDefault()};
+ w.onmousemove=e=>{if(!s)return;const r=w.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,b=$("#croprect");Object.assign(b.style,{display:"block",left:Math.min(x,s[0])+"px",top:Math.min(y,s[1])+"px",width:Math.abs(x-s[0])+"px",height:Math.abs(y-s[1])+"px"});CROP.box=[Math.min(x,s[0]),Math.min(y,s[1]),Math.abs(x-s[0]),Math.abs(y-s[1])]};
+ w.onmouseup=()=>s=null})();
+async function cropSave(mode){if(!CROP.box||CROP.box[2]<8)return toast("Drag a rectangle first.");const img=$("#cimg"),k=img.naturalWidth/img.clientWidth,[x,y,w,h]=CROP.box.map(v=>Math.round(v*k));
+ const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(img,x,y,w,h,0,0,w,h);const blob=await new Promise(r=>c.toBlob(r,"image/png"));
+ const r=await fetch(`/api/concepts/crop?rev_dir=${encodeURIComponent(SELC)}&mode=${mode}`,{method:"POST",headers:{"X-Studio-Token":TOKEN},body:blob});const j=await r.json();if(!r.ok)return toast(j.error);
+ $("#cropm").classList.remove("on");toast(mode=="new"?"New concept "+j.id+" created from the region.":"Added "+j.added+" (the original artwork is unchanged).");SELC=j.rev_dir;loadConcepts()}
+// ---------- production
+let MODE="preview";const MODES=[["live","Live Blender modeling","Opens a visible Blender window and builds each component step by step (parametric assets). Slower."],["preview","Live Preview (default)","Efficient background worker; this page shows renders, Ollama's instructions, validation and repairs as they happen."],["background","Background production","Maximum efficiency for overnight runs; Blender's window never opens. Progress and renders still appear here."]];
+function paintModes(){$("#modes").innerHTML=MODES.map(([k,t,d])=>`<div class="mode ${k==MODE?"on":""}" onclick="MODE='${k}';paintModes()"><b>${t}</b><span class="small muted">${d}</span></div>`).join("")}
+function fillRun(c){if(document.activeElement.closest?.("#t-prod .card"))return;MODE=localStorage.getItem("mode")||c.view_mode||"preview";if(!["live","preview","background"].includes(MODE))MODE="preview";paintModes();
+ $("#rHours").value=c.max_hours;$("#rTasks").value=c.max_tasks_per_run||0;$("#rVar").value=c.candidate_variants;$("#rRep").value=c.max_repair_attempts;$("#rDelay").value=c.live_step_delay_s??0.6;$("#rExit").checked=c.exit_when_queue_empty!==false}
+let QSEL=new Set();
+async function loadTasks(){const rows=await get("/api/tasks");const show=$("#showDone").checked;const vis=rows.filter(r=>show||!["completed","cancelled","rejected"].includes(r.state));
+ $("#qtab").innerHTML=`<tr><th></th><th>#</th><th>Concept</th><th>Kind</th><th>Priority</th><th>State</th><th>Stage</th><th>Repairs</th><th>Note</th></tr>`+vis.map(r=>`<tr class="${QSEL.has(r.id)?"sel":""}"><td><input type="checkbox" ${QSEL.has(r.id)?"checked":""} onchange="this.checked?QSEL.add(${r.id}):QSEL.delete(${r.id})"></td>
+ <td>${r.id}</td><td>${esc(r.concept_id)} r${r.revision}</td><td>${esc(r.kind||"produce")}</td><td>${r.priority}</td><td>${stateBadge(r.state)}</td><td>${esc(r.stage||"")}</td><td>${r.repair_attempts}</td><td class="small">${esc((r.error||"").slice(0,220))}</td></tr>`).join("")}
+function stateBadge(s){const k={awaiting_review:"blue",completed:"ok",failed:"bad",blocked:"warn",running:"ok",validating:"ok",repairing:"warn",held:"warn",rejected:"bad"}[s]||"";return `<span class="badge ${k}">${esc(s)}</span>`}
+async function q(op){if(!QSEL.size)return toast("Tick jobs in the queue first.");const r=await post("/api/queue",{op,ids:[...QSEL]});const bad=r.results.filter(x=>!x[1]);toast(bad.length?bad.map(x=>"#"+x[0]+": "+x[2]).join("\n"):"Done.");loadTasks()}
+async function loadLive(){const L2=await get("/api/live");const t=L2.task;if(!t){$("#livebox").innerHTML='<span class="muted">No active job. '+(W.state=="stopped"?"Press Start to process approved concepts.":"Waiting for the next approved concept…")+'</span>';return}
+ const st=L2.worker.status||{},val=L2.validation;
+ $("#livebox").innerHTML=`<div class="row"><div style="flex:0 0 280px"><div class="small muted">Concept artwork</div><div class="imgs">${(L2.concept_images||[]).slice(0,2).map(p=>`<img style="max-height:200px" src="${F(p)}" onclick="zoom(this.src)">`).join("")}</div></div>
+ <div class="col"><div class="stage">${esc(st.stage||"")}</div><div>${esc(t.concept_id)} r${t.revision} · ${esc(L2.concept_name||"")} · task #${t.id} (${esc(t.kind||"produce")}) · repairs ${t.repair_attempts}${st.variant?" · variant "+st.variant+"/"+st.of:""}${st.live_blender?' · <b>Blender window open</b>':""}</div>
+ <div class="renders" style="margin-top:8px">${(L2.renders||[]).filter(p=>/_(three_quarter|front|side|rear)\.png$/.test(p)).slice(0,4).map(p=>`<figure><img src="${F(p)}&v=${Date.now()>>14}" onclick="zoom(this.src)"><figcaption>${esc(p.split(/[\\/]/).pop())}</figcaption></figure>`).join("")||'<span class="muted small">renders appear after geometry is built</span>'}</div>
+ ${L2.live_stages?`<h3>Live Blender stages</h3><div class="mono small">${L2.live_stages.slice(-8).map(s=>esc(s.stage)).join("\n")}</div>`:""}
+ ${val?`<h3>Validation</h3>${val.checks.map(c=>`<span class="badge ${c.ok?"ok":"bad"}" title="${esc(c.detail)}">${esc(c.name)}</span>`).join(" ")} <span class="small muted">${esc((val.dims||[]).join(" × "))} m · ${val.tris||"?"} tris</span>`:""}
+ ${L2.method_decision?`<h3>Method decision</h3><div class="small">${esc(L2.method_decision.result||L2.method_decision.route?.why||"")} ${esc(L2.method_decision.model_confirmation?.reason||"")}</div>`:""}
+ ${L2.spec?`<h3>Ollama's structured modelling instructions</h3><div class="mono small" style="max-height:180px;overflow:auto">${esc(JSON.stringify(L2.spec,null,1))}</div>`:""}</div></div>`}
+async function loadLog(){const l=await get("/api/log?n=80");const b=$("#logbox");const atEnd=b.scrollTop+b.clientHeight>=b.scrollHeight-5;b.textContent=l.join("\n");if(atEnd)b.scrollTop=b.scrollHeight}
+// ---------- gallery
+let GAL=[],CMP=new Set();
+async function loadGallery(){GAL=await get("/api/gallery");const n=GAL.filter(g=>!g.candidates.some(c=>c.owner)).length;$("#n-gallery").innerHTML=n?`<span class="n">${n}</span>`:"";renderGallery()}
+function renderGallery(){const f=$("#gfilter").value;const items=GAL.filter(g=>f=="all"||(f=="practice")==g.practice);
+ $("#gal").innerHTML=items.map(g=>{const r=g.record;return `<div class="card"><h2>${esc(r.concept_id)} r${r.revision} · ${esc(r.name||"")} ${g.practice?'<span class="badge practice">PRACTICE — not a game asset</span>':""} <span class="badge">method ${esc(r.method||"C")}</span></h2>
+ <div class="row"><div style="flex:0 0 240px"><div class="small muted">Concept reference</div><div class="imgs">${g.reference_images.slice(0,2).map(p=>`<img style="max-height:180px" src="${F(p)}" onclick="zoom(this.src)">`).join("")}</div>
+ <div class="kv small"><div>Production time</div><div>${r.production_seconds?fmtT(r.production_seconds):"?"}</div><div>Repairs</div><div>${(r.repair_history||[]).length?r.repair_history.length-1:"0"}</div><div>Rigging</div><div>${esc(r.rigging||"none")}</div>
+ <div>Automated comparison</div><div>${r.reference_comparison?.score?r.reference_comparison.score+"/5 (preliminary)":"—"}</div></div>
+ ${r.reference_comparison?.mismatches?.length?`<div class="small conf">${esc(r.reference_comparison.mismatches.join("; "))}</div>`:""}
+ ${g.supervisor_review?`<h3>Claude review</h3><div class="mono small" style="max-height:160px;overflow:auto">${esc(g.supervisor_review.text)}</div>`:'<div class="small muted">No supervisor review yet.</div>'}</div>
+ <div class="col">${g.candidates.map(c=>`<div class="card" style="background:var(--panel2)"><b>${esc(c.name)}</b> ${c.valid?'<span class="badge ok">valid</span>':'<span class="badge bad">failed validation</span>'}
+ ${c.owner?`<span class="badge ${c.owner.decision=="accept"?"ok":"bad"}">owner: ${esc(c.owner.decision)}</span>`:""} ${c.feedback?`<span class="small muted">correction: “${esc(c.feedback)}”</span>`:""}
+ <span class="small muted"> · ${esc((c.dims_m||[]).map(x=>(+x).toFixed(2)).join(" × "))} m · ${c.tris??"?"} tris · ${c.seconds??"?"} s · ${esc(c.license?.license||c.license?.source_license||"")}</span>
+ <label style="display:inline;float:right"><input type="checkbox" onchange="this.checked?CMP.add('${esc(g.item)}|${esc(c.name)}'):CMP.delete('${esc(g.item)}|${esc(c.name)}')"> compare</label>
+ <div class="renders" style="margin-top:6px">${["front","side","rear","three_quarter"].map(v=>c.renders[v]?`<figure><img src="${F(c.renders[v])}" onclick="zoom(this.src)"><figcaption>${v.replace("_","-")}</figcaption></figure>`:`<figure class="muted small">${v}: —</figure>`).join("")}</div>
+ ${c.failures?.length?`<div class="small conf">${esc(c.failures.join("; "))}</div>`:""}
+ <div style="margin-top:6px">${c.blend?`<button onclick="openB('${js(c.base+"/"+c.blend)}')">Open in Blender</button>`:""} <button onclick="openF('${js(c.base)}')">Open folder</button>
+ <button class="ok" onclick="gdec('${js(g.item)}','${js(c.name)}','accept')">Accept</button> <button onclick="gdec('${js(g.item)}','${js(c.name)}','reject')">Reject</button>
+ <button onclick="corr('${js(g.item)}','${js(c.name)}')">Request correction…</button> <button onclick="regen('${js(g.item)}','${js(c.name)}')">Regenerate variation</button></div></div>`).join("")}
+ <button onclick="newRev('${js(g.item)}')">Creative change → new concept revision…</button></div></div></div>`}).join("")||'<div class="card muted">No finished models in this view yet.</div>'}
+const js=s=>String(s).replace(/\\/g,"\\\\").replace(/'/g,"\\'");
+async function openB(p){await post("/api/open",{kind:"blend",path:p});toast("Opening in Blender…")}
+async function openF(p){await post("/api/open",{kind:"folder",path:p})}
+async function gdec(item,c,d){const note=d=="reject"?prompt("Reason (optional):"):"";if(note==null)return;await post("/api/gallery/decision",{item,candidate:c,decision:d,note});loadGallery()}
+async function corr(item,c){const fb=prompt("Describe the correction (e.g. 'make the motor ribs denser', 'less shiny', 'more worn').\nOllama translates permitted changes into validated parameters; creative changes need a new concept revision.");if(!fb)return;
+ const r=await post("/api/gallery/correct",{item,candidate:c,feedback:fb});toast("Correction queued as task #"+r.task+". "+r.note)}
+async function regen(item,c){const r=await post("/api/gallery/regenerate",{item,candidate:c});toast("Regeneration queued as task #"+r.task+". "+r.note)}
+async function newRev(item){const fb=prompt("Describe the creative change. A new concept revision is created and needs your approval before production.");if(!fb)return;const r=await post("/api/gallery/new_revision",{item,feedback:fb});toast(r.note);SELC=r.rev_dir;show("review")}
+function compareSel(){if(CMP.size<2)return toast("Tick 'compare' on at least two candidates.");const sel=[...CMP].map(k=>{const[i,n]=k.split("|");const g=GAL.find(x=>x.item==i);return[g,g?.candidates.find(c=>c.name==n)]}).filter(x=>x[1]);
+ $("#cmpbox").innerHTML=`<table><tr><th>View</th>${sel.map(([g,c])=>`<th>${esc(g.item)} · ${esc(c.name)}</th>`).join("")}</tr>${["reference","front","side","rear","three_quarter"].map(v=>`<tr><td>${v}</td>${sel.map(([g,c])=>{const p=v=="reference"?g.reference_images[0]:c.renders[v];return `<td>${p?`<img style="max-width:340px" src="${F(p)}">`:"—"}</td>`}).join("")}</tr>`).join("")}
+ <tr><td>dims / tris</td>${sel.map(([g,c])=>`<td>${esc((c.dims_m||[]).join(" × "))} · ${c.tris}</td>`).join("")}</tr></table>`;$("#cmpm").classList.add("on")}
+// ---------- monitor / supervisor / settings / setup
+async function loadMon(){const m=await get("/api/monitor");const g=m.gpu,w=m.worker;
+ $("#mon").innerHTML=[["Worker",w.state+(w.pid?" (pid "+w.pid+")":"")],["Active task",(w.status?.concept_id||"—")+" "+(w.status?.stage||"")],["Elapsed runtime",w.elapsed_s!=null?fmtT(w.elapsed_s)+" of "+m.max_hours+" h":"—"],
+ ["Ollama (workforce, localhost)",m.ollama.private_version?"connected v"+m.ollama.private_version:"not running"],["Loaded model",m.ollama.loaded_models.join(", ")||"none"],["Selected model",m.model],
+ ["GPU",g.error?g.error:g.util_pct+"% · "+g.temp_c+"°C (pause at "+m.limits.gpu_temp_pause_c+"°C)"],["VRAM",g.error?"—":g.vram_used_mib+" / "+g.vram_total_mib+" MiB"],
+ ["System RAM free",m.ram.free_mb+" / "+m.ram.total_mb+" MB"],["Free storage",m.disk.free_gb+" GB (pause below "+m.limits.min_free_disk_gb+" GB)"],
+ ["Blender",(m.blender.installed?"installed":"NOT FOUND")+" · "+m.blender.blender_processes+" running, "+m.blender.workforce_blender_pids.length+" owned by the worker"],
+ ["Tasks completed",m.tasks_completed],["Tasks failed",m.tasks_failed],["Awaiting review",m.tasks_awaiting_review]].map(([k,v])=>`<div class="stat"><span class="small muted">${k}</span><b>${esc(v)}</b></div>`).join("")}
+async function loadSup(){const s=await get("/api/supervisor");
+ $("#sup").innerHTML=`<p>${esc(s.how)}</p><div class="kv"><div>Claude Code CLI</div><div>${esc(s.cli||"not found")}</div><div>Automatic reviews</div><div>${s.auto?"ON (while this app is open)":"off"}</div>
+ <div>Review interval</div><div><input type="number" id="supInt" value="${s.interval_min}" style="width:90px" min="15" max="1440"> min <button onclick="supA('interval',{minutes:+$('#supInt').value})">Set</button></div>
+ <div>Next scheduled review</div><div>${s.next_review?new Date(s.next_review*1000).toLocaleString():"—"}</div><div>Packages awaiting review</div><div>${s.awaiting}</div><div>Last result</div><div>${esc(s.last_result||"—")}</div></div>
+ <div style="margin:10px 0"><button class="primary" onclick="supA(${s.auto?"'disable'":"'enable'"})">${s.auto?"Stop supervisor":"Enable Claude Supervisor"}</button> <button onclick="supA('review_now')">Review now</button> <button onclick="supA('package_now')">Write a review package now</button></div>
+ <h3>Latest review</h3>${s.latest_review?`<div class="small muted">${esc(s.latest_review.package)}</div><div class="mono small" style="max-height:300px;overflow:auto">${esc(s.latest_review.text)}</div>`:'<div class="muted">none yet</div>'}
+ <h3>Review packages</h3><table><tr><th>Package</th><th>Created</th><th>Status</th><th>Items</th><th></th></tr>${s.packages.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.created)}</td><td>${p.status=="reviewed"?'<span class="badge ok">reviewed</span>':'<span class="badge warn">awaiting supervisor review</span>'}</td><td>${p.items}</td><td>${p.status!="reviewed"?`<button onclick="supA('mark_reviewed',{package:'${esc(p.name)}'})">Mark reviewed</button>`:""}</td></tr>`).join("")}</table>`}
+async function supA(a,x){const r=await post("/api/supervisor",{action:a,...(x||{})});toast(r.status?("Supervisor: "+r.status+(r.package?" ("+r.package+")":"")):"Updated.");loadSup()}
+async function loadSet(){const s=await get("/api/settings");const c=s.config,l=c.limits||{};CFG=c;
+ const opt=s.models.map(m=>`<option ${m==c.models.planner?"selected":""}>${esc(m)}</option>`).join("");$("#rModel").innerHTML=opt;fillRun(c);
+ if(document.activeElement.closest?.("#setbox"))return;
+ $("#setbox").innerHTML=`<div class="grid3"><div><label>Max runtime (h)</label><input type="number" id="sH" value="${c.max_hours}"></div><div><label>Candidate variants</label><input type="number" id="sV" value="${c.candidate_variants}"></div><div><label>Max repair attempts</label><input type="number" id="sR" value="${c.max_repair_attempts}"></div>
+ <div><label>Ollama model</label><select id="sM">${opt}</select></div><div><label>Default viewing mode</label><select id="sMode">${["preview","live","background"].map(m=>`<option ${m==c.view_mode?"selected":""}>${m}</option>`).join("")}</select></div><div><label>Supervisor interval (min)</label><input type="number" id="sS" value="${c.supervisor_interval_min}"></div>
+ <div><label>Pause if GPU ≥ (°C, max 87)</label><input type="number" id="sT" value="${l.gpu_temp_pause_c}"></div><div><label>Pause if free RAM &lt; (MB, min 1500)</label><input type="number" id="sRam" value="${l.min_free_ram_mb}"></div><div><label>Pause if VRAM &gt; (MiB, max 11800)</label><input type="number" id="sVr" value="${l.max_vram_mib}"></div>
+ <div><label>Pause if free disk &lt; (GB, min 5)</label><input type="number" id="sD" value="${l.min_free_disk_gb}"></div><div><label>Pause if production output &gt; (GB, 0 = off)</label><input type="number" id="sO" value="${l.max_output_gb||0}"></div><div><label>Blender timeout per job (s)</label><input type="number" id="sB" value="${c.blender_timeout_s}"></div></div>
+ <p class="small muted">Workspace: ${esc(c.workspace)} · Blender: ${esc(c.blender_exe)} · Ollama: ${esc(c.ollama_url)} (localhost only). Hardware protections can be tightened but not switched off.</p>
+ <button class="primary" onclick="saveSet()">Save settings</button>`}
+async function saveSet(){const v=id=>+$(id).value;const r=await post("/api/settings",{max_hours:v("#sH"),candidate_variants:v("#sV"),max_repair_attempts:v("#sR"),model:$("#sM").value,view_mode:$("#sMode").value,supervisor_interval_min:v("#sS"),blender_timeout_s:v("#sB"),
+ limits:{gpu_temp_pause_c:v("#sT"),min_free_ram_mb:v("#sRam"),max_vram_mib:v("#sVr"),min_free_disk_gb:v("#sD"),max_output_gb:v("#sO")}});toast("Settings saved.");document.activeElement.blur();loadSet()}
+async function runSetup(){$("#setupbox").innerHTML="Checking…";const r=await get("/api/setup");$("#setupbox").innerHTML=`<table>${r.map(c=>`<tr><td>${c.ok?'<span class="badge ok">OK</span>':'<span class="badge bad">Problem</span>'}</td><td><b>${esc(c.name)}</b></td><td class="small">${esc(c.detail)}</td><td class="small conf">${c.ok?"":esc(c.fix)}</td></tr>`).join("")}</table>`;localStorage.setItem("setupDone","1")}
+// ---------- refresh loop
+let busy=false;
+async function refresh(force){if(busy&&!force)return;busy=true;try{const s=await get("/api/state");paintW(s.worker);
+ if(TAB=="review")await loadConcepts();if(TAB=="prod"){await Promise.all([loadTasks(),loadLive(),loadLog()])}if(TAB=="gallery"&&force)await loadGallery();if(TAB=="mon")await loadMon();if(TAB=="sup"&&force)await loadSup();
+ if((TAB=="set"||TAB=="prod")&&force)await loadSet();if(TAB=="setup"&&force)await runSetup()}catch(e){$("#wstate").textContent="app server not reachable";$("#wstate").className="pill stopped"}finally{busy=false}}
+$("#modes").addEventListener("click",()=>localStorage.setItem("mode",MODE));
+if(!localStorage.getItem("setupDone"))TAB="setup";nav();show(TAB);setInterval(()=>refresh(false),2500);setInterval(()=>{if(TAB=="gallery")loadGallery()},15000);
+</script></body></html>

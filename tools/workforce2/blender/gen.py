@@ -141,24 +141,31 @@ def build_machinery(p, prefix):
     bw, bl, bh = p["base_w"], p["base_l"], p["base_h"]
     hr, hl, mr, ml, pr, pl = p["housing_radius"], p["housing_length"], p["motor_radius"], p["motor_length"], p["pipe_radius"], p["pipe_length"]
     parts = [add_part("box", prefix + "_Base", dark, loc=(0, 0, bh / 2), size=(bw, bl, bh))]
+    yield parts[-1]
     axis_z = bh + max(hr, mr)
     # horizontal axis along Y: housing at +y side, motor at -y side, touching
     hy = -bl / 2 + ml + hl / 2 + 0.02
     my = -bl / 2 + ml / 2 + 0.01
     hy = min(hy, bl / 2 - hl / 2 - 0.01)
     parts.append(add_part("cyl", prefix + "_Housing", steel, r=hr, d=hl, loc=(0, hy, axis_z), rot=(math.pi / 2, 0, 0), verts=48))
+    yield parts[-1]
     parts.append(add_part("cyl", prefix + "_Motor", paint, r=mr, d=ml, loc=(0, my, axis_z), rot=(math.pi / 2, 0, 0), verts=48))
+    yield parts[-1]
     for i in range(p["ribs"]):
         t = (i + 0.5) / max(p["ribs"], 1)
         y = my - ml / 2 + ml * t
         parts.append(add_part("cyl", prefix + "_Rib%d" % i, paint, r=mr * 1.06, d=ml / (p["ribs"] * 3.0), loc=(0, y, axis_z), rot=(math.pi / 2, 0, 0), verts=32))
+        yield parts[-1]
     # inlet: vertical pipe up from housing top, outlet: horizontal pipe out +X
     top = axis_z + hr
     parts.append(add_part("cyl", prefix + "_PipeUp", steel, r=pr, d=pl, loc=(0, hy, top + pl / 2 - 0.02), verts=24))
+    yield parts[-1]
     parts.append(add_part("cyl", prefix + "_FlangeUp", steel, r=pr * p["flange_scale"], d=p["flange_thickness"], loc=(0, hy, top + pl - 0.02), verts=24))
+    yield parts[-1]
     parts.append(add_part("cyl", prefix + "_PipeOut", steel, r=pr, d=pl, loc=(hr + pl / 2 - 0.02, hy, axis_z), rot=(0, math.pi / 2, 0), verts=24))
+    yield parts[-1]
     parts.append(add_part("cyl", prefix + "_FlangeOut", steel, r=pr * p["flange_scale"], d=p["flange_thickness"], loc=(hr + pl - 0.02, hy, axis_z), rot=(0, math.pi / 2, 0), verts=24))
-    return parts
+    yield parts[-1]
 
 
 def build_modular_wall(p, prefix):
@@ -184,19 +191,23 @@ def build_modular_wall(p, prefix):
             if dw > 0 and abs(x) - cw / 2 < dw / 2 and (z - ch / 2) < dh:
                 continue  # panel removed for door opening
             parts.append(add_part("box", "%s_P%d_%d" % (prefix, c, r), panel, loc=(x, p["panel_inset"], z), size=(cw, T - p["panel_inset"] * 2, ch)))
+            yield parts[-1]
     # frame ribs
     for c in range(cols + 1):
         x = -W / 2 + rw / 2 + c * (cw + rw)
         if dw > 0 and abs(x) < dw / 2 - 1e-6:
             parts.append(add_part("box", "%s_VRibTop%d" % (prefix, c), frame, loc=(x, 0, (H + dh) / 2), size=(rw, T, H - dh)))
+            yield parts[-1]
         else:
             parts.append(add_part("box", "%s_VRib%d" % (prefix, c), frame, loc=(x, 0, H / 2), size=(rw, T, H)))
+            yield parts[-1]
     for r in range(rows + 1):
         z = p["trim_height"] + rw / 2 + r * (ch + rw)
         parts.append(add_part("box", "%s_HRib%d" % (prefix, r), frame, loc=(0, 0, z), size=(W, T, rw)))
+        yield parts[-1]
     if p["trim_height"] > 0:
         parts.append(add_part("box", prefix + "_Trim", frame, loc=(0, 0, p["trim_height"] / 2), size=(W, T, p["trim_height"])))
-    return parts
+        yield parts[-1]
 
 
 FAMILIES = {"machinery": build_machinery, "modular_wall": build_modular_wall}
@@ -230,18 +241,21 @@ def metrics(o):
 
 
 def render_previews(o, outdir, tag):
+    """o: one object or a list of mesh objects. Views: three_quarter, front, side, rear, top."""
     import bpy
     from mathutils import Vector
     sc = bpy.context.scene
+    objs = o if isinstance(o, (list, tuple)) else [o]
     for x in [x for x in bpy.data.objects if x.type in ("CAMERA", "LIGHT")]: bpy.data.objects.remove(x)
-    pts = [o.matrix_world @ Vector(c) for c in o.bound_box]
+    bpy.context.view_layer.update()
+    pts = [ob.matrix_world @ Vector(c) for ob in objs for c in ob.bound_box]
     mn = Vector([min(p[i] for p in pts) for i in range(3)]); mx = Vector([max(p[i] for p in pts) for i in range(3)])
     ctr = (mn + mx) / 2; size = max((mx - mn).length, 0.5)
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); sc.collection.objects.link(cam); sc.camera = cam
     cam.data.clip_end = 1000
     sc.render.engine = "BLENDER_WORKBENCH"; sc.render.resolution_x = 800; sc.render.resolution_y = 600
     sc.display.shading.light = "STUDIO"; sc.display.shading.color_type = "MATERIAL"
-    views = {"three_quarter": (1.2, -1.4, 0.8), "front": (0, -2.0, 0.2), "side": (2.0, 0, 0.2), "top": (0, -0.01, 2.2)}
+    views = {"three_quarter": (1.2, -1.4, 0.8), "front": (0, -2.0, 0.2), "side": (2.0, 0, 0.2), "rear": (0, 2.0, 0.2), "top": (0, -0.01, 2.2)}
     out = []
     for vn, d in views.items():
         cam.location = ctr + Vector(d) * size
@@ -251,20 +265,8 @@ def render_previews(o, outdir, tag):
     return out
 
 
-def main():
-    argv = sys.argv[sys.argv.index("--") + 1:]
-    params_path, outdir = argv[0], argv[1]
-    spec = json.load(open(params_path))
-    family = spec["family"]; tag = spec.get("tag", "asset")
-    clean, errs = validate_params(family, spec["params"])
-    report = {"family": family, "seed": clean.get("seed"), "params": clean, "param_errors": errs, "ok": False}
-    os.makedirs(outdir, exist_ok=True)
-    if errs:
-        json.dump(report, open(os.path.join(outdir, "gen_report.json"), "w"), indent=1); sys.exit(3)
+def finish(o, clean, family, tag, outdir, report):
     import bpy
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    parts = FAMILIES[family](clean, tag)
-    o = join_and_ground(parts, tag)
     report["metrics"] = metrics(o)
     blend = os.path.join(outdir, tag + ".blend"); fbx = os.path.join(outdir, tag + ".fbx"); glb = os.path.join(outdir, tag + ".glb")
     bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o
@@ -281,6 +283,74 @@ def main():
     bpy.ops.wm.save_as_mainfile(filepath=blend); report["blend"] = os.path.basename(blend)
     report["ok"] = True
     json.dump(report, open(os.path.join(outdir, "gen_report.json"), "w"), indent=1)
+
+
+def _view3d_all(bpy, shading="MATERIAL"):
+    """Frame everything in every visible 3D viewport (live mode only)."""
+    for win in bpy.context.window_manager.windows:
+        for area in win.screen.areas:
+            if area.type != "VIEW_3D": continue
+            sp = area.spaces.active
+            try: sp.shading.type = shading
+            except Exception: pass
+            region = next((r for r in area.regions if r.type == "WINDOW"), None)
+            if region:
+                try:
+                    with bpy.context.temp_override(window=win, area=area, region=region):
+                        bpy.ops.view3d.view_all(center=False)
+                except Exception:
+                    pass
+            area.tag_redraw()
+
+
+def live(clean, family, tag, outdir, report, delay):
+    """Mode A (Live Blender): same trusted operations, executed one component per timer tick in a VISIBLE Blender
+    window so the owner can watch. Writes live_stages.json. Quits when done. No model-written code."""
+    import bpy, time
+    stages = []
+    def stage(name):
+        stages.append({"t": round(time.time(), 2), "stage": name}); json.dump(stages, open(os.path.join(outdir, "live_stages.json"), "w"), indent=1)
+    gen = FAMILIES[family](clean, tag); parts = []; state = {"phase": "start"}
+    def step():
+        try:
+            if state["phase"] == "start":
+                for ob in list(bpy.data.objects): bpy.data.objects.remove(ob)
+                stage("geometry creation started"); state["phase"] = "parts"; return delay
+            if state["phase"] == "parts":
+                try:
+                    p = next(gen); parts.append(p); stage("component placed: " + p.name); _view3d_all(bpy); return delay
+                except StopIteration:
+                    state["phase"] = "join"; stage("materials applied (%d parts)" % len(parts)); return delay
+            if state["phase"] == "join":
+                o = join_and_ground(parts, tag); state["o"] = o; stage("joined, origin grounded at base centre"); _view3d_all(bpy); state["phase"] = "finish"; return delay * 2
+            if state["phase"] == "finish":
+                stage("exporting FBX/GLB, rendering previews, saving .blend"); finish(state["o"], clean, family, tag, outdir, report); stage("done")
+                state["phase"] = "quit"; return max(delay * 2, 1.0)
+            bpy.ops.wm.quit_blender(); return None
+        except Exception as e:
+            report["live_error"] = repr(e)[:500]; json.dump(report, open(os.path.join(outdir, "gen_report.json"), "w"), indent=1)
+            bpy.ops.wm.quit_blender(); return None
+    bpy.app.timers.register(step, first_interval=1.5)
+
+
+def main():
+    argv = sys.argv[sys.argv.index("--") + 1:]
+    params_path, outdir = argv[0], argv[1]
+    live_delay = float(argv[argv.index("--live") + 1]) if "--live" in argv else None
+    spec = json.load(open(params_path))
+    family = spec["family"]; tag = spec.get("tag", "asset")
+    clean, errs = validate_params(family, spec["params"])
+    report = {"family": family, "seed": clean.get("seed"), "params": clean, "param_errors": errs, "ok": False, "live": live_delay is not None}
+    os.makedirs(outdir, exist_ok=True)
+    if errs:
+        json.dump(report, open(os.path.join(outdir, "gen_report.json"), "w"), indent=1); sys.exit(3)
+    import bpy
+    if live_delay is not None and not bpy.app.background:
+        live(clean, family, tag, outdir, report, max(0.0, min(live_delay, 10.0))); return
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    parts = list(FAMILIES[family](clean, tag))
+    o = join_and_ground(parts, tag)
+    finish(o, clean, family, tag, outdir, report)
 
 
 if __name__ == "__main__":

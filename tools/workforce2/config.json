@@ -19,9 +19,18 @@
     "gpu_temp_pause_c": 83,
     "min_free_ram_mb": 3000,
     "min_free_disk_gb": 20,
-    "max_vram_mib": 11800
+    "max_vram_mib": 11800,
+    "max_output_gb": 0
   },
   "candidate_variants": 3,
   "resource_log_s": 30,
-  "pause_poll_s": 5
+  "pause_poll_s": 5,
+  "library_root": "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production-library",
+  "view_mode": "preview",
+  "exit_when_queue_empty": true,
+  "live_step_delay_s": 0.6,
+  "max_tasks_per_run": 0,
+  "studio": {
+    "supervisor_auto": false
+  }
 }

@@ -47,6 +47,9 @@ def check_eligibility(rev_dir):
         return False, "blocked: missing fields %s" % missing, c
     if not c["_description"].strip() and not c["_images"] and not c.get("dimensions_m"):
         return False, "blocked: no images, no description and no dimensions", c
+    dec = owner_decision(rev_dir)
+    if dec.get("decision") in ("rejected", "changes_requested"):
+        return False, "rejected: owner decision '%s'%s" % (dec["decision"], (": " + dec["note"]) if dec.get("note") else ""), c
     if c.get("disposable_test") is True:
         return True, "disposable technical test concept (no owner approval needed)", c
     ap = pathlib.Path(rev_dir) / "approval.json"
@@ -73,3 +76,28 @@ def discover(concepts_root):
         revs = sorted(p for p in cdir.iterdir() if p.is_dir() and p.name.startswith("revision-"))
         if revs: out.append(str(revs[-1]))  # newest revision only; older revisions never auto-run
     return out
+
+
+def owner_decision(rev_dir):
+    """owner_decision.json (not part of the content hash): {decision: undecided|changes_requested|rejected, note, ts}."""
+    p = pathlib.Path(rev_dir) / "owner_decision.json"
+    try:
+        return json.loads(p.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+def write_approval(rev_dir, typed_id, via):
+    """Records the OWNER's production approval for this exact revision + content hash.
+    Only called by human-operated tools (Approve-Concept.py, Asset Studio after the owner types the concept ID).
+    The worker and models never call this."""
+    import time
+    c = load_concept(rev_dir)
+    if typed_id.strip() != c["id"]:
+        raise ValueError("typed ID does not match the concept ID; nothing written")
+    if c.get("disposable_test") is True:
+        raise ValueError("disposable practice concepts do not take production approval")
+    a = {"approved_for_production": True, "approved_by": "owner", "concept_id": c["id"], "revision": c["revision"],
+         "content_hash": c["_hash"], "ts": time.time(), "via": via}
+    (pathlib.Path(rev_dir) / "approval.json").write_text(json.dumps(a, indent=1), encoding="utf-8")
+    return a

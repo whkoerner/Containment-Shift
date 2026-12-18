@@ -1,6 +1,6 @@
 # Starts the autonomous worker as a detached background process. Uses a PRIVATE localhost-only Ollama (127.0.0.1:11435, cloud off)
 # so your normal Ollama is never touched. Bounded by config max_hours. Safe to run twice (refuses a 2nd worker).
-param([string]$Config)
+param([string]$Config, [switch]$OllamaOnly)
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 if (-not $Config) { $Config = Join-Path $root 'config.json' }
 $cfg = Get-Content $Config -Raw | ConvertFrom-Json
@@ -19,6 +19,7 @@ if (-not $up) {
   for ($i=0; $i -lt 40; $i++) { Start-Sleep -Milliseconds 750; try { Invoke-RestMethod -TimeoutSec 2 "$($cfg.ollama_url)/api/version" | Out-Null; $up = $true; break } catch {} }
   if (-not $up) { Write-Host 'Private Ollama failed to start'; exit 2 }
 }
+if ($OllamaOnly) { Write-Host "Private Ollama ready at $($cfg.ollama_url)"; exit 0 }
 $py = (Get-Command python -ErrorAction Stop).Source
 $p = Start-Process -FilePath $py -ArgumentList @('-u',"`"$(Join-Path $root 'app\worker.py')`"",'--config',"`"$Config`"") -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $ws 'logs\worker.stdout.log') -RedirectStandardError (Join-Path $ws 'logs\worker.stderr.log')
 Write-Host "Worker started, PID $($p.Id). Log: $ws\logs\worker.log"

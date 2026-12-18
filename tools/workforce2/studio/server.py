@@ -1,0 +1,1084 @@
+"""Containment Shift - Asset Studio.
+
+A local control application for the existing Workforce 2.0 worker. Python standard library only (no new dependencies).
+It serves a single-page interface on 127.0.0.1 and opens it in a standalone Microsoft Edge app window.
+
+Design rules (see STUDIO.md):
+- The worker stays an independent background process. This app starts/pauses/stops it with the SAME tested scripts and
+  control files (Start-Workforce.ps1, Stop-Workforce.ps1, control/PAUSE, control/STOP). Closing the app never stops it.
+- One task database: <workspace>/tasks.db (wfdb). No second database.
+- Approvals are hash-bound and written only after an explicit owner action in the UI (typed concept ID / typed batch phrase).
+- The server listens on 127.0.0.1 only, checks the Host and Origin headers and requires a per-launch token on every API call.
+
+    python server.py            start (or reuse) the server and open the window
+    python server.py --no-window
+"""
+import sys, os, json, time, re, threading, secrets, shutil, subprocess, pathlib, zipfile, hashlib, urllib.request, urllib.parse, traceback, argparse, ctypes, base64
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+
+STUDIO = pathlib.Path(__file__).resolve().parent
+WF = STUDIO.parent
+sys.path.insert(0, str(WF / "app")); sys.path.insert(0, str(WF / "blender"))
+import concepts, wfdb, supervisor  # noqa: E402
+from worker import pid_alive, gpu_stats, ram_free_mb  # noqa: E402  (pure functions; importing does not start a worker)
+import hybrid  # noqa: E402
+
+IS_WIN = os.name == "nt"
+NOWIN = 0x08000000 if IS_WIN else 0
+PORT = int(os.environ.get("STUDIO_PORT", "8765"))
+STATE = STUDIO / "state"; STATE.mkdir(exist_ok=True)
+CONFIG = pathlib.Path(os.environ.get("STUDIO_CONFIG", str(WF / "config.json")))
+TOKEN = secrets.token_urlsafe(24)
+IMG_EXT = (".png", ".jpg", ".jpeg", ".webp")
+TXT_EXT = (".txt", ".md", ".markdown")
+LAST_REQ = [time.time()]
+JOBS = {}
+LOCK = threading.Lock()
+
+
+# ------------------------------------------------------------------ config
+def cfg():
+    return json.loads(CONFIG.read_text(encoding="utf-8"))
+
+
+def save_cfg(c):
+    bak = STATE / "config-backups"; bak.mkdir(exist_ok=True)
+    shutil.copy2(CONFIG, bak / ("config-%s.json" % time.strftime("%Y%m%d-%H%M%S")))
+    for old in sorted(bak.iterdir())[:-10]: old.unlink()
+    tmp = CONFIG.with_suffix(".tmp"); tmp.write_text(json.dumps(c, indent=2), encoding="utf-8"); os.replace(tmp, CONFIG)
+
+
+def ws(): return pathlib.Path(cfg()["workspace"])
+def croot(): return pathlib.Path(cfg()["concepts_root"])
+def inbox(): d = ws() / "Inbox"; d.mkdir(parents=True, exist_ok=True); return d
+def db(): return wfdb.DB(str(ws() / "tasks.db"))
+
+
+def lib_root():
+    c = cfg(); p = c.get("library_root") or str(WF / "production-library")
+    return pathlib.Path(p)
+
+
+# Settings the owner may change, with safe bounds. Hardware protections can be tightened, never removed.
+BOUNDS = {"max_hours": (0.05, 24), "candidate_variants": (1, 6), "max_repair_attempts": (0, 8), "max_tasks_per_run": (0, 1000),
+          "supervisor_interval_min": (15, 1440), "live_step_delay_s": (0, 10), "blender_timeout_s": (60, 1800), "max_triangles": (500, 200000)}
+LIMIT_BOUNDS = {"gpu_temp_pause_c": (55, 87), "min_free_ram_mb": (1500, 30000), "min_free_disk_gb": (5, 2000), "max_vram_mib": (2000, 11800), "max_output_gb": (0, 2000)}
+VIEW_MODES = ("live", "preview", "background")
+DEFAULTS = {"view_mode": "preview", "exit_when_queue_empty": True, "live_step_delay_s": 0.6, "max_tasks_per_run": 0, "studio": {"supervisor_auto": False}}
+
+
+def apply_settings(new):
+    c = cfg(); errs = []
+    for k, (lo, hi) in BOUNDS.items():
+        if k in new:
+            try:
+                v = float(new[k]); v = int(v) if k not in ("max_hours", "live_step_delay_s") else v
+                if not lo <= v <= hi: raise ValueError
+                c[k] = v
+            except (TypeError, ValueError):
+                errs.append("%s must be between %s and %s" % (k, lo, hi))
+    for k, (lo, hi) in LIMIT_BOUNDS.items():
+        if k in (new.get("limits") or {}):
+            try:
+                v = float(new["limits"][k]); v = int(v) if k != "max_output_gb" else v
+                if not lo <= v <= hi: raise ValueError
+                c.setdefault("limits", {})[k] = v
+            except (TypeError, ValueError):
+                errs.append("limits.%s must be between %s and %s (hardware protections cannot be disabled)" % (k, lo, hi))
+    if "view_mode" in new:
+        if new["view_mode"] in VIEW_MODES: c["view_mode"] = new["view_mode"]
+        else: errs.append("view_mode must be one of %s" % (VIEW_MODES,))
+    if "exit_when_queue_empty" in new: c["exit_when_queue_empty"] = bool(new["exit_when_queue_empty"])
+    if "model" in new and new["model"]:
+        if not re.fullmatch(r"[\w.:\-/]{1,80}", new["model"]): errs.append("bad model name")
+        else: c.setdefault("models", {}); c["models"]["vision"] = c["models"]["planner"] = new["model"]
+    if "studio" in new:
+        st = c.setdefault("studio", {})
+        if "supervisor_auto" in new["studio"]: st["supervisor_auto"] = bool(new["studio"]["supervisor_auto"])
+    if errs: return False, errs
+    save_cfg(c); return True, c
+
+
+# ------------------------------------------------------------------ processes (Windows: tested PowerShell controls)
+def run_ps(script, *args, timeout=90):
+    cmd = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(WF / script)] + [str(a) for a in args]
+    p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, creationflags=NOWIN)
+    return p.returncode, (p.stdout + p.stderr)[-2000:]
+
+
+def worker_pid():
+    pf = ws() / "control" / "worker.pid"
+    try:
+        pid = int(pf.read_text().strip())
+        return pid if pid_alive(pid) else None
+    except Exception:
+        return None
+
+
+def read_status():
+    try: return json.loads((ws() / "control" / "status.json").read_text(encoding="utf-8"))
+    except Exception: return {}
+
+
+def worker_state():
+    pid = worker_pid(); ctl = ws() / "control"; st = read_status()
+    paused = (ctl / "PAUSE").exists(); stopping = (ctl / "STOP").exists()
+    if not pid: state = "stopped"
+    elif stopping: state = "stopping"
+    elif paused: state = "paused"
+    else: state = "running"
+    return {"state": state, "pid": pid, "paused_flag": paused, "stop_flag": stopping, "status": st,
+            "elapsed_s": round(time.time() - st["started"]) if pid and st.get("started") else None}
+
+
+def ollama_up(url, timeout=2):
+    try:
+        with urllib.request.urlopen(url.rstrip("/") + "/api/version", timeout=timeout) as r: return json.loads(r.read()).get("version")
+    except Exception:
+        return None
+
+
+def ensure_private_ollama():
+    c = cfg()
+    if ollama_up(c["ollama_url"]): return True, "running"
+    if IS_WIN:
+        rc, out = run_ps("Start-Workforce.ps1", "-Config", CONFIG, "-OllamaOnly", timeout=60)
+        return bool(ollama_up(c["ollama_url"], 4)), out
+    return False, "private Ollama not reachable"
+
+
+def worker_action(action):
+    c = cfg(); ctl = ws() / "control"; ctl.mkdir(parents=True, exist_ok=True)
+    before = worker_state()
+    if action == "start":
+        if before["state"] != "stopped" and not (before["state"] == "stopping"):
+            return False, "worker already running (pid %s)" % before["pid"]
+        if IS_WIN:
+            rc, out = run_ps("Start-Workforce.ps1", "-Config", CONFIG, timeout=90)
+        else:  # sandbox / non-Windows equivalent of Start-Workforce.ps1
+            for f in ("STOP", "PAUSE"): (ctl / f).unlink(missing_ok=True)
+            subprocess.Popen([sys.executable, "-u", str(WF / "app" / "worker.py"), "--config", str(CONFIG)], stdout=open(ws() / "logs" / "worker.stdout.log", "a"),
+                             stderr=subprocess.STDOUT, start_new_session=True); out = "started"
+        for _ in range(40):
+            if worker_pid(): break
+            time.sleep(0.5)
+        return bool(worker_pid()), out
+    if action == "pause":
+        (ctl / "PAUSE").touch(); return True, "pause flag set; active work pauses at the next safe step"
+    if action == "resume":
+        (ctl / "PAUSE").unlink(missing_ok=True); return True, "resumed"
+    if action == "stop":
+        (ctl / "STOP").touch(); return True, "safe stop requested; the worker finishes its current step and exits"
+    if action == "emergency":
+        if IS_WIN:
+            rc, out = run_ps("Stop-Workforce.ps1", "-Config", CONFIG, "-Emergency")
+            rc2, out2 = run_ps("Stop-Workforce.ps1", "-Config", CONFIG, "-StopOllama"); out += "\n" + out2
+        else:
+            pid = worker_pid(); out = "no worker"
+            if pid:
+                import signal
+                try: os.killpg(os.getpgid(pid), signal.SIGKILL)
+                except Exception: os.kill(pid, signal.SIGKILL)
+                (ctl / "worker.pid").unlink(missing_ok=True); out = "killed %d" % pid
+        time.sleep(1)
+        return worker_pid() is None, out
+    if action == "stop_ollama":
+        if worker_pid(): return False, "stop the worker first"
+        if IS_WIN: rc, out = run_ps("Stop-Workforce.ps1", "-Config", CONFIG, "-StopOllama"); return True, out
+        return True, "n/a"
+    return False, "unknown action"
+
+
+# ------------------------------------------------------------------ Windows process list (for monitoring workforce-owned Blender)
+def process_table():
+    if not IS_WIN: return []
+    from ctypes import wintypes
+    class PE(ctypes.Structure):
+        _fields_ = [("dwSize", wintypes.DWORD), ("cntUsage", wintypes.DWORD), ("pid", wintypes.DWORD), ("heap", ctypes.c_size_t),
+                    ("mod", wintypes.DWORD), ("threads", wintypes.DWORD), ("ppid", wintypes.DWORD), ("prio", ctypes.c_long), ("flags", wintypes.DWORD), ("exe", ctypes.c_wchar * 260)]
+    k = ctypes.windll.kernel32; snap = k.CreateToolhelp32Snapshot(2, 0); out = []
+    e = PE(); e.dwSize = ctypes.sizeof(PE)
+    if k.Process32FirstW(snap, ctypes.byref(e)):
+        while True:
+            out.append((e.pid, e.ppid, e.exe))
+            if not k.Process32NextW(snap, ctypes.byref(e)): break
+    k.CloseHandle(snap); return out
+
+
+def blender_status():
+    procs = process_table(); wp = worker_pid()
+    all_b = [p for p in procs if p[2].lower().startswith("blender")]
+    owned = [p[0] for p in all_b if wp and p[1] == wp]
+    return {"exe": cfg()["blender_exe"], "installed": pathlib.Path(cfg()["blender_exe"]).exists(), "blender_processes": len(all_b), "workforce_blender_pids": owned}
+
+
+def gpu_full():
+    try:
+        o = subprocess.run(["nvidia-smi", "--query-gpu=name,utilization.gpu,temperature.gpu,memory.used,memory.total", "--format=csv,noheader,nounits"],
+                           capture_output=True, text=True, timeout=8, creationflags=NOWIN).stdout.strip().splitlines()[0]
+        n, u, t, mu, mt = [x.strip() for x in o.split(",")]
+        return {"name": n, "util_pct": int(u), "temp_c": int(t), "vram_used_mib": int(mu), "vram_total_mib": int(mt)}
+    except Exception as e:
+        return {"error": "nvidia-smi unavailable: %r" % e}
+
+
+def ram_total_mb():
+    try:
+        class MS(ctypes.Structure):
+            _fields_ = [("l", ctypes.c_ulong), ("load", ctypes.c_ulong), ("tp", ctypes.c_ulonglong), ("ap", ctypes.c_ulonglong), ("tv", ctypes.c_ulonglong),
+                        ("av", ctypes.c_ulonglong), ("x1", ctypes.c_ulonglong), ("x2", ctypes.c_ulonglong), ("x3", ctypes.c_ulonglong)]
+        m = MS(); m.l = ctypes.sizeof(m); ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m)); return int(m.tp / 1048576)
+    except Exception:
+        try:
+            for ln in open("/proc/meminfo"):
+                if ln.startswith("MemTotal"): return int(ln.split()[1]) // 1024
+        except Exception: return None
+
+
+def monitor():
+    c = cfg(); d = db(); counts = d.counts(); w = worker_state()
+    private_v = ollama_up(c["ollama_url"]); loaded = []
+    if private_v:
+        try:
+            with urllib.request.urlopen(c["ollama_url"] + "/api/ps", timeout=3) as r: loaded = [m["name"] for m in json.loads(r.read()).get("models", [])]
+        except Exception: pass
+    return {"worker": w, "gpu": gpu_full(), "ram": {"free_mb": ram_free_mb(), "total_mb": ram_total_mb()},
+            "disk": {"free_gb": round(shutil.disk_usage(c["workspace"]).free / 1e9, 1)},
+            "ollama": {"private_url": c["ollama_url"], "private_version": private_v, "loaded_models": loaded, "user_instance_up": bool(ollama_up("http://127.0.0.1:11434", 1))},
+            "model": c["models"]["planner"], "blender": blender_status(), "counts": counts,
+            "tasks_awaiting_review": counts.get("awaiting_review", 0), "tasks_failed": counts.get("failed", 0),
+            "tasks_completed": counts.get("completed", 0) + counts.get("awaiting_review", 0), "limits": c.get("limits"), "max_hours": c["max_hours"]}
+
+
+# ------------------------------------------------------------------ files
+def safe_name(n):
+    n = re.sub(r"[^\w.\- ]+", "_", n).strip(" .")
+    return (n or "file")[:120]
+
+
+def safe_rel(rel):
+    parts = [safe_name(p) for p in re.split(r"[\\/]+", rel) if p not in ("", ".", "..")]
+    return pathlib.Path(*parts) if parts else pathlib.Path("file")
+
+
+def allowed_roots():
+    r = [ws().resolve(), STUDIO / "ui"]
+    if lib_root().exists(): r.append(lib_root().resolve())
+    return r
+
+
+def resolve_allowed(p):
+    try: rp = pathlib.Path(p).resolve()
+    except Exception: return None
+    for root in allowed_roots():
+        try: rp.relative_to(root); return rp
+        except ValueError: continue
+    return None
+
+
+def kind_of(name):
+    e = pathlib.Path(name).suffix.lower()
+    if e in IMG_EXT: return "image"
+    if e in TXT_EXT: return "text"
+    if e == ".json": return "json"
+    if e == ".zip": return "zip"
+    return "other"
+
+
+def extract_zip(zp, dest):
+    """Safe ZIP extraction: no absolute paths or '..', bounded count and size."""
+    out = []
+    with zipfile.ZipFile(zp) as z:
+        infos = [i for i in z.infolist() if not i.is_dir()]
+        if len(infos) > 2000: raise ValueError("zip has too many files")
+        if sum(i.file_size for i in infos) > 2_000_000_000: raise ValueError("zip too large when extracted")
+        for i in infos:
+            rel = safe_rel(i.filename)
+            if rel.parts and rel.parts[0] in ("__MACOSX",): continue
+            t = dest / rel; t.parent.mkdir(parents=True, exist_ok=True)
+            with z.open(i) as src, open(t, "wb") as dst: shutil.copyfileobj(src, dst)
+            out.append(t)
+    return out
+
+
+# ------------------------------------------------------------------ import & grouping
+VIEW_WORDS = r"(front|side|rear|back|left|right|top|bottom|three[ _-]?quarter|3q|3-4|34|perspective|persp|iso|isometric|view|angle|closeup|close|detail|ref|reference|turnaround|orthographic|ortho|copy)"
+
+
+def norm_stem(stem):
+    s = stem.lower()
+    s = re.sub(r"\b" + VIEW_WORDS + r"\b", " ", re.sub(r"[_\-.]+", " ", s))
+    s = re.sub(r"\b(v|rev|r)?\d+\b", " ", s)
+    s = re.sub(r"\s+", " ", s).strip()
+    return s
+
+
+GENERIC = re.compile(r"^(chatgpt image|image|img|dall e|screenshot|untitled|download|pasted|photo|generated image)\b.*")
+
+
+def list_batch(batch):
+    d = inbox() / safe_name(batch)
+    if not d.exists(): return []
+    files = []
+    for p in sorted(d.rglob("*")):
+        if p.is_dir() or "_originals" in p.relative_to(d).parts: continue
+        rel = p.relative_to(d).as_posix()
+        files.append({"rel": rel, "kind": kind_of(p.name), "size": p.stat().st_size, "path": str(p), "derived": p.name.endswith(".webp.png")})
+    return files
+
+
+def suggest_groups(batch, mode):
+    files = [f for f in list_batch(batch) if f["kind"] in ("image", "text", "json") and not (f["kind"] == "image" and f["rel"].lower().endswith(".webp"))]
+    imgs = [f for f in files if f["kind"] == "image"]; other = [f for f in files if f["kind"] != "image"]
+    note = ""
+    if mode == "one":
+        return [{"files": [f["rel"] for f in files], "why": "you chose: multiple views of one asset"}], note
+    groups = {}
+    folders = {pathlib.PurePosixPath(f["rel"]).parent.as_posix() for f in files}
+    if mode == "auto" and len(folders) > 1:
+        for f in files: groups.setdefault("dir:" + pathlib.PurePosixPath(f["rel"]).parent.as_posix(), []).append(f["rel"])
+        return [{"files": v, "why": "same folder (%s)" % k[4:]} for k, v in groups.items()], "grouped by folder"
+    if mode == "independent":
+        for f in imgs: groups[f["rel"]] = [f["rel"]]
+    else:
+        generic = 0
+        for f in imgs:
+            st = norm_stem(pathlib.PurePosixPath(f["rel"]).stem)
+            if not st or GENERIC.match(st): generic += 1; st = "single:" + f["rel"]
+            groups.setdefault(st, []).append(f["rel"])
+        if generic: note = "%d image(s) have generic names (e.g. ChatGPT downloads); kept separate. Use 'Ask Ollama' or regroup by hand if they show the same asset." % generic
+    # attach text/json by matching stem, else to the only group, else leave as its own group for the owner to assign
+    for f in other:
+        st = norm_stem(pathlib.PurePosixPath(f["rel"]).stem); hit = None
+        for k, v in groups.items():
+            if any(norm_stem(pathlib.PurePosixPath(x).stem) == st for x in v) or k == st: hit = k; break
+        if hit is None and len(groups) == 1: hit = next(iter(groups))
+        if hit is None: groups.setdefault("unassigned:" + f["rel"], []).append(f["rel"])
+        else: groups[hit].append(f["rel"])
+    out = [{"files": v, "why": ("unassigned description: assign it to a group" if k.startswith("unassigned:") else "same base name" if len(v) > 1 else "separate")} for k, v in groups.items()]
+    return out, note
+
+
+def next_concept_id():
+    root = croot(); root.mkdir(parents=True, exist_ok=True); n = 0
+    for p in root.iterdir():
+        m = re.fullmatch(r"CS-(\d{4})", p.name)
+        if m: n = max(n, int(m.group(1)))
+    return "CS-%04d" % (n + 1)
+
+
+KNOWN_FIELDS = ("name", "category", "dimensions_m", "required_features", "materials", "materials_colors", "backstory", "gameplay_purpose", "rigging",
+                "permitted_variations", "prohibited_changes", "library_tags", "candidate_variants", "max_triangles", "priority", "description", "notes")
+
+
+def new_revision_dir(cid):
+    cd = croot() / cid; cd.mkdir(parents=True, exist_ok=True)
+    rev = len([p for p in cd.iterdir() if p.is_dir() and p.name.startswith("revision-")]) + 1
+    d = cd / ("revision-%03d" % rev); d.mkdir(); return d, rev
+
+
+def create_concept(batch, group, disposable):
+    bdir = inbox() / safe_name(batch)
+    cid = (group.get("id") or "").strip().upper() or next_concept_id()
+    if not re.fullmatch(r"[A-Z0-9][A-Z0-9\-]{1,40}", cid): raise ValueError("concept ID may use A-Z, 0-9 and '-'")
+    d, rev = new_revision_dir(cid)
+    c = {"id": cid, "revision": rev, "status": "Draft", "reference_images": [], "original_images": [], "source": {"batch": batch, "files": group["files"], "imported": time.strftime("%Y-%m-%d %H:%M:%S")}}
+    desc = []
+    for rel in group["files"]:
+        src = bdir / safe_rel(rel)
+        if not src.exists(): continue
+        k = kind_of(src.name); name = safe_name(src.name)
+        if (d / name).exists(): name = "%s_%s" % (hashlib.sha1(rel.encode()).hexdigest()[:6], name)
+        if k == "image":
+            shutil.copy2(src, d / name)  # byte-identical copy of the original
+            c["original_images"].append(name)
+            if src.suffix.lower() == ".webp":
+                conv = bdir / safe_rel(rel + ".png")
+                if conv.exists(): shutil.copy2(conv, d / (name + ".png")); c["reference_images"].append(name + ".png")
+            else:
+                c["reference_images"].append(name)
+            # a browser-converted PNG of a WEBP is attached automatically above
+        elif k == "text":
+            desc.append("<!-- from %s -->\n%s" % (rel, src.read_text(encoding="utf-8", errors="replace")))
+        elif k == "json":
+            try:
+                j = json.loads(src.read_text(encoding="utf-8"))
+                if isinstance(j, dict):
+                    for key in KNOWN_FIELDS:
+                        if key in j and key != "description": c[key] = j[key]
+                    if j.get("description"): desc.append(str(j["description"]))
+                    c["imported_json"] = {k2: v for k2, v in j.items() if k2 not in KNOWN_FIELDS and k2 not in ("id", "revision")}
+            except Exception as e:
+                c.setdefault("import_warnings", []).append("could not read %s: %r" % (rel, e))
+    for f in group["files"]:
+        if f.lower().endswith(".webp.png"): pass
+    if group.get("name"): c["name"] = group["name"].strip()[:120]
+    elif "name" not in c:
+        imgs = [f for f in group["files"] if kind_of(f) == "image"]
+        if imgs: c["name"] = pathlib.PurePosixPath(imgs[0]).stem[:120]; c["name_source"] = "file name (edit me)"
+    if disposable: c["disposable_test"] = True
+    (d / "concept.json").write_text(json.dumps(c, indent=1), encoding="utf-8")
+    if desc: (d / "description.md").write_text("\n\n".join(desc), encoding="utf-8")
+    return {"id": cid, "revision": rev, "rev_dir": str(d)}
+
+
+def concept_view(rev_dir, with_tasks=None):
+    d = pathlib.Path(rev_dir)
+    ok, reason, c = concepts.check_eligibility(d)
+    if c is None: return {"rev_dir": str(d), "error": reason}
+    raw = json.loads((d / "concept.json").read_text(encoding="utf-8"))
+    ap = None
+    try: ap = json.loads((d / "approval.json").read_text(encoding="utf-8"))
+    except Exception: pass
+    ext = None
+    try: ext = json.loads((d / "extraction.json").read_text(encoding="utf-8"))
+    except Exception: pass
+    dec = concepts.owner_decision(d)
+    if raw.get("disposable_test"): status = "Practice (disposable)"
+    elif dec.get("decision") == "rejected": status = "Rejected"
+    elif dec.get("decision") == "changes_requested": status = "Changes requested"
+    elif ap and ok: status = "Approved for production"
+    elif ap and not ok: status = "Approval outdated"
+    else: status = "Awaiting owner approval"
+    revs = sorted(p.name for p in d.parent.iterdir() if p.is_dir() and p.name.startswith("revision-"))
+    return {"rev_dir": str(d), "id": c["id"], "revision": c["revision"], "concept": raw, "description": c["_description"], "images": c["_images"],
+            "original_images": [str(d / x) for x in raw.get("original_images", []) if (d / x).exists()],
+            "eligible": ok, "eligibility": reason, "status": status, "approval": ap, "decision": dec, "extraction": ext, "hash": c["_hash"],
+            "revisions": revs, "latest": d.name == revs[-1], "proposed_method": propose_method(c),
+            "candidate_variants": raw.get("candidate_variants") or cfg().get("candidate_variants", 3)}
+
+
+def propose_method(c):
+    cat = (c.get("category") or "").lower()
+    if any(w in cat for w in ("creature", "character", "organic", "humanoid", "animal", "entity")):
+        return "Organic: NOT supported by the current worker (will be flagged for higher-level help, not faked)"
+    dims = c.get("dimensions_m") or {}
+    if all(dims.get(k) for k in "xyz") and (lib_root() / "registry.json").exists():
+        try:
+            d = hybrid.route(lib_root(), {"query_tags": c.get("library_tags") or [w for w in re.split(r"\W+", (c.get("name", "") + " " + cat).lower()) if len(w) > 2],
+                                          "target_dims": [dims["x"], dims["y"], dims["z"]], "max_triangles": c.get("max_triangles", 50000)})
+            if d["method"] == "A": return "A: modify free CC0 library asset '%s' (the model must confirm it is the same kind of object at run time), else C" % d["asset"]
+        except Exception:
+            pass
+    return "C: trusted parametric generator if a family fits (machinery, modular wall); otherwise flagged as unsupported"
+
+
+def all_concepts():
+    out = []
+    for rd in concepts.discover(croot()):
+        try: out.append(concept_view(rd))
+        except Exception as e: out.append({"rev_dir": rd, "error": repr(e)})
+    return out
+
+
+def save_concept(rev_dir, fields):
+    d = pathlib.Path(rev_dir); c = json.loads((d / "concept.json").read_text(encoding="utf-8"))
+    errs = []
+    new = dict(c)
+    for k in ("name", "category", "backstory", "gameplay_purpose", "rigging", "notes"):
+        if k in fields:
+            v = str(fields[k] or "").strip()
+            if v: new[k] = v[:4000]
+            else: new.pop(k, None)
+    for k in ("required_features", "materials", "permitted_variations", "prohibited_changes", "library_tags"):
+        if k in fields:
+            v = fields[k]
+            if isinstance(v, str): v = [x.strip() for x in re.split(r"[\n;]+", v) if x.strip()]
+            if v: new[k] = v[:50]
+            else: new.pop(k, None)
+    if "dimensions_m" in fields:
+        dm = fields["dimensions_m"] or {}
+        vals = {}
+        for a in "xyz":
+            x = dm.get(a)
+            if x in (None, ""): continue
+            try:
+                x = float(x); assert 0.01 <= x <= 100; vals[a] = x
+            except Exception: errs.append("dimension %s must be a number between 0.01 and 100 m" % a)
+        if vals and len(vals) < 3: errs.append("give all three dimensions or none")
+        if len(vals) == 3: new["dimensions_m"] = vals
+        elif not vals: new.pop("dimensions_m", None)
+    for k, lo, hi in (("candidate_variants", 1, 6), ("max_triangles", 500, 200000), ("priority", 1, 9)):
+        if k in fields and fields[k] not in (None, ""):
+            try:
+                v = int(fields[k]); assert lo <= v <= hi; new[k] = v
+            except Exception: errs.append("%s must be %s..%s" % (k, lo, hi))
+    if "disposable" in fields:
+        if fields["disposable"]: new["disposable_test"] = True
+        else: new.pop("disposable_test", None)
+    if errs: return False, errs, None
+    desc = fields.get("description")
+    approved = (d / "approval.json").exists()
+    if approved:  # never edit an approved revision: create the next one; approval does not carry over
+        nd, rev = new_revision_dir(c["id"])
+        for p in d.iterdir():
+            if p.is_file() and p.name not in ("approval.json", "owner_decision.json", "concept.json"): shutil.copy2(p, nd / p.name)
+        new["revision"] = rev; new["status"] = "Draft"; new["derived_from_revision"] = c["revision"]
+        d = nd
+    (d / "concept.json").write_text(json.dumps(new, indent=1), encoding="utf-8")
+    if desc is not None: (d / "description.md").write_text(str(desc), encoding="utf-8")
+    return True, ("new revision created (approval does not carry over)" if approved else "saved"), str(d)
+
+
+# ------------------------------------------------------------------ Ollama vision extraction (results shown for owner review; never auto-applied)
+EXTRACT_SCHEMA = {"type": "object", "required": ["concept_name", "asset_category", "visible_text", "visual_characteristics", "required_features", "materials",
+                                                 "dimensions_m", "conflicts", "unclear", "views_present", "multiple_distinct_assets"],
+                  "properties": {"concept_name": {"type": ["string", "null"]}, "asset_category": {"type": ["string", "null"]},
+                                 "visible_text": {"type": "string"}, "visual_characteristics": {"type": "array", "items": {"type": "string"}},
+                                 "dimensions_m": {"type": ["object", "null"], "properties": {"x": {"type": ["number", "null"]}, "y": {"type": ["number", "null"]}, "z": {"type": ["number", "null"]}}},
+                                 "dimension_notes": {"type": ["string", "null"]}, "required_features": {"type": "array", "items": {"type": "string"}},
+                                 "materials": {"type": "array", "items": {"type": "string"}}, "colors": {"type": "array", "items": {"type": "string"}},
+                                 "backstory": {"type": ["string", "null"]}, "gameplay_purpose": {"type": ["string", "null"]}, "rigging_requirements": {"type": ["string", "null"]},
+                                 "permitted_variations": {"type": "array", "items": {"type": "string"}}, "prohibited_changes": {"type": "array", "items": {"type": "string"}},
+                                 "triangle_budget": {"type": ["string", "null"]}, "views_present": {"type": "array", "items": {"type": "string"}},
+                                 "multiple_distinct_assets": {"type": "boolean"}, "conflicts": {"type": "array", "items": {"type": "string"}},
+                                 "unclear": {"type": "array", "items": {"type": "string"}}}}
+
+
+def ollama_json(model, prompt, schema, images, timeout=600):
+    body = {"model": model, "messages": [{"role": "user", "content": prompt, "images": [base64.b64encode(open(p, "rb").read()).decode() for p in images]}],
+            "stream": False, "think": False, "format": schema, "keep_alive": "10m", "options": {"num_ctx": 8192, "temperature": 0.1}}
+    req = urllib.request.Request(cfg()["ollama_url"].rstrip("/") + "/api/chat", data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as r: return json.loads(json.loads(r.read())["message"]["content"])
+
+
+def job(fn, *a):
+    jid = secrets.token_hex(6); JOBS[jid] = {"status": "running", "started": time.time()}
+    def run():
+        try: JOBS[jid].update(status="done", result=fn(*a))
+        except Exception as e: JOBS[jid].update(status="error", error="%r" % e, trace=traceback.format_exc()[-1500:])
+        JOBS[jid]["seconds"] = round(time.time() - JOBS[jid]["started"], 1)
+    threading.Thread(target=run, daemon=True).start(); return jid
+
+
+def extract(rev_dir):
+    d = pathlib.Path(rev_dir); c = concepts.load_concept(d)
+    if not c["_images"]: raise ValueError("this concept has no model-readable image (PNG/JPEG)")
+    ok, msg = ensure_private_ollama()
+    if not ok: raise RuntimeError("private Ollama is not running: %s" % msg)
+    model = cfg()["models"]["vision"]; t = time.time()
+    prompt = ("You are reading game concept artwork (possibly a concept sheet with written notes) for a 3D production pipeline. Extract ONLY what is visible "
+              "or written. Copy all readable written text verbatim into visible_text. Use null or [] when something is not shown; NEVER invent requirements. "
+              "Report dimensions in metres only if they are written (dimension_notes: where they came from). "
+              "List every contradiction (between parts of the image, or between the image and the written description below) under conflicts, and do NOT resolve it. "
+              "List anything ambiguous under unclear. views_present: e.g. front, side, rear, three-quarter, detail. multiple_distinct_assets: true if the board shows several different objects.\n\n"
+              "WRITTEN DESCRIPTION SUPPLIED WITH THE IMAGE(S):\n" + (c["_description"][:4000] or "(none)"))
+    res = ollama_json(model, prompt, EXTRACT_SCHEMA, c["_images"][:4])
+    rec = {"model": model, "ts": time.strftime("%Y-%m-%d %H:%M:%S"), "seconds": round(time.time() - t, 1), "images": [pathlib.Path(p).name for p in c["_images"][:4]],
+           "status": "UNVERIFIED model reading; the owner reviews and applies fields", "result": res}
+    (d / "extraction.json").write_text(json.dumps(rec, indent=1), encoding="utf-8")
+    return rec
+
+
+def vision_grouping(batch):
+    imgs = [f for f in list_batch(batch) if f["kind"] == "image" and not f["rel"].lower().endswith(".webp")][:8]
+    if len(imgs) < 2: raise ValueError("need at least two images")
+    ok, msg = ensure_private_ollama()
+    if not ok: raise RuntimeError("private Ollama is not running: %s" % msg)
+    sch = {"type": "object", "required": ["groups", "reasons"], "properties": {"groups": {"type": "array", "items": {"type": "array", "items": {"type": "integer"}}}, "reasons": {"type": "array", "items": {"type": "string"}}}}
+    res = ollama_json(cfg()["models"]["vision"], "These %d images are numbered 0..%d in order. Group images that show the SAME single object/creature/room "
+                      "(for example front, side and rear views of one design). Different designs go in different groups. Every index appears in exactly one group." % (len(imgs), len(imgs) - 1),
+                      sch, [f["path"] for f in imgs])
+    seen = set(); groups = []
+    for g in res.get("groups", []):
+        g2 = [i for i in g if isinstance(i, int) and 0 <= i < len(imgs) and i not in seen]; seen.update(g2)
+        if g2: groups.append({"files": [imgs[i]["rel"] for i in g2], "why": "Ollama suggestion (check it)"})
+    for i, f in enumerate(imgs):
+        if i not in seen: groups.append({"files": [f["rel"]], "why": "not placed by Ollama"})
+    return {"groups": groups, "reasons": res.get("reasons", [])}
+
+
+# ------------------------------------------------------------------ gallery
+def gallery():
+    ar = ws() / "awaiting_review"; items = []
+    if not ar.exists(): return items
+    reviews = latest_supervisor_review()
+    for d in sorted((p for p in ar.iterdir() if p.is_dir()), key=lambda p: p.stat().st_mtime, reverse=True):
+        try: rec = json.loads((d / "asset_record.json").read_text(encoding="utf-8"))
+        except Exception: continue
+        try: own = json.loads((d / "owner_review.json").read_text(encoding="utf-8"))
+        except Exception: own = {}
+        cands = rec.get("candidates") or [{"name": "candidate_1", "dir": ".", "valid": True, "previews": [p for p in rec.get("files", []) if p.endswith(".png")],
+                                            "dims_m": (rec.get("validation") or {}).get("dims"), "tris": (rec.get("validation") or {}).get("tris"),
+                                            "fbx": next((p for p in rec.get("files", []) if p.endswith(".fbx")), None), "blend": next((p for p in rec.get("files", []) if p.endswith(".blend")), None)}]
+        views = []
+        for cd in cands:
+            base = (d / cd["dir"]) if not os.path.isabs(cd["dir"]) else pathlib.Path(cd["dir"])
+            pv = {}
+            for p in cd.get("previews") or []:
+                for v in ("front", "side", "rear", "three_quarter", "top"):
+                    if p.endswith("_%s.png" % v): pv[v] = str(base / p)
+            lic = None
+            if (base / "provenance.json").exists():
+                try: lic = json.loads((base / "provenance.json").read_text())
+                except Exception: pass
+            views.append(dict(cd, base=str(base), renders=pv, license=lic or rec.get("provenance"), owner=own.get(cd["name"])))
+        items.append({"item": d.name, "dir": str(d), "record": rec, "candidates": views, "practice": bool(rec.get("disposable")),
+                      "reference_images": rec.get("reference_images") or [], "supervisor_review": reviews.get(d.name)})
+    return items
+
+
+def latest_supervisor_review():
+    out = {}
+    sd = ws() / "supervisor"
+    if not sd.exists(): return out
+    for p in sorted(sd.glob("*/review.md")):
+        txt = p.read_text(encoding="utf-8", errors="replace")
+        for line in txt.splitlines():
+            m = re.match(r"^#+\s*(\S+_r\d{3})\b", line)
+            if m: out[m.group(1)] = {"package": p.parent.name, "text": txt[:6000]}
+    return out
+
+
+def item_dir(item):
+    d = (ws() / "awaiting_review" / safe_name(item)).resolve()
+    if not (d / "asset_record.json").exists(): raise ValueError("unknown item")
+    return d
+
+
+def item_rev_dir(rec):
+    return rec.get("rev_dir") or str(croot() / rec["concept_id"] / ("revision-%03d" % rec["revision"]))
+
+
+def owner_review(item, cand, decision, note):
+    d = item_dir(item); p = d / "owner_review.json"
+    own = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+    if decision == "clear": own.pop(cand, None)
+    else: own[cand] = {"decision": decision, "note": note, "ts": time.strftime("%Y-%m-%d %H:%M:%S"), "by": "owner (Asset Studio)"}
+    p.write_text(json.dumps(own, indent=1), encoding="utf-8")
+    # task state follows the owner decision (files are never moved into Unity)
+    rec = json.loads((d / "asset_record.json").read_text(encoding="utf-8")); dd = db()
+    rows = [r for r in dd.all() if r["concept_id"] == rec["concept_id"] and r["revision"] == rec["revision"] and (r.get("kind") or "produce") == "produce" and r["state"] in ("awaiting_review", "completed", "rejected")]
+    decs = [v["decision"] for v in own.values()]
+    for r in rows:
+        if "accept" in decs: dd.set(r["id"], "completed")
+        elif decs and all(x == "reject" for x in decs): dd.set(r["id"], "rejected")
+        else: dd.set(r["id"], "awaiting_review")
+    return own
+
+
+# ------------------------------------------------------------------ Claude supervisor
+def claude_cli():
+    cands = [shutil.which("claude")]
+    if IS_WIN:
+        h = pathlib.Path(os.environ.get("USERPROFILE", "~"))
+        cands += [str(h / ".local" / "bin" / "claude.exe"), str(pathlib.Path(os.environ.get("APPDATA", "")) / "npm" / "claude.cmd")]
+    for c in cands:
+        if c and pathlib.Path(c).exists(): return c
+    return None
+
+
+SUP = {"last_review": None, "last_result": None, "running": False}
+
+
+def supervisor_info():
+    c = cfg(); st = c.get("studio", {}); cli = claude_cli()
+    pk = supervisor.list_packages(ws())
+    latest = None
+    for p in pk:
+        if p["has_review"]:
+            latest = {"package": p["name"], "text": (ws() / "supervisor" / p["name"] / "review.md").read_text(encoding="utf-8", errors="replace")[:8000]}; break
+    interval = c["supervisor_interval_min"]
+    last = SUP["last_review"] or (time.mktime(time.strptime(pk[0]["created"], "%Y-%m-%d %H:%M:%S")) if pk and pk[0].get("created") else None)
+    return {"cli": cli, "available": bool(cli), "auto": bool(st.get("supervisor_auto")), "interval_min": interval, "packages": pk[:50],
+            "awaiting": sum(1 for p in pk if p["status"] == "awaiting_supervisor_review"), "latest_review": latest, "running": SUP["running"],
+            "last_result": SUP["last_result"], "next_review": (last + interval * 60) if last else None,
+            "how": ("Claude Code CLI found: 'Review now' runs `claude -p` (read-only tools) on the newest package. Uses your normal Claude login and usage limits." if cli else
+                    "Claude Code CLI not found on this computer. Packages are written every interval and wait for review (by a Claude session you start, or by you). The worker never waits for Claude.")}
+
+
+def package_now(reason="manual"):
+    return supervisor.write_package(ws(), db(), True, {"gpu": gpu_stats(), "free_ram_mb": ram_free_mb()}, reason)
+
+
+def review_now():
+    if SUP["running"]: return {"status": "already running"}
+    pkg = pathlib.Path(package_now("review requested"))
+    cli = claude_cli()
+    if not cli:
+        SUP["last_result"] = "package %s written; awaiting supervisor review (no Claude CLI on this computer)" % pkg.name
+        return {"status": "awaiting_supervisor_review", "package": pkg.name}
+    def run():
+        SUP["running"] = True
+        try:
+            prompt = ("You are the hourly production supervisor for Containment Shift's local asset workforce. Read summary.md and package.json in this folder, then the "
+                      "candidate folders listed there (renders, asset_record.json, validation.json, provenance). Review ONLY finished candidates, reference fidelity, "
+                      "recurring failures, technical validation, resource issues and systemic modelling problems. Do not redo routine modelling. For each item write a "
+                      "heading '## <dir name>' with specific deficiencies and recommended improvements. Do not approve anything; approvals belong to the owner. Output markdown only.")
+            p = subprocess.run([cli, "-p", prompt, "--allowedTools", "Read,Glob,Grep", "--add-dir", str(ws() / "awaiting_review")], cwd=str(pkg),
+                               capture_output=True, text=True, timeout=1800, creationflags=NOWIN)
+            out = (p.stdout or "") + ("\n\nstderr: " + p.stderr[-1500:] if p.returncode else "")
+            if p.returncode == 0 and out.strip():
+                (pkg / "review.md").write_text(out, encoding="utf-8")
+                m = json.loads((pkg / "package.json").read_text()); m["status"] = "reviewed"; m["reviewed_by"] = "Claude Code CLI"; (pkg / "package.json").write_text(json.dumps(m, indent=1))
+                SUP["last_result"] = "reviewed %s" % pkg.name
+            else:
+                SUP["last_result"] = "Claude CLI did not complete (rc %s). Package left awaiting review. %s" % (p.returncode, out[-500:])
+        except Exception as e:
+            SUP["last_result"] = "Claude CLI error: %r (package left awaiting review)" % e
+        finally:
+            SUP["running"] = False; SUP["last_review"] = time.time()
+    threading.Thread(target=run, daemon=True).start()
+    return {"status": "started", "package": pkg.name}
+
+
+def scheduler():
+    while True:
+        time.sleep(30)
+        try:
+            c = cfg()
+            if not c.get("studio", {}).get("supervisor_auto"): continue
+            last = SUP["last_review"] or 0
+            if time.time() - last >= c["supervisor_interval_min"] * 60 and worker_pid():
+                SUP["last_review"] = time.time(); review_now()
+        except Exception:
+            pass
+
+
+# ------------------------------------------------------------------ setup check
+def setup_check():
+    c = cfg(); res = []
+    def add(name, ok, detail, fix=""): res.append({"name": name, "ok": bool(ok), "detail": str(detail)[:400], "fix": fix})
+    add("Python", sys.version_info >= (3, 10), sys.version.split()[0], "Install Python 3.10+ from python.org")
+    oexe = pathlib.Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Ollama" / "ollama.exe"
+    add("Ollama installed", oexe.exists() or not IS_WIN, str(oexe), "Install Ollama from ollama.com")
+    pv = ollama_up(c["ollama_url"])
+    add("Workforce Ollama (private, localhost only)", pv, ("version %s at %s" % (pv, c["ollama_url"])) if pv else "not running (it starts automatically with Start or Extract)", "")
+    models = []
+    for url in (c["ollama_url"], "http://127.0.0.1:11434"):
+        try:
+            with urllib.request.urlopen(url + "/api/tags", timeout=3) as r: models = [m["name"] for m in json.loads(r.read())["models"]]; break
+        except Exception: pass
+    want = c["models"]["planner"]
+    add("Configured model available", want in models, "%s (%s)" % (want, "found" if want in models else "models seen: %s" % ", ".join(models[:8]) or "Ollama not reachable"),
+        "ollama pull %s" % want)
+    be = pathlib.Path(c["blender_exe"])
+    add("Blender installed", be.exists(), str(be), "Install Blender 5.x or fix blender_exe in Settings")
+    for name, p in (("Production folder writable", ws()), ("Concepts folder writable", croot())):
+        try:
+            p.mkdir(parents=True, exist_ok=True); t = p / ".studio_write_test"; t.write_text("x"); t.unlink(); add(name, True, str(p))
+        except Exception as e: add(name, False, "%s: %r" % (p, e), "Choose a writable folder")
+    try: n = len(db().all()); add("Task database", True, "%s (%d tasks)" % (ws() / "tasks.db", n))
+    except Exception as e: add("Task database", False, repr(e), "Close other tools using tasks.db")
+    g = gpu_full(); add("GPU monitoring (nvidia-smi)", "error" not in g, json.dumps(g), "Install/repair the NVIDIA driver")
+    add("RAM monitoring", ram_free_mb() is not None, "%s MB free" % ram_free_mb())
+    add("Free asset library", (lib_root() / "registry.json").exists(), str(lib_root()), "Run '13 - Fetch free CC0 assets' (optional)")
+    add("Standalone window (Microsoft Edge)", bool(edge_exe()) or not IS_WIN, edge_exe() or "not found; the default browser is used instead")
+    add("Claude Code CLI (optional supervisor)", True, claude_cli() or "not installed: supervision uses review packages", "")
+    (STATE / "setup_last.json").write_text(json.dumps({"ts": time.time(), "results": res}, indent=1))
+    return res
+
+
+def edge_exe():
+    for p in (r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe", r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"):
+        if pathlib.Path(p).exists(): return p
+    return None
+
+
+# ------------------------------------------------------------------ live view data
+def live():
+    w = worker_state(); st = w["status"]; out = {"worker": w}
+    tid = st.get("task_id")
+    if not tid: return out
+    t = db().get(tid)
+    if not t: return out
+    out["task"] = {k: t[k] for k in ("id", "concept_id", "revision", "state", "repair_attempts", "kind", "error")}
+    try:
+        c = concepts.load_concept(t["rev_dir"]); out["concept_images"] = c["_images"]; out["concept_name"] = c.get("name")
+    except Exception: pass
+    od = pathlib.Path(t["outdir"]) if t.get("outdir") else None
+    if od and od.exists():
+        specs = sorted(od.glob("spec_attempt*.json"), key=lambda p: p.stat().st_mtime)
+        if specs: out["spec"] = json.loads(specs[-1].read_text())
+        dirs = sorted([p for p in od.iterdir() if p.is_dir()], key=lambda p: p.stat().st_mtime)
+        if dirs:
+            ld = dirs[-1]; out["latest_dir"] = ld.name
+            out["renders"] = [str(p) for p in sorted(ld.rglob("*.png"))][:8]
+            for n in ("validation.json", "live_stages.json", "gen_report.json"):
+                if (ld / n).exists():
+                    try: out[n.split(".")[0]] = json.loads((ld / n).read_text())
+                    except Exception: pass
+        for n in ("reference_analysis.json", "method_decision.json"):
+            if (od / n).exists():
+                try: out[n.split(".")[0]] = json.loads((od / n).read_text())
+                except Exception: pass
+    out["history"] = db().history(tid, 30)
+    return out
+
+
+def log_tail(n=60):
+    p = ws() / "logs" / "worker.log"
+    if not p.exists(): return []
+    with open(p, "rb") as f:
+        f.seek(0, 2); size = f.tell(); f.seek(max(0, size - 40000)); return f.read().decode("utf-8", "replace").splitlines()[-n:]
+
+
+# ------------------------------------------------------------------ HTTP
+class H(BaseHTTPRequestHandler):
+    server_version = "AssetStudio/1"
+
+    def log_message(self, fmt, *a):
+        pass
+
+    def _host_ok(self):
+        return self.headers.get("Host", "") in ("127.0.0.1:%d" % PORT, "localhost:%d" % PORT)
+
+    def _send(self, code, body, ctype="application/json"):
+        if isinstance(body, (dict, list)): body = json.dumps(body, default=str).encode()
+        elif isinstance(body, str): body = body.encode()
+        self.send_response(code); self.send_header("Content-Type", ctype); self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store"); self.send_header("X-Content-Type-Options", "nosniff"); self.end_headers(); self.wfile.write(body)
+
+    def _auth(self):
+        if not self._host_ok(): self._send(403, {"error": "bad host"}); return False
+        o = self.headers.get("Origin")
+        if o and o not in ("http://127.0.0.1:%d" % PORT, "http://localhost:%d" % PORT): self._send(403, {"error": "bad origin"}); return False
+        if self.headers.get("X-Studio-Token") != TOKEN and urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("t", [""])[0] != TOKEN:
+            self._send(401, {"error": "token"}); return False
+        LAST_REQ[0] = time.time(); return True
+
+    def _body(self, limit=600_000_000):
+        n = int(self.headers.get("Content-Length") or 0)
+        if n > limit: raise ValueError("upload too large")
+        return self.rfile.read(n) if n else b""
+
+    def do_GET(self):
+        u = urllib.parse.urlparse(self.path); q = {k: v[0] for k, v in urllib.parse.parse_qs(u.query).items()}
+        if u.path in ("/", "/index.html"):
+            if not self._host_ok(): return self._send(403, "bad host", "text/plain")
+            html = (STUDIO / "ui" / "index.html").read_text(encoding="utf-8").replace("__TOKEN__", TOKEN)
+            return self._send(200, html, "text/html; charset=utf-8")
+        if u.path == "/api/ping":
+            return self._send(200, {"app": "asset-studio", "pid": os.getpid()}) if self._host_ok() else self._send(403, {})
+        if not self._auth(): return
+        try:
+            if u.path == "/file":
+                p = resolve_allowed(q.get("p", ""))
+                if not p or not p.is_file(): return self._send(404, {"error": "not found"})
+                ct = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".json": "application/json", ".md": "text/plain; charset=utf-8",
+                      ".txt": "text/plain; charset=utf-8", ".log": "text/plain; charset=utf-8"}.get(p.suffix.lower(), "application/octet-stream")
+                return self._send(200, p.read_bytes(), ct)
+            routes = {"/api/state": lambda: {"worker": worker_state(), "counts": db().counts(), "config": cfg()},
+                      "/api/tasks": lambda: tasks_view(), "/api/concepts": all_concepts, "/api/monitor": monitor, "/api/live": live,
+                      "/api/log": lambda: log_tail(int(q.get("n", 60))), "/api/gallery": gallery, "/api/supervisor": supervisor_info, "/api/setup": setup_check,
+                      "/api/settings": lambda: {"config": cfg(), "bounds": BOUNDS, "limit_bounds": LIMIT_BOUNDS, "models": model_list()},
+                      "/api/inbox": lambda: inbox_view(q.get("batch")), "/api/concept": lambda: concept_view(q["rev_dir"]),
+                      "/api/job": lambda: JOBS.get(q.get("id"), {"status": "unknown"})}
+            if u.path in routes: return self._send(200, routes[u.path]())
+            self._send(404, {"error": "no route"})
+        except Exception as e:
+            self._send(500, {"error": repr(e), "trace": traceback.format_exc()[-1200:]})
+
+    def do_POST(self):
+        u = urllib.parse.urlparse(self.path); q = {k: v[0] for k, v in urllib.parse.parse_qs(u.query).items()}
+        if not self._auth(): return
+        try:
+            if u.path == "/api/upload":
+                return self._send(200, upload(q.get("batch") or time.strftime("batch-%Y%m%d-%H%M%S"), q.get("path") or "file", self._body()))
+            if u.path == "/api/concepts/crop":
+                return self._send(200, crop(q["rev_dir"], q.get("mode", "add"), self._body()))
+            b = json.loads(self._body(5_000_000) or b"{}")
+            r = post_routes(u.path, b)
+            if r is None: return self._send(404, {"error": "no route"})
+            self._send(200, r)
+        except ValueError as e:
+            self._send(400, {"error": str(e)})
+        except Exception as e:
+            self._send(500, {"error": repr(e), "trace": traceback.format_exc()[-1200:]})
+
+
+def model_list():
+    for url in (cfg()["ollama_url"], "http://127.0.0.1:11434"):
+        try:
+            with urllib.request.urlopen(url + "/api/tags", timeout=3) as r: return sorted(m["name"] for m in json.loads(r.read())["models"])
+        except Exception: pass
+    return [cfg()["models"]["planner"]]
+
+
+def tasks_view():
+    rows = db().all(); st = read_status(); wp = worker_pid()
+    for r in rows:
+        r["stage"] = st.get("stage") if (wp and st.get("task_id") == r["id"]) else None
+    rows.sort(key=lambda r: ({"running": 0, "validating": 0, "repairing": 0, "pending": 1, "held": 2}.get(r["state"], 3), r["priority"], r["id"]))
+    return rows
+
+
+def inbox_view(batch=None):
+    d = inbox()
+    if batch: return {"batch": batch, "files": list_batch(batch)}
+    return {"batches": [p.name for p in sorted(d.iterdir()) if p.is_dir() and not p.name.startswith("_")]}
+
+
+def upload(batch, rel, data):
+    batch = safe_name(batch); dest = inbox() / batch / safe_rel(rel); dest.parent.mkdir(parents=True, exist_ok=True)
+    k = kind_of(dest.name)
+    if k == "other": raise ValueError("unsupported file type: %s (PNG, JPEG, WEBP, TXT, MD, JSON, ZIP)" % dest.name)
+    if k == "image" and not (data[:8] == b"\x89PNG\r\n\x1a\n" or data[:3] == b"\xff\xd8\xff" or (data[:4] == b"RIFF" and data[8:12] == b"WEBP")):
+        raise ValueError("%s is not a valid PNG/JPEG/WEBP image" % dest.name)
+    dest.write_bytes(data)
+    saved = [dest]
+    if k == "zip":
+        od = inbox() / batch / "_originals"; od.mkdir(exist_ok=True); zp = od / dest.name; shutil.move(dest, zp)
+        saved = extract_zip(zp, inbox() / batch / safe_name(dest.stem))
+    return {"batch": batch, "saved": [p.relative_to(inbox() / batch).as_posix() for p in saved]}
+
+
+def crop(rev_dir, mode, data):
+    d = pathlib.Path(rev_dir)
+    if not (d / "concept.json").exists() or not resolve_allowed(d): raise ValueError("unknown concept")
+    if data[:8] != b"\x89PNG\r\n\x1a\n": raise ValueError("crop must be PNG")
+    c = json.loads((d / "concept.json").read_text(encoding="utf-8"))
+    if mode == "new":
+        bt = "crop-" + time.strftime("%Y%m%d-%H%M%S"); upload(bt, "region.png", data)
+        r = create_concept(bt, {"files": ["region.png"], "name": "%s region" % c.get("name", c["id"])}, False)
+        nd = pathlib.Path(r["rev_dir"]); nc = json.loads((nd / "concept.json").read_text()); nc["split_from"] = {"concept": c["id"], "revision": c["revision"]}
+        (nd / "concept.json").write_text(json.dumps(nc, indent=1)); return r
+    if (d / "approval.json").exists():
+        ok, msg, nd = save_concept(d, {}); d = pathlib.Path(nd); c = json.loads((d / "concept.json").read_text(encoding="utf-8"))
+    n = 1
+    while (d / ("clean_ref_%02d.png" % n)).exists(): n += 1
+    name = "clean_ref_%02d.png" % n; (d / name).write_bytes(data)
+    c.setdefault("reference_images", []).append(name); c.setdefault("clean_crops", []).append(name)
+    (d / "concept.json").write_text(json.dumps(c, indent=1), encoding="utf-8")
+    return {"rev_dir": str(d), "added": name}
+
+
+def post_routes(path, b):
+    if path == "/api/inbox/suggest":
+        g, note = suggest_groups(b["batch"], b.get("mode", "auto")); return {"groups": g, "note": note}
+    if path == "/api/inbox/vision_group": return {"job": job(vision_grouping, b["batch"])}
+    if path == "/api/concepts/create":
+        out = [create_concept(b["batch"], g, bool(g.get("disposable", b.get("disposable")))) for g in b["groups"] if g.get("files")]
+        src = inbox() / safe_name(b["batch"]); done = inbox() / "_imported"; done.mkdir(exist_ok=True)
+        if src.exists() and b.get("archive", True): shutil.move(str(src), str(done / ("%s-%s" % (src.name, int(time.time())))))
+        return {"created": out}
+    if path == "/api/concepts/extract": return {"job": job(extract, b["rev_dir"])}
+    if path == "/api/concepts/save":
+        ok, msg, nd = save_concept(b["rev_dir"], b.get("fields", {})); return {"ok": ok, "message": msg, "rev_dir": nd}
+    if path == "/api/concepts/approve":
+        items = b.get("items") or []; out = []
+        if len(items) > 1 and b.get("confirm") != "APPROVE %d" % len(items): raise ValueError("type APPROVE %d to approve %d concepts" % (len(items), len(items)))
+        for it in items:
+            d = pathlib.Path(it["rev_dir"]); c = concepts.load_concept(d)
+            typed = it.get("typed") if len(items) == 1 else c["id"]
+            a = concepts.write_approval(d, typed or "", via="Asset Studio (owner typed %s)" % ("the concept ID" if len(items) == 1 else "the batch phrase"))
+            (d / "owner_decision.json").unlink(missing_ok=True); out.append({"id": c["id"], "revision": c["revision"], "hash": a["content_hash"]})
+        return {"approved": out}
+    if path == "/api/concepts/decision":
+        d = pathlib.Path(b["rev_dir"]); dec = b["decision"]
+        if dec not in ("changes_requested", "rejected", "undecided"): raise ValueError("bad decision")
+        if dec == "undecided": (d / "owner_decision.json").unlink(missing_ok=True)
+        else:
+            (d / "owner_decision.json").write_text(json.dumps({"decision": dec, "note": b.get("note", ""), "ts": time.strftime("%Y-%m-%d %H:%M:%S")}, indent=1))
+            if dec == "rejected": (d / "approval.json").unlink(missing_ok=True)
+        return {"ok": True}
+    if path == "/api/queue":
+        d = db(); res = []
+        for tid in b.get("ids", []):
+            op = b["op"]; r = d.get(tid)
+            if not r: continue
+            if op in ("up", "down"):
+                np = max(1, min(9, r["priority"] + (-1 if op == "up" else 1))); d.set_priority(tid, np); res.append((tid, True, np))
+            elif op == "priority": d.set_priority(tid, max(1, min(9, int(b["priority"])))); res.append((tid, True, b["priority"]))
+            else: ok, m = d.owner_op(tid, op); res.append((tid, ok, m))
+        return {"results": res}
+    if path == "/api/worker":
+        if b.get("settings"):
+            ok, r = apply_settings(b["settings"])
+            if not ok: raise ValueError("; ".join(r))
+        ok, out = worker_action(b["action"]); return {"ok": ok, "detail": out, "worker": worker_state()}
+    if path == "/api/settings":
+        ok, r = apply_settings(b)
+        if not ok: raise ValueError("; ".join(r))
+        return {"ok": True, "config": r}
+    if path == "/api/gallery/decision":
+        if b["decision"] not in ("accept", "reject", "clear"): raise ValueError("bad decision")
+        return {"owner": owner_review(b["item"], b["candidate"], b["decision"], b.get("note", ""))}
+    if path in ("/api/gallery/correct", "/api/gallery/regenerate"):
+        d = item_dir(b["item"]); rec = json.loads((d / "asset_record.json").read_text(encoding="utf-8"))
+        kind = "correction" if path.endswith("correct") else "regenerate"
+        fb = (b.get("feedback") or "").strip()
+        if kind == "correction" and not fb: raise ValueError("write the correction you want")
+        tid = db().add_followup(item_rev_dir(rec), rec["concept_id"], rec["revision"], rec["content_hash"], kind, {"item_dir": str(d), "candidate": b.get("candidate"), "feedback": fb})
+        return {"task": tid, "note": "queued; the worker processes it when running" + ("" if worker_pid() else " (worker is stopped: press Start)")}
+    if path == "/api/gallery/new_revision":
+        d = item_dir(b["item"]); rec = json.loads((d / "asset_record.json").read_text(encoding="utf-8")); rd = pathlib.Path(item_rev_dir(rec))
+        desc = (rd / "description.md").read_text(encoding="utf-8") if (rd / "description.md").exists() else ""
+        desc += "\n\n## Owner change request (%s)\n%s\n" % (time.strftime("%Y-%m-%d"), b.get("feedback", ""))
+        nd, rev = new_revision_dir(rec["concept_id"])
+        for p in rd.iterdir():
+            if p.is_file() and p.name not in ("approval.json", "owner_decision.json", "concept.json", "description.md", "extraction.json"): shutil.copy2(p, nd / p.name)
+        c = json.loads((rd / "concept.json").read_text(encoding="utf-8")); c.update(revision=rev, status="Draft", derived_from_revision=rec["revision"])
+        (nd / "concept.json").write_text(json.dumps(c, indent=1)); (nd / "description.md").write_text(desc, encoding="utf-8")
+        return {"rev_dir": str(nd), "note": "new revision created; it needs owner approval before production"}
+    if path == "/api/open":
+        p = resolve_allowed(b["path"])
+        if not p or not p.exists(): raise ValueError("not found")
+        if b.get("kind") == "blend":
+            if p.suffix != ".blend": raise ValueError("not a .blend")
+            if IS_WIN: subprocess.Popen([cfg()["blender_exe"], str(p)], creationflags=0x00000008)  # DETACHED: your own Blender window
+            return {"ok": True}
+        if IS_WIN: os.startfile(str(p if p.is_dir() else p.parent))
+        return {"ok": True}
+    if path == "/api/supervisor":
+        a = b["action"]
+        if a in ("enable", "disable"):
+            c = cfg(); c.setdefault("studio", {})["supervisor_auto"] = a == "enable"; save_cfg(c); return supervisor_info()
+        if a == "interval": ok, r = apply_settings({"supervisor_interval_min": b["minutes"]}); return supervisor_info() if ok else {"error": r}
+        if a == "review_now": return review_now()
+        if a == "package_now": return {"package": package_now()}
+        if a == "mark_reviewed":
+            pd = ws() / "supervisor" / safe_name(b["package"]); m = json.loads((pd / "package.json").read_text()); m["status"] = "reviewed"; (pd / "package.json").write_text(json.dumps(m, indent=1)); return {"ok": True}
+    if path == "/api/ollama/ensure":
+        ok, msg = ensure_private_ollama(); return {"ok": ok, "detail": msg}
+    return None
+
+
+def open_window(url):
+    e = edge_exe()
+    if e:
+        prof = STATE / "edge-profile"; prof.mkdir(exist_ok=True)
+        subprocess.Popen([e, "--app=" + url, "--user-data-dir=" + str(prof), "--no-first-run", "--window-size=1500,950"], creationflags=0x00000008 if IS_WIN else 0)
+    else:
+        import webbrowser; webbrowser.open(url)
+
+
+def existing_server():
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:%d/api/ping" % PORT, timeout=2) as r: return json.loads(r.read()).get("app") == "asset-studio"
+    except Exception:
+        return False
+
+
+def main():
+    ap = argparse.ArgumentParser(); ap.add_argument("--no-window", action="store_true"); ap.add_argument("--idle-exit-min", type=float, default=45)
+    ap.add_argument("--init-config", action="store_true", help="add missing Asset Studio defaults to config.json (backup kept) and exit")
+    a = ap.parse_args()
+    if a.init_config:
+        c = cfg(); added = []
+        for k, v in DEFAULTS.items():
+            if k not in c: c[k] = v; added.append(k)
+        if "max_output_gb" not in c.setdefault("limits", {}): c["limits"]["max_output_gb"] = 0; added.append("limits.max_output_gb")
+        if "library_root" not in c and (WF / "production-library" / "registry.json").exists(): c["library_root"] = str(WF / "production-library"); added.append("library_root")
+        if added: save_cfg(c)
+        print("config.json:", "added " + ", ".join(added) if added else "already complete"); return
+    url = "http://127.0.0.1:%d/" % PORT
+    if existing_server():
+        if not a.no_window: open_window(url)
+        return
+    srv = ThreadingHTTPServer(("127.0.0.1", PORT), H)
+    (STATE / "server.pid").write_text(str(os.getpid()))
+    threading.Thread(target=scheduler, daemon=True).start()
+    def idle():
+        while True:
+            time.sleep(60)
+            if a.idle_exit_min and time.time() - LAST_REQ[0] > a.idle_exit_min * 60 and not cfg().get("studio", {}).get("supervisor_auto"):
+                srv.shutdown(); return   # the WORKER is a separate process and keeps running
+    threading.Thread(target=idle, daemon=True).start()
+    if not a.no_window: threading.Timer(0.5, open_window, [url]).start()
+    try: srv.serve_forever()
+    finally: (STATE / "server.pid").unlink(missing_ok=True)
+
+
+if __name__ == "__main__":
+    main()

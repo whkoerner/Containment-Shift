@@ -86,4 +86,5 @@ class TF(unittest.TestCase):
         bad = dict(GOOD, base_h=0.3, pipe_length=1.0)
         q, pd, ch = gen.fit_params("machinery", gen.validate_params("machinery", bad)[0], [1.2, 1.6, 1.2])
         for i, e in enumerate([1.2, 1.6, 1.2]): self.assertLess(abs(pd[i] - e) / e, 0.03)
-unittest.main(verbosity=2)
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
