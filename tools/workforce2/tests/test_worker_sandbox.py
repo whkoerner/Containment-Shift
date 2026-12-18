@@ -10,7 +10,10 @@ GOOD = {"base_w": 0.8, "base_l": 1.6, "base_h": 0.1, "housing_radius": 0.3, "hou
 class FakeLLM:
     def __init__(self, script): self.script = list(script); self.calls = []
     def chat_json(self, model, messages, schema, images=None, tries=2):
-        self.calls.append(messages[-1]["content"][:60]); return self.script.pop(0)
+        self.calls.append(messages[-1]["content"][:60])
+        if "reason" in schema.get("required", []):  # family-decision call: peek, do not consume
+            n = self.script[0]; return {"family": n["family"], "needs_higher_level": n.get("needs_higher_level", False), "reason": n.get("reason_unsupported", "")}
+        return self.script.pop(0)
 
 def spec(params, family="machinery", **kw):
     d = {"family": family, "params": params, "mandatory_features": ["flanged pipes"], "ambiguities": [], "conflicts": [], "needs_higher_level": False}; d.update(kw); return d

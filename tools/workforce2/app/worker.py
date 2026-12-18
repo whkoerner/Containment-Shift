@@ -115,14 +115,21 @@ ANALYSIS_SCHEMA = {"type": "object", "required": ["silhouette", "proportions", "
                                   "surface_condition": {"type": "string"}, "relative_scale": {"type": "string"}}}
 
 
-def spec_schema():
-    allk = sorted({k for f in SCHEMA.values() for k in f})
-    return {"type": "object", "required": ["family", "params", "mandatory_features", "ambiguities", "conflicts", "needs_higher_level"],
-            "properties": {"family": {"type": "string", "enum": list(SCHEMA) + ["unsupported"]},
-                           "params": {"type": "object", "properties": dict({k: {"type": "number"} for k in allk},
-                                                                           color_a={"type": "array", "items": {"type": "number"}}, color_b={"type": "array", "items": {"type": "number"}}, seed={"type": "integer"})},
+def family_schema():
+    return {"type": "object", "required": ["family", "needs_higher_level", "reason"],
+            "properties": {"family": {"type": "string", "enum": list(SCHEMA) + ["unsupported"]}, "needs_higher_level": {"type": "boolean"}, "reason": {"type": "string"}}}
+
+
+def spec_schema(family):
+    """Strict per-family schema: EVERY generator parameter is required, no extra keys."""
+    keys = sorted(SCHEMA[family])
+    color = {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}
+    props = {k: {"type": "integer" if k in ("ribs", "cols", "rows") else "number"} for k in keys}
+    props.update(color_a=color, color_b=color, seed={"type": "integer"})
+    return {"type": "object", "required": ["params", "mandatory_features", "ambiguities", "conflicts"],
+            "properties": {"params": {"type": "object", "required": keys + ["color_a", "color_b", "seed"], "properties": props, "additionalProperties": False},
                            "mandatory_features": {"type": "array", "items": {"type": "string"}}, "ambiguities": {"type": "array", "items": {"type": "string"}},
-                           "conflicts": {"type": "array", "items": {"type": "string"}}, "needs_higher_level": {"type": "boolean"}, "reason_unsupported": {"type": "string"}}}
+                           "conflicts": {"type": "array", "items": {"type": "string"}}}}
 
 
 FAMILY_HELP = ("Generator families (units metres, Z up): "
@@ -221,25 +228,30 @@ class Worker:
         msgs = [{"role": "user", "content": plan_prompt(c, analysis)}]
         spec, clean, errs = None, None, ["no spec"]
         max_rep = cfg["max_repair_attempts"]
+        if not self.ctl.gate(): self.db.set(tid, "pending"); return
+        try:
+            fam = llm.chat_json(models["planner"], msgs[:1] + [{"role": "user", "content": "First decide ONLY which generator family fits this concept (or 'unsupported' / needs_higher_level for organic creatures, characters, or anything the families cannot represent faithfully)."}], family_schema())
+        except Exception as e:
+            self.db.set(tid, "failed", error="family decision failed: %r" % e); return
+        family = fam.get("family")
+        if fam.get("needs_higher_level") or family not in SCHEMA:
+            self.db.set(tid, "blocked", error="beyond current worker capabilities: " + str(fam.get("reason") or family))
+            self.log("task %d flagged for higher-level modelling help" % tid); return
         for attempt in range(max_rep + 1):
             if not self.ctl.gate(): self.db.set(tid, "pending"); return
             self.db.set(tid, "repairing" if attempt else "running", repair_attempts=attempt)
             try:
-                spec = llm.chat_json(models["planner"], msgs, spec_schema())
+                spec = llm.chat_json(models["planner"], msgs, spec_schema(family)); spec["family"] = family
             except Exception as e:
                 errs = ["planner failed: %r" % e]; continue
             json.dump(spec, open(out / ("spec_attempt%d.json" % attempt), "w"), indent=1)
-            if spec.get("needs_higher_level") or spec.get("family") == "unsupported":
-                self.db.set(tid, "blocked", error="beyond current worker capabilities: " + str(spec.get("reason_unsupported", spec.get("family"))))
-                self.log("task %d flagged for higher-level modelling help" % tid); return
             if spec.get("conflicts"):
                 self.log("task %d image/description conflicts flagged: %s" % (tid, spec["conflicts"]))
-            clean, errs = validate_params(spec["family"], spec["params"])
+            clean, errs = validate_params(family, spec["params"])
             if not errs: break
             msgs = msgs + [{"role": "assistant", "content": json.dumps(spec)}, {"role": "user", "content": "The spec is invalid: " + "; ".join(errs) + ". Return a corrected full JSON spec."}]
         if errs:
             self.db.set(tid, "failed", error="spec invalid after repairs: %s" % errs); return
-        family = spec["family"]
         dims = c.get("dimensions_m") or {}
         expected = [dims.get("x"), dims.get("y"), dims.get("z")] if dims else None
         if expected and None in expected: expected = None
@@ -277,8 +289,8 @@ class Worker:
             msgs = [{"role": "user", "content": plan_prompt(c, analysis)}, {"role": "assistant", "content": json.dumps({"family": family, "params": clean, "mandatory_features": spec.get("mandatory_features", []), "ambiguities": [], "conflicts": [], "needs_higher_level": False})},
                     {"role": "user", "content": "Technical validation of this spec FAILED: " + "; ".join(fails) + ". Measured dimensions: %s. Adjust ONLY the numeric parameters needed to fix this while preserving the approved design. Return the corrected full JSON spec." % json.dumps((verdict.get("validation") or {}).get("dims"))}]
             try:
-                spec2 = llm.chat_json(models["planner"], msgs, spec_schema())
-                c2, e2 = validate_params(spec2.get("family", family), spec2.get("params", {}))
+                spec2 = llm.chat_json(models["planner"], msgs, spec_schema(family))
+                c2, e2 = validate_params(family, spec2.get("params", {}))
                 if e2: self.log("task %d repair proposal invalid: %s" % (tid, e2))
                 else: clean = c2
             except Exception as e:
