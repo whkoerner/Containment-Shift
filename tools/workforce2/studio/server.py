@@ -1046,6 +1046,17 @@ def log_tail(n=60):
 
 # ------------------------------------------------------------------ HTTP
 
+def pipeline_jobs():
+    """Read-only view of engine jobs: stage table, state, verdict."""
+    out = []
+    for p in sorted((pathlib.Path(cfg()["workspace"]) / "jobs").glob("job-*/job.json"), reverse=True)[:30]:
+        try:
+            j = json.loads(p.read_text(encoding="utf-8")); out.append({"job_id": j["job_id"], "state": j["state"], "created": j["created"], "category": j["interpretation"]["category"], "workflow": j["interpretation"]["workflow"],
+                "stages": [{"name": s["name"], "status": s["status"], "attempts": s["attempts"], "seconds": s.get("seconds"), "error": s.get("error")} for s in j["stages"]], "verdict": j.get("verdict"), "log_tail": (j.get("log") or [])[-6:]})
+        except Exception as e: out.append({"file": str(p), "error": repr(e)[:120]})
+    return {"jobs": out}
+
+
 def opt_reports():
     """Lists optimization_report*.json files found under the configured production/evidence roots (read-only; paths never taken from the client)."""
     out = []
@@ -1102,7 +1113,7 @@ class H(BaseHTTPRequestHandler):
                       ".txt": "text/plain; charset=utf-8", ".log": "text/plain; charset=utf-8", ".glb": "model/gltf-binary"}.get(p.suffix.lower(), "application/octet-stream")
                 return self._send(200, p.read_bytes(), ct)
             routes = {"/api/state": lambda: {"worker": worker_state(), "counts": db().counts(), "config": cfg()},
-                      "/api/tasks": lambda: tasks_view(), "/api/concepts": all_concepts, "/api/monitor": monitor, "/api/progress": progress_view, "/api/optimization_reports": opt_reports, "/api/live": live,
+                      "/api/tasks": lambda: tasks_view(), "/api/concepts": all_concepts, "/api/monitor": monitor, "/api/progress": progress_view, "/api/optimization_reports": opt_reports, "/api/pipeline_jobs": pipeline_jobs, "/api/live": live,
                       "/api/log": lambda: log_tail(int(q.get("n", 60))), "/api/gallery": gallery, "/api/supervisor": supervisor_info, "/api/setup": setup_check,
                       "/api/settings": lambda: {"config": cfg(), "bounds": BOUNDS, "limit_bounds": LIMIT_BOUNDS, "models": model_list()},
                       "/api/inbox": lambda: inbox_view(q.get("batch")), "/api/concept": lambda: concept_view(q["rev_dir"]),
@@ -1188,6 +1199,18 @@ def crop(rev_dir, mode, data):
 
 
 def post_routes(path, b):
+    if path == "/api/jobs/submit_brief":
+        # Same engine as the CLI (app/pipeline.py). Optional reference images are files already uploaded to an inbox batch.
+        import pipeline
+        brief = (b.get("brief") or "").strip()
+        if len(brief) < 10: raise ValueError("write a short description of the asset (at least 10 characters)")
+        imgs = []
+        if b.get("batch"):
+            for f in (b.get("files") or []): imgs.append(str(inbox() / safe_name(b["batch"]) / safe_name(f)))
+        d = pipeline.submit(cfg()["workspace"], brief, imgs, overrides=b.get("overrides") or {}, profile=b.get("profile") or "automatic")
+        flags = 0x00000008 if os.name == "nt" else 0
+        subprocess.Popen([sys.executable, str(WF / "app" / "pipeline.py"), "run", str(d)], cwd=str(WF), creationflags=flags, stdout=open(d / "engine.log", "w"), stderr=subprocess.STDOUT)
+        j = json.loads((d / "job.json").read_text(encoding="utf-8")); return {"job_id": j["job_id"], "interpretation": j["interpretation"], "stages": [x["name"] for x in j["stages"]], "dir": str(d)}
     if path == "/api/inbox/suggest":
         g, note = suggest_groups(b["batch"], b.get("mode", "auto")); return {"groups": g, "note": note}
     if path == "/api/inbox/vision_group": return {"job": job(vision_grouping, b["batch"])}

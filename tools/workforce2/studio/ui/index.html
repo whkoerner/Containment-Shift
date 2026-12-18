@@ -104,6 +104,7 @@ button:disabled{cursor:not-allowed}
 </div></section>
 <!-- PRODUCTION -->
 <section class="tab" id="t-prod">
+ <div class="card" id="briefCard"><h2>New job from a written brief</h2><div class="small muted">Describe the asset. The application chooses the workflow (character, prop, environment), whether it needs rigging, and the polygon budget. Nothing else to fill in.</div><textarea id="briefTxt" rows="5" style="width:100%" placeholder="e.g. A 2.5 m tall original horror creature, unnaturally thin humanoid, long arms and legs, pale smooth face…"></textarea><button id="briefBtn" onclick="submitBrief()">Submit job</button> <span id="briefMsg" class="small"></span><div id="jobsOut" class="small"></div></div>
  <div class="card" id="optCard"><h2>Optimization reports</h2><div class="small muted">Measured values from each optimization run. Unmeasured items are listed, never estimated silently.</div><button id="optBtn" onclick="loadOpt()">Load reports</button><div id="optOut" class="small"></div></div>
  <div class="card" id="progCard"><h2>Live progress</h2><div id="prog" class="small muted">Waiting for the first update…</div></div>
  <div class="card"><h2>Viewing mode and run settings</h2>
@@ -192,6 +193,9 @@ function show(k){TAB=k;localStorage.setItem("tab",k);nav();document.querySelecto
 const fmtS=s=>s==null?"-":fmtT(s);
 function bar(pct,label){return `<div class="pbar"><div class="pfill ${pct==null?"indet":""}" ${pct==null?"":`style="width:${pct}%"`}></div><span>${esc(label)}</span></div>`}
 async function loadOpt(){const b=$("#optBtn");b.disabled=true;b.textContent="Loading…";try{const r=await get("/api/optimization_reports");const rs=r.reports||[];$("#optOut").innerHTML=rs.length?rs.map(x=>{if(x.error)return `<p class="warnline">${esc(x.file)}: ${esc(x.error)}</p>`;const q=x.report;return `<h3>${esc(x.file)}</h3><table class="small"><tr><th>LOD</th><th>Triangles</th><th>Reduction</th><th>Texture</th></tr>${(q.lods||[]).map(l=>`<tr><td>${esc(l.name)}</td><td>${l.triangles}</td><td>${l.reduction_pct}%</td><td>${l.texture_size||"-"}</td></tr>`).join("")}</table><div>Source: ${q.source_triangles} tris. Bones: ${q.rig?q.rig.bones:"not rigged"}. Deformation: ${q.rig?q.rig.deformation.passed+"/"+q.rig.deformation.tests:"-"}. Not measured: ${esc((q.not_measured||[]).join("; "))}</div>`}).join(""):"No optimization reports found yet."}catch(e){$("#optOut").innerHTML=`<span class="warnline">Cannot load reports: ${esc(e.message)}</span>`}finally{b.disabled=false;b.textContent="Load reports"}}
+async function submitBrief(){const b=$("#briefBtn");const t=$("#briefTxt").value;b.disabled=true;b.textContent="Submitting…";$("#briefMsg").textContent="";try{const r=await post("/api/jobs/submit_brief",{brief:t});$("#briefMsg").textContent="Started "+r.job_id+" as "+r.interpretation.workflow+" / "+r.interpretation.category+(r.interpretation.rig_template?" (rig: "+r.interpretation.rig_template+")":" (no rigging)")+". Stages: "+r.stages.join(" → ");toast("Job started");loadJobs()}catch(e){$("#briefMsg").innerHTML='<span class="warnline">'+esc(e.message)+'</span>'}finally{b.disabled=false;b.textContent="Submit job"}}
+async function loadJobs(){try{const r=await get("/api/pipeline_jobs");$("#jobsOut").innerHTML=(r.jobs||[]).map(j=>j.error?"":`<div><b>${esc(j.job_id)}</b> · ${esc(j.state)} · ${esc(j.workflow)}/${esc(j.category)}<br>${j.stages.map(s=>`<span class="pill">${esc(s.name)}: ${esc(s.status)}${s.attempts>1?" ×"+s.attempts:""}</span>`).join(" ")}${j.verdict?`<br>${j.verdict.gameplay_ready?"GAMEPLAY-READY":"NOT gameplay-ready: "+esc(j.verdict.blockers.join("; "))}`:""}</div>`).join("")}catch(e){}}
+setInterval(loadJobs,5000);
 async function cancelTask(id){if(!confirm("Cancel the current task? The attempt in progress stops; candidates already produced are kept and you can retry later."))return;const r=await post("/api/progress/cancel",{task_id:id});toast(r.detail)}
 function paintProgress(p){
  const run=p.worker!="stopped"&&p.task_id&&p.stage&&p.stage!="idle";
@@ -444,4 +448,5 @@ async function refresh(force){if(busy&&!force)return;busy=true;try{const s=await
  if((TAB=="set"||TAB=="prod")&&force)await loadSet();if(TAB=="setup"&&force)await runSetup()}catch(e){$("#wstate").textContent="app server not reachable";$("#wstate").className="pill stopped"}finally{busy=false}}
 $("#modes").addEventListener("click",()=>localStorage.setItem("mode",MODE));
 if(!localStorage.getItem("setupDone"))TAB="setup";nav();show(TAB);setInterval(()=>refresh(false),2500);setInterval(()=>{if(TAB=="gallery")loadGallery()},15000);
+if(location.hash.length>1){try{show(location.hash.slice(1))}catch(e){}}
 </script></body></html>
