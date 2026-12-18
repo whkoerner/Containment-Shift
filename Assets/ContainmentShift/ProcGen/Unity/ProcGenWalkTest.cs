@@ -21,7 +21,9 @@ namespace ContainmentShift.ProcGen.Unity
     /// </summary>
     public sealed class ProcGenWalkTest : MonoBehaviour
     {
-        private const float Cell = 0.5f, Radius = 0.35f, Height = 1.8f, Step = 0.45f;
+        // Probe radius is 5 cm wider than the player for margin; the walker uses NetworkPlayer.prefab's controller values exactly.
+        private const float Cell = 0.5f, Radius = 0.35f, Height = 1.8f, Step = 0.3f;
+        private const float PlayerRadius = 0.3f, PlayerStep = 0.3f, PlayerSlope = 45f, PlayerSkin = 0.08f;
         // Gap between the probe capsule and the surface. On a slope the capsule's perpendicular clearance is (Radius + Lift) * cos(slope),
         // which must exceed Radius: 0.06 m was too little for a 32-degree flight (first CI run: no standing spots on any stair).
         private const float Lift = 0.15f;
@@ -197,12 +199,12 @@ namespace ContainmentShift.ProcGen.Unity
         {
             var go = new GameObject("Walker");
             var cc = go.AddComponent<CharacterController>();
-            cc.radius = Radius;
+            cc.radius = PlayerRadius;
             cc.height = Height;
             cc.center = new Vector3(0f, Height / 2f, 0f);
-            cc.stepOffset = 0.4f;
-            cc.slopeLimit = 50f;
-            cc.skinWidth = 0.03f;
+            cc.stepOffset = PlayerStep;
+            cc.slopeLimit = PlayerSlope;
+            cc.skinWidth = PlayerSkin;
             go.transform.position = path[0] + Vector3.up * 0.05f;
             Physics.SyncTransforms();
             const float dt = 0.02f, speed = 3.5f;
