@@ -25,7 +25,7 @@ def interpret_brief(text, images=()):
         if re.search(pat, t, re.S): break
     m = re.search(r"(\d+(?:\.\d+)?)\s*(?:m|metre|meter|metres|meters)\s*(?:tall|high)", t)
     return {"workflow": wf, "category": cat, "rig_template": rig, "height_m": float(m.group(1)) if m else None, "has_reference_images": bool(images),
-            "needs_concept": wf != "environment" and not images, "overrides_allowed": ["category", "rig_template", "profile", "height_m"], "rules_version": 1}
+            "needs_concept": wf != "environment" and not images, "overrides_allowed": ["category", "rig_template", "profile", "height_m", "asset_id"], "rules_version": 1}
 
 
 WORKFLOWS = {"character": ["brief", "concept", "generate3d", "refine", "rig", "gate"], "prop": ["brief", "concept", "generate3d", "refine", "gate"],
@@ -44,7 +44,7 @@ def submit(workspace, brief, images=(), overrides=None, profile="automatic"):
     jid = "job-" + time.strftime("%Y%m%d-%H%M%S"); d = pathlib.Path(workspace) / "jobs" / jid; d.mkdir(parents=True)
     ref = []
     for im in images: shutil.copy(im, d / pathlib.Path(im).name); ref.append(pathlib.Path(im).name)
-    it = interpret_brief(brief, ref); it.update(overrides or {}); budget = opt_profiles.resolve("job", it["category"], profile)
+    it = interpret_brief(brief, ref); it.update(overrides or {}); budget = opt_profiles.resolve((overrides or {}).get("asset_id", "job"), it["category"], profile)
     (d / "brief.txt").write_text(brief, encoding="utf-8")
     j = {"job_id": jid, "created": time.strftime("%Y-%m-%dT%H:%M:%S"), "brief": brief, "reference_images": ref, "interpretation": it, "profile": profile, "budget": budget,
          "stages": [{"name": n, "status": "pending", "attempts": 0, "history": []} for n in WORKFLOWS[it["workflow"]]], "state": "queued", "version": json.loads((WF / "VERSION.json").read_text()) if (WF / "VERSION.json").exists() else None}

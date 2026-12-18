@@ -286,6 +286,9 @@ def _version_file():
 _RUNNING_VERSION = _version_file()  # captured at process start: tells whether the running code is older than what is installed on disk
 
 
+try:  # per-launch token for the supported local automation client (app/studio_client.py); same user, localhost only, replaced on every restart
+    (WF / "reports" / ".studio-token").write_text(TOKEN, encoding="utf-8")
+except Exception: pass
 try:  # startup stamp: durable evidence of which code this process actually runs (read by humans and by acceptance tests)
     _sp = WF / "reports" / "studio-startup.json"; _sp.parent.mkdir(parents=True, exist_ok=True)
     _sp.write_text(json.dumps({"started": time.strftime("%Y-%m-%dT%H:%M:%S"), "pid": os.getpid(), "version": _RUNNING_VERSION, "python": sys.version.split()[0], "port": PORT}, indent=1), encoding="utf-8")

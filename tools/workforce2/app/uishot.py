@@ -3,7 +3,7 @@ usage: python uishot.py [tab ...]   -> reports/screenshots/studio_<tab>.png and 
 import json, os, pathlib, subprocess, sys, time, shutil, tempfile
 WF = pathlib.Path(__file__).resolve().parent.parent
 EDGE = next((p for p in (r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe", r"C:\Program Files\Microsoft\Edge\Application\msedge.exe") if os.path.exists(p)), None)
-VARIANTS = [("new+budget", ["--headless=new", "--virtual-time-budget=8000"]), ("new+timeout", ["--headless=new", "--timeout=20000"]), ("old+budget", ["--headless=old", "--virtual-time-budget=8000"]), ("legacy", ["--headless", "--timeout=20000"])]
+VARIANTS = [("new+timeout", ["--headless=new", "--timeout=20000"]), ("new+budget", ["--headless=new", "--virtual-time-budget=8000"]), ("old+budget", ["--headless=old", "--virtual-time-budget=8000"]), ("legacy", ["--headless", "--timeout=20000"])]
 def shot(tab, f, name, flags, tmo=90):
     prof = tempfile.mkdtemp(prefix="cs-edge-"); f.parent.mkdir(parents=True, exist_ok=True)
     if f.exists(): f.unlink()
