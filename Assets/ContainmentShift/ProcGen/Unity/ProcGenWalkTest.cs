@@ -182,6 +182,20 @@ namespace ContainmentShift.ProcGen.Unity
                 else unreached.Append(ri).Append(':').Append(layout.Rooms[ri].Role).Append(',');
             }
             rep.Unreached = unreached.Length > 0 ? unreached.ToString().TrimEnd(',') : "none";
+            // For each door between a reached and an unreached room, name what a player-sized capsule hits in the doorway.
+            var blocked = new StringBuilder();
+            foreach (Connection c in layout.Connections)
+            {
+                if (c.Kind != ConnectionKind.Door || roomReached[c.A] == roomReached[c.B]) continue;
+                Room ra = layout.Rooms[c.A];
+                Vector3 o = demo.FloorOrigin(ra.Floor);
+                Vector3 centre = o + (c.AlongZ ? new Vector3(c.Line, 0f, c.Start + c.Width / 2f) : new Vector3(c.Start + c.Width / 2f, 0f, c.Line));
+                Collider[] hitsAt = Physics.OverlapCapsule(centre + Vector3.up * (PlayerRadius + 0.15f), centre + Vector3.up * (Height - PlayerRadius), PlayerRadius, ~0, QueryTriggerInteraction.Ignore);
+                blocked.Append($"[door {c.A}->{c.B} at {centre.x:F1},{centre.y:F1},{centre.z:F1}:");
+                foreach (Collider h in hitsAt) blocked.Append(' ').Append(h.transform.parent != null ? h.transform.parent.name + "/" : "").Append(h.name).Append($"@{h.bounds.center.y:F1}");
+                blocked.Append(']');
+            }
+            if (blocked.Length > 0) rep.Unreached += " blockers=" + blocked.ToString().Replace(' ', '_');
             foreach (int o in layout.ObjectiveRooms) if (roomReached[o]) rep.ObjectivesReached++;
             rep.ExtractionReachable = roomReached[layout.Extraction];
             if (!rep.ExtractionReachable) return rep;
