@@ -1,0 +1,106 @@
+name: Grab validation (Unity EditMode + multi-process Linux players)
+# P01-M03-T07..T09 networked grabbables. Uses the repository's existing Unity activation secrets, the same way annex-cloud-playtest.yml does.
+# Evidence is SIMULATED LOCAL (one runner, loopback); it does not replace the Windows run.
+on:
+  push:
+    branches: [claude/annex-grab]
+  workflow_dispatch:
+permissions:
+  contents: read
+  checks: write   # unity-test-runner publishes its test report as a check run
+jobs:
+  grab:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: EditMode tests (all project test assemblies)
+        id: editmode
+        uses: game-ci/unity-test-runner@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: 6000.6.7f1
+          customImage: unityci/editor:ubuntu-6000.6.7f1-base-3
+          testMode: editmode
+          artifactsPath: editmode-results
+      - name: Report EditMode results
+        if: always()
+        run: |
+          python3 - <<'PYTHON'
+          import glob, xml.etree.ElementTree as ET
+          files = glob.glob("editmode-results/*.xml")
+          if not files:
+              print("::error title=EditMode::no results file (compile error or activation failure; see the step log)")
+          for f in files:
+              run = ET.parse(f).getroot()
+              a = run.attrib
+              print(f"::notice title=EditMode totals::total={a.get('total')} passed={a.get('passed')} failed={a.get('failed')} skipped={a.get('skipped')}")
+              for case in run.iter("test-case"):
+                  r = case.attrib.get("result")
+                  level = "notice" if r == "Passed" else "error"
+                  print(f"::{level} title=EditMode {r}::{case.attrib.get('fullname')}")
+          PYTHON
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: editmode-results
+          path: editmode-results/
+          if-no-files-found: ignore
+      - name: Build grab test player (Linux, development, CS_GRAB_AUTOMATION)
+        if: success() || failure()
+        uses: game-ci/unity-builder@4423ee75828dff56037d1d1cfdac6b68e3a6ba00
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: 6000.6.7f1
+          targetPlatform: StandaloneLinux64
+          customImage: unityci/editor:ubuntu-6000.6.7f1-base-3
+          buildMethod: ContainmentShift.Grab.GrabValidationBuild.Build
+          customParameters: -csTarget linux -csOut build/GrabTest/GrabTest.x86_64
+          versioning: None
+      - name: Run scripted multiplayer grab checks (headless players; input-path client under Xvfb + openbox)
+        if: success() || failure()
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth x11-utils openbox libgl1-mesa-dri libglu1-mesa
+          sudo chown -R "$(id -u):$(id -g)" build   # the Unity container writes the player as root
+          chmod +x build/GrabTest/GrabTest.x86_64
+          export HOME="$(mktemp -d)"                 # writable PlayerPrefs folder
+          xvfb-run -a -s '-screen 0 1280x800x24 +extension GLX' bash -c '
+            openbox --sm-disable >/dev/null 2>&1 &
+            wm=$!
+            trap "kill $wm 2>/dev/null || true" EXIT
+            for i in {1..30}; do xprop -root _NET_SUPPORTING_WM_CHECK 2>/dev/null | grep -q "window id #" && break; sleep .2; done
+            python3 -u tools/validation/run_grab_validation.py build/GrabTest/GrabTest.x86_64 grab-evidence
+          '
+      - name: Publish grab results
+        if: always()
+        run: |
+          python3 - <<'PYTHON'
+          import json, os
+          p = "grab-evidence/results.json"
+          if not os.path.exists(p):
+              print("::error title=Grab::no results.json")
+          else:
+              for r in json.load(open(p)):
+                  level = {"PASS": "notice", "FAIL": "error"}.get(r["status"], "warning")
+                  text = (r["detail"] or "").replace("%", "%25").replace("\n", " ")[:300]
+                  print(f"::{level} title=Grab {r['status']} {r['scenario']} {r['check']}::{text}")
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as s:
+                  s.write(open("grab-evidence/summary.md").read())
+          PYTHON
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: grab-evidence
+          path: grab-evidence/
+          if-no-files-found: ignore
