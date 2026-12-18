@@ -138,7 +138,7 @@ Defects found and fixed this session: late aim updates rejected as NotHolder (gr
 
 ## Claude pause point, 2026-12-17 23:30 PT (walkable facility, PR #16)
 - [Run 50226512670](https://github.com/whkoerner/Containment-Shift/actions/runs/50226512670) at `1edec10`: **switchback 34/36 facilities** walk from a clear spawn to extraction with a real CharacterController (pump_annex 11/12, research_wing 12/12, deep_plant 11/12; objectives 86/88). Old ramp: 5/36. Fixes that got here: walk probe lift, player-prefab controller values, slope-vs-ledge links, pg-0.2.0 short-wall stair doors, stacked room heights clamped below the slab above, symmetric links.
-- Remaining 2 failures (both seed index 9): diagnosed as a test false negative. The 0.5 m sampling grid sits 0.30 m from boxes beside 1 m equipment aisles. Fix pushed at `af80329` (0.25 m grid); its run was still in flight at the pause, so the result is UNKNOWN. Read the `procgen-walk` artifact of the latest run on `claude/procgen-walkable` first.
+- Remaining 2 failures (both seed index 9): diagnosed as a test false negative. The 0.5 m sampling grid sits 0.30 m from boxes beside 1 m equipment aisles. A 0.25 m grid (`af80329`, [run 50227435333](https://github.com/whkoerner/Containment-Shift/actions/runs/50227435333)) REGRESSED to 26/36 (stair transitions failed), so the grid is back to 0.5 m. Better fix for next session: probe at aisle centres or with the player radius (0.3) instead of 0.35, then rerun. PR #16 merge conflict with its base resolved at `a3616dd` (kept the IL2CPP job, now checking the pg-0.2.0 hash file).
 - Also still open: up to 13 non-objective rooms per archetype unreached (see `unreached=` and `blockers=` in results.txt).
 - Next session: start from the continuation prompt below.
 
