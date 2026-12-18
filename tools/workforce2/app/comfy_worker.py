@@ -311,7 +311,8 @@ def process_refine(w, t):
     try:
         cd = pathlib.Path(p["candidate_dir"]); raw = next(cd.glob("raw_*.glb"), None) or (pathlib.Path(p["raw_glb"]) if p.get("raw_glb") else None)
         if not raw or not raw.exists(): raise ValueError("no raw mesh kept for this candidate")
-        rec = json.loads((cd.parent / "asset_record.json").read_text(encoding="utf-8"))
+        try: rec = json.loads((cd.parent / "asset_record.json").read_text(encoding="utf-8"))
+        except FileNotFoundError: rec = {}  # earlier builds wrote no record for failed runs; the candidate is still repairable
     except Exception as e:
         db.set(tid, "failed", error="cannot repair: %r" % e); return
     dims = p.get("expected_dims"); cls = p.get("validation_class") or rec.get("validation_class") or "organic"
