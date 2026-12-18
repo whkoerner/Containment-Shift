@@ -18,7 +18,7 @@ class DB:
         self.c = sqlite3.connect(path, timeout=15); self.c.row_factory = sqlite3.Row
         self.c.executescript(SCHEMA); self.c.commit()
         cols = {r[1] for r in self.c.execute("PRAGMA table_info(tasks)")}
-        for col, ddl in (("kind", "TEXT DEFAULT 'produce'"), ("payload", "TEXT")):  # additive migration, old rows keep working
+        for col, ddl in (("kind", "TEXT DEFAULT 'produce'"), ("payload", "TEXT"), ("comfy_prompt_id", "TEXT")):  # additive migration, old rows keep working
             if col not in cols: self.c.execute("ALTER TABLE tasks ADD COLUMN %s %s" % (col, ddl))
         self.c.commit()
 

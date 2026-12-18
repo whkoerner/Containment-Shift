@@ -10,7 +10,7 @@ import sys, os, json, time, base64, subprocess, shutil, pathlib, argparse, urlli
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE)); sys.path.insert(0, str(HERE.parent / "blender"))
-import concepts, wfdb, supervisor, hybrid
+import concepts, wfdb, supervisor, hybrid, comfy_worker
 import random as _random
 from gen import SCHEMA, validate_params, fit_params, predict_dims  # pure-python part of the trusted generator module (bpy imported lazily)
 
@@ -368,6 +368,10 @@ class Worker:
         expected = [dims.get("x"), dims.get("y"), dims.get("z")] if dims else None
         if expected and None in expected: expected = None
         max_tris = c.get("max_triangles", cfg["max_triangles"])
+        engine = c.get("engine") or cfg.get("engine", "auto")  # auto | modify | parametric | comfy_i2m | comfy_mv | hybrid
+        if engine in ("comfy_i2m", "hybrid") and comfy_worker.comfy_available(cfg, c):
+            return comfy_worker.process_comfy(self, t, c, out, reason, t_start, expected, max_tris, min(n_var, int((cfg.get("comfyui") or {}).get("candidates", 2))))
+        if engine == "comfy_mv": self.db.set(tid, "blocked", error="comfy_mv (multi-view) is not implemented yet"); return
         # 1 interpret references
         analysis = {}
         if c["_images"]:
@@ -395,6 +399,9 @@ class Worker:
         except Exception as e:
             self.db.set(tid, "failed", error="family decision failed: %r" % e); return
         family = fam.get("family")
+        if (fam.get("needs_higher_level") or family not in SCHEMA) and engine in ("auto",) and comfy_worker.comfy_available(cfg, c):
+            self.log("task %d: parametric families cannot represent this concept; using ComfyUI image-to-3D" % tid)
+            return comfy_worker.process_comfy(self, t, c, out, reason, t_start, expected, max_tris, min(n_var, int((cfg.get("comfyui") or {}).get("candidates", 2))))
         if fam.get("needs_higher_level") or family not in SCHEMA:
             self.db.set(tid, "blocked", error="beyond current worker capabilities: " + str(fam.get("reason") or family))
             self.log("task %d flagged for higher-level modelling help" % tid); return

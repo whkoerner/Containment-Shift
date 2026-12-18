@@ -40,6 +40,10 @@
     "keep_running": false,
     "template": "trellis2_image_to_mesh",
     "default_target_resolution": 1024,
-    "max_attempts": 2
-  }
+    "max_attempts": 2,
+    "candidates": 2,
+    "dim_tolerance_rel": 0.25,
+    "texture_size": 2048
+  },
+  "engine": "auto"
 }
