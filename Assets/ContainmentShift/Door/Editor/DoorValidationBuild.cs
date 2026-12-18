@@ -10,7 +10,8 @@ namespace ContainmentShift.Door
     /// <summary>
     /// Batch entry point that builds the door test scene as a Windows development player with the
     /// CS_DOOR_AUTOMATION symbol, so the scripted DoorTestAutomation exists only in validation players.
-    /// -executeMethod ContainmentShift.Door.DoorValidationBuild.Build [-csScene path] -csOut path\ContainmentShift.exe
+    /// -executeMethod ContainmentShift.Door.DoorValidationBuild.Build [-csScene path] [-csTarget windows|linux] -csOut path\ContainmentShift.exe
+    /// Linux players are used by .github/workflows/door-validation.yml (headless, GitHub-hosted runner).
     /// </summary>
     public static class DoorValidationBuild
     {
@@ -35,11 +36,11 @@ namespace ContainmentShift.Door
             {
                 scenes = new[] { scene },
                 locationPathName = output,
-                target = BuildTarget.StandaloneWindows64,
+                target = Arg("-csTarget", "windows") == "linux" ? BuildTarget.StandaloneLinux64 : BuildTarget.StandaloneWindows64,
                 options = BuildOptions.Development,
                 extraScriptingDefines = new[] { "CS_DOOR_AUTOMATION" },
             });
-            Debug.Log("DOOR_VALIDATION_BUILD result=" + report.summary.result + " errors=" + report.summary.totalErrors + " path=" + output);
+            Debug.Log("DOOR_VALIDATION_BUILD unity=" + Application.unityVersion + " result=" + report.summary.result + " errors=" + report.summary.totalErrors + " path=" + output);
             if (report.summary.result != BuildResult.Succeeded || !File.Exists(output))
                 throw new Exception("Door validation build failed: " + report.summary.result);
         }

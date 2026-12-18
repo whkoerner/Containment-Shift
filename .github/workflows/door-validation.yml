@@ -1,0 +1,94 @@
+name: Door validation (Unity EditMode + headless Linux players)
+# P01-M03-T06. Uses the repository's existing Unity activation secrets, the same way annex-cloud-playtest.yml does.
+# Evidence is SIMULATED LOCAL (one runner, loopback); it does not replace the Windows run.
+on:
+  push:
+    branches: [claude/annex-networked-door]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  door:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: EditMode tests (all project test assemblies)
+        id: editmode
+        uses: game-ci/unity-test-runner@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: 6000.6.7f1
+          customImage: unityci/editor:ubuntu-6000.6.7f1-base-3
+          testMode: editmode
+          artifactsPath: editmode-results
+      - name: Report EditMode results
+        if: always()
+        run: |
+          python3 - <<'PYTHON'
+          import glob, xml.etree.ElementTree as ET
+          files = glob.glob("editmode-results/*.xml")
+          if not files:
+              print("::error title=EditMode::no results file (compile error or activation failure; see the step log)")
+          for f in files:
+              run = ET.parse(f).getroot()
+              a = run.attrib
+              print(f"::notice title=EditMode totals::total={a.get('total')} passed={a.get('passed')} failed={a.get('failed')} skipped={a.get('skipped')}")
+              for case in run.iter("test-case"):
+                  r = case.attrib.get("result")
+                  level = "notice" if r == "Passed" else "error"
+                  print(f"::{level} title=EditMode {r}::{case.attrib.get('fullname')}")
+          PYTHON
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: editmode-results
+          path: editmode-results/
+          if-no-files-found: ignore
+      - name: Build door test player (Linux, development, CS_DOOR_AUTOMATION)
+        if: success() || failure()
+        uses: game-ci/unity-builder@4423ee75828dff56037d1d1cfdac6b68e3a6ba00
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: 6000.6.7f1
+          targetPlatform: StandaloneLinux64
+          customImage: unityci/editor:ubuntu-6000.6.7f1-base-3
+          buildMethod: ContainmentShift.Door.DoorValidationBuild.Build
+          customParameters: -csTarget linux -csOut build/DoorTest/DoorTest.x86_64
+          versioning: None
+      - name: Run scripted multiplayer door checks
+        if: success() || failure()
+        run: |
+          sudo chmod -R a+rwX build || true
+          chmod +x build/DoorTest/DoorTest.x86_64
+          python3 -u tools/validation/run_door_validation.py build/DoorTest/DoorTest.x86_64 door-evidence
+      - name: Publish door results
+        if: always()
+        run: |
+          python3 - <<'PYTHON'
+          import json, os
+          p = "door-evidence/results.json"
+          if not os.path.exists(p):
+              print("::error title=Door::no results.json")
+          else:
+              for r in json.load(open(p)):
+                  level = {"PASS": "notice", "FAIL": "error"}.get(r["status"], "warning")
+                  text = (r["detail"] or "").replace("%", "%25").replace("\n", " ")[:300]
+                  print(f"::{level} title=Door {r['status']} {r['scenario']} {r['check']}::{text}")
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as s:
+                  s.write(open("door-evidence/summary.md").read())
+          PYTHON
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: door-evidence
+          path: door-evidence/
+          if-no-files-found: ignore
