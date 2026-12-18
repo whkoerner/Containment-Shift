@@ -1,0 +1,59 @@
+name: Cooling validation (Unity EditMode and solo Linux player)
+on:
+  push:
+    branches: [sol/procgen-profile-cooling]
+    paths:
+      - 'Assets/ContainmentShift/ProcGen/**'
+      - '.github/workflows/cooling-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  checks: write
+concurrency:
+  group: cooling-validation-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  cooling:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: EditMode tests
+        uses: game-ci/unity-test-runner@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: 6000.6.7f1
+          customImage: unityci/editor:ubuntu-6000.6.7f1-base-3
+          testMode: editmode
+          artifactsPath: cooling-editmode
+      - name: Build isolated Linux validation player
+        uses: game-ci/unity-builder@4423ee75828dff56037d1d1cfdac6b68e3a6ba00
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: 6000.6.7f1
+          customImage: unityci/editor:ubuntu-6000.6.7f1-base-3
+          targetPlatform: StandaloneLinux64
+          buildMethod: ContainmentShift.ProcGen.EditorTools.CoolingBenchTools.BuildBench
+          versioning: None
+      - name: Run standalone coolant recovery smoke
+        run: |
+          mkdir -p cooling-player
+          sudo chown -R "$(id -u):$(id -g)" build
+          chmod +x build/CoolingBench/CoolingBench.x86_64
+          timeout 45s build/CoolingBench/CoolingBench.x86_64 -batchmode -nographics -csCoolingSmoke -logFile cooling-player/player.log
+          rg 'CS_COOLING_SMOKE PASS' cooling-player/player.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cooling-validation
+          path: |
+            cooling-editmode/
+            cooling-player/

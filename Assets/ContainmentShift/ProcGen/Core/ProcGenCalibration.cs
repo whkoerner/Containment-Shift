@@ -61,6 +61,8 @@ namespace ContainmentShift.ProcGen
     {
         public static PreferenceCoverage ForSetting(string id)
         {
+            if (id == "fluid_variation" || id == "engineering_solutions" || id == "alternative_completion")
+                return PreferenceCoverage.Partial;
             foreach (var setting in ProcGenSettings.All)
                 if (setting.Id == id)
                     return PreferenceCoverage.Deferred;
