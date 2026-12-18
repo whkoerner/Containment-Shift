@@ -95,8 +95,12 @@ class Env:
         except Exception: return None
     def start(self, envvars=None):
         env = dict(os.environ); env.update(envvars or {})
-        r = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ROOT / "Start-Workforce.ps1"), "-Config", str(self.cfgpath)], capture_output=True, text=True, env=env, timeout=120)
-        log("start: " + r.stdout.strip()[:200]); return r
+        # DEVNULL so the detached worker never holds our pipes open (otherwise we would wait for it to exit)
+        p = subprocess.Popen(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ROOT / "Start-Workforce.ps1"), "-Config", str(self.cfgpath)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)
+        try: p.wait(timeout=90)
+        except subprocess.TimeoutExpired: log("start script still running after 90 s")
+        wait_for(lambda: self.pid() and alive(self.pid()), 30)
+        log("start: launcher exit=%s worker pid=%s" % (p.returncode, self.pid())); return p
     def stopscript(self, *flags):
         r = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ROOT / "Stop-Workforce.ps1"), "-Config", str(self.cfgpath)] + list(flags), capture_output=True, text=True, timeout=120)
         log("stop%s: %s" % (flags, r.stdout.strip()[:200])); return r
