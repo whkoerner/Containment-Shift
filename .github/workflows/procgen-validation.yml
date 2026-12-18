@@ -68,28 +68,17 @@ jobs:
           buildMethod: ContainmentShift.ProcGen.EditorTools.ProcGenEditorTools.BuildDemoPlayer
           customParameters: -csTarget linux -csOut build/ProcGenDemo/ProcGenDemo.x86_64
           versioning: None
-      - name: Capture demo screenshots (virtual display, software GL)
+      - name: Capture demo screenshots (Xvfb + openbox, strict)
         if: success() || failure()
-        env:
-          LIBGL_ALWAYS_SOFTWARE: '1'
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglu1-mesa
+          sudo apt-get install -y --no-install-recommends xvfb xauth x11-utils openbox imagemagick libgl1-mesa-dri libglu1-mesa
           sudo chown -R "$(id -u):$(id -g)" build   # the Unity container writes the player as root
           chmod +x build/ProcGenDemo/ProcGenDemo.x86_64
-          mkdir -p procgen-shots
-          for a in pump_annex research_wing deep_plant; do
-            timeout 180 xvfb-run -a -s '-screen 0 1600x900x24 +extension GLX' \
-              build/ProcGenDemo/ProcGenDemo.x86_64 -screen-fullscreen 0 -screen-width 1600 -screen-height 900 \
-              -logFile procgen-shots/$a.log -pgMaster 1 -pgArchetype $a -pgFacility 0 -pgShots 4 -pgShotDir "$PWD/procgen-shots" || echo "::error title=Demo $a::player exited with $?"
-          done
-          ls -la procgen-shots
-          count=$(ls procgen-shots/*.png 2>/dev/null | wc -l)
-          grep -h "\[ProcGen\]" procgen-shots/*.log | head -40 | while read -r line; do echo "::notice title=Demo log::${line}"; done
-          echo "::notice title=Demo screenshots::${count} PNG files"
+          bash tools/procgen/capture_shots.sh build/ProcGenDemo/ProcGenDemo.x86_64 procgen-shots 4
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: procgen-shots
           path: procgen-shots/
-          if-no-files-found: ignore
+          if-no-files-found: error
