@@ -46,3 +46,21 @@ python tools\validation\udp_impair.py --listen 7778 --target 7777 --delay-ms 50 
 ```
 Delay and jitter are one-way and applied in both directions. Gate A profiles: 100 ms RTT = `--delay-ms 50`; 200 ms RTT = `--delay-ms 100`.
 The runner script does not launch the proxy yet; start it by hand.
+
+## Network profiles (all SIMULATED LOCAL; none is a real-network result)
+`-Profile` on the runner starts one proxy per client and cross-checks it two ways: the proxy's own stats file
+(`<client>.proxy.json`: packets carried, measured added delay, observed loss) and the round trip the game measures through the
+transport (`[DoorTest] NET_SUMMARY`). One-way values; RTT is about twice the delay.
+
+| Profile | One-way delay | Jitter (+-) | Loss | Approx RTT |
+|---|---|---|---|---|
+| none | direct loopback, no proxy | | | <1 ms |
+| baseline | 0 | 0 | 0% | proxy control |
+| moderate | 50 ms | 20 ms | 1% | ~100 ms |
+| high | 100 ms | 40 ms | 3% | ~200 ms |
+| jitter | 25 ms | 20 ms | 0% | ~50 ms |
+| loss | 0 | 0 | 5% | <1 ms |
+
+Gate A's 500 ms stall profile is supported by the proxy (`--stall-after`, `--stall-ms`) but not wired into the runner. NOT RUN.
+`python tools/validation/test_udp_impair.py` is the proxy's own regression test (3 tests, passed in the sandbox against a UDP echo, about 40 s).
+Status of everything on real Unity Transport traffic: NOT RUN.
