@@ -232,6 +232,16 @@ def process_comfy(w, t, c, out, reason, t_start, expected, max_tris, n_var):
                            repair_history=rr["history"], warnings=rr["warnings"], failures=rr.get("failures"), dims_m=l0.get("dims_m"), tris=l0.get("triangles"),
                            dims_rel_err=rep.get("dims_rel_err"), components=(rep.get("components") or {}).get("by_kind"),
                            previews=[str(pathlib.Path(rr["dir"]) / p) for p in rep.get("previews", [])], blend=rep.get("blend"), fbx=rep.get("fbx"), glb=rep.get("glb"))
+                if rr["ok"] and (cfg.get("rigging") or {}).get("enabled", False) and cls == "organic" and (c.get("rig_template") or (cfg.get("rigging") or {}).get("template")):
+                    try:
+                        import character_stage
+                        w.stage(tid, cid, "Rigging and animation tests", engine="blender", attempt=rec["attempt"], max_attempts=prof["attempts"], run_dir=str(run))
+                        cr = character_stage.run(_wm().run_blender, cfg, _wm().HERE.parent / "blender", rr["dir"], rep.get("tag") or "%s_a%02d" % (cid, rec["attempt"]),
+                                                 template=c.get("rig_template") or cfg["rigging"]["template"], log=w.log)
+                        rec["character"] = {k: cr.get(k) for k in ("ok", "best_try", "deformation", "clips", "bones", "unresolved", "seconds")}
+                        if not cr.get("ok"): rec.setdefault("warnings", []).append("rig/animation unresolved: %s" % json.dumps(cr.get("unresolved"))[:300])
+                    except Exception as ex:
+                        rec.setdefault("warnings", []).append("character stage error: %r" % ex)
                 _dump(rec, ad / "attempt.json"); index()
             judged = [b for b in batch if b.get("previews")]
             for rec in judged:
