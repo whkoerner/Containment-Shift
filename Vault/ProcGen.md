@@ -35,7 +35,7 @@ Engine-free C# in `Assets/ContainmentShift/ProcGen/Core`. Full spec and results:
 Rectangles on a 1 m grid; platform is metadata; navigation checked on cells, not NavMesh; hazards and enemies are placements only; few windows; FNV hash is not tamper-proof; `research_wing` averages about 2 attempts (max 19 of 20).
 
 ## Next
-1. EditMode tests and the Mono hash diff are DONE in CI (20/20). Remaining: IL2CPP hash diff, open the demo scene in the Editor and view 20 seeds, tighten the demo camera framing.
+1. EditMode tests and the Mono hash diff are DONE in CI (20/20). The pg-0.1.0 IL2CPP hash diff also passed. The walkable pg-0.2.0 candidate has a separate fixture.
 2. DONE on PR #13 (Linux CI): NGO manifest handshake in an isolated test scene; see "Multiplayer join" below.
 3. Modular wall/door sockets replacing primitives; more archetypes; region-scale facility lists; typed infrastructure graphs before simulated hazards.
 
@@ -48,3 +48,13 @@ IL2CPP release Linux player regenerated all 3,000 facilities of `hashes-dotnet-1
 
 ## Walkable facility (PR #16, in progress)
 `ProcGenWalkTest` checks generated facilities with Unity colliders and a CharacterController using the player prefab's values (r 0.3, step 0.3, slope 45). Findings: the overview ramp is not walkable between floors (passes only single-floor facilities, 5/36); switchback stairs raised this to 22/36 on pg-0.1.0, then generator pg-0.2.0 (stairwell doors on short walls, D-015) to 27/36 ([run 50223689266](https://github.com/whkoerner/Containment-Shift/actions/runs/50223689266); research_wing 12/12). Remaining failures are single doorways between reached and unreached rooms; the test now names the blocking colliders. pg-0.2.0 sweep: 30,000/30,000 valid, 0 fallbacks.
+
+## Owner profile
+
+See [[ProcGenProfile]] for the Sol-owned schema and verified defaults. The first profile commit preserves every CSPG 1 geometry hash. PR #13 owns the existing NGO ticket and manifest handshake.
+
+## Infrastructure overlay
+
+Version 1 binds the pump, valve, gauge, breaker and optional rack to stable room/cell port IDs. The coolant variant draws from `infrastructure/cooling-v1`; the owner profile hash is compatibility metadata and does not salt the seed. The existing 3,000 golden CSPG 1 hashes passed on `94258b0`. Equipment-ineligible layouts return an explicit status. See [[Handoffs/2026-12-17-sol-cooling-recovery]].
+
+The 1,000-seed pump_annex sweep found 764 valid cooling mission bindings, including 405 with two verified paths. 236 reported missing equipment. The host can pick a different supported mission for those layouts. The Unity bench validates both routes on the authored fixture in [run 50222692757](https://github.com/whkoerner/Containment-Shift/actions/runs/50222692757).

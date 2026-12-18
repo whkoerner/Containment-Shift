@@ -7,6 +7,8 @@ task: P01-M01-T04
 
 # Current Status
 
+**Active gameplay integration:** Sol owns traversal, generator reconciliation and gameplay integration. Claude owns the local workforce, Blender MCP, Ollama and asset production. The previous notes below retain their original evidence context. Current executable work is in [[Handoffs/2026-12-17-sol-gameplay-integration]].
+
 **P01-M01-T04 · Windows Annex movement and session controls · Pending Windows run**
 
 - The saved Annex scene and player prefab are in [session-controls PR #6](https://github.com/whkoerner/Containment-Shift/pull/6). Last verified PR head: `2dd4eac219d772921af3ba9f27724aae6f4026bb`. Check the live head before building.
@@ -149,3 +151,15 @@ Defects found and fixed this session: late aim updates rejected as NotHolder (gr
 4. Integrate host-owned doors and grabbables into a facility joined through PR #13, in an isolated scene; coordinate any ticket field with Sol (D-012). Leave the coolant simulation to Sol.
 5. Rules: claude/ branches, draft PRs, never merge, don't edit Sol's shared files, no credentials in the vault, never mark unexecuted tests passed.
 6. Before finishing, re-read and update this vault with SHAs, run links and PASS / FAIL / NOT RUN results.
+
+## Sol · P01-M04 · Profile milestone
+
+Profile contract published on `sol/procgen-profile-cooling` at `6fd98ef5a9ca916679ff9d69b8028456102bbd4f`, stacked on PR #11 at `60919d7`. Plain .NET 8 Release on Linux: 24 passed, including the 104 exact ratings and the 3,000 existing generator hashes. Unity on this SHA is pending. Cooling model and mission validator are the next work on the Sol branch. Claude owns Unity interactions and PR #13 manifest sync.
+
+## Sol · P01-M04-T01–T03 · Coolant bench verified on Linux
+
+- Draft [code PR #14](https://github.com/whkoerner/Containment-Shift/pull/14), tested commit `94258b0c0bc0d0cb5fcb3367c98df6022aa30a52` on `sol/procgen-profile-cooling`. Draft [vault PR #15](https://github.com/whkoerner/Containment-Shift/pull/15) follows the authoritative PR #10 vault.
+- Plain .NET 8.0.419 Release, Linux, NUnit 3.14: 32/32 passed. Existing 3,000 CSPG hashes matched. Two replaying simulations ran 1,000,000 ticks each and conserved modeled liquid and heat. One thousand pump_annex seeds yielded 764 bindable missions with a verified solo route, including 405 with both routes. The other 236 explicitly lacked eligible equipment. Core built as netstandard2.1 with zero warnings.
+- [Unity 6000.6.7f1 run 50222692757](https://github.com/whkoerner/Containment-Shift/actions/runs/50222692757) **passed** at `2d67da496a77c850098f536ae76aa1855144f930`. EditMode 32/32, isolated Linux player build succeeded, and the player exited 0 after the breaker, trip, bypass, repair and extraction checks. [Unity evidence artifact](https://github.com/whkoerner/Containment-Shift/actions/runs/50222692757/artifacts/17194920092). Physical traversal and controls, multiplayer state and late join, Windows and campaign save integration await acceptance.
+- The separate-assembly .NET suite also passed 32/32 at `b83af97342e62a27e0abe937b559803a54403906`. A read-only source overlay with PR #13 `20379c6` passed 41/41 .NET tests. This check covers the combined engine-free sources. [Shared Claude handoff](https://github.com/whkoerner/Containment-Shift/pull/13#issuecomment-7829652508). See [[Handoffs/2026-12-17-sol-cooling-recovery]].
+- Live upstream: PR #11 advanced to `942adae` with IL2CPP hash-runner and workflow changes outside the cooling files. PR #13's [join run 50219579613](https://github.com/whkoerner/Containment-Shift/actions/runs/50219579613) passed on `20379c6`. It validates the existing manifest handshake. The cooling overlay needs its own integration evidence.
