@@ -1,0 +1,6 @@
+# Hybrid asset workforce (Workforce 2.0 additions)
+- Router: `app/hybrid.py` - deterministic choice recorded in `method_decision.json` (A modify existing, C parametric via worker, F escalate; B/D/E not implemented).
+- Method A ops (`blender/modify.py`): rescale_to_dims, uniform_scale, tint_material, corrode, decimate, set_pivot_base; rig-preserving (non-uniform scale refused on armatured assets). Never executes model-written code.
+- Library: `assetlib/fetch_polyhaven.py` (CC0 only, license read from source), `assetlib/inspect_assets.py` (Blender-measured metadata). Data lives in `production-library/` (not in git). Note: Unity's `.gitignore` ignores any `library/` dir - do not name code folders `library`.
+- Ollama: user's instance restricted to 127.0.0.1:11434 via the app's "Expose Ollama to the network" switch (+ user env OLLAMA_HOST); worker uses private 127.0.0.1:11435. Rollback: re-enable the switch in Ollama Settings; `Lockdown-Ollama.ps1` log in reports/.
+- Blender MCP for supervised Claude sessions: `Configure-ClaudeBlenderMcp.ps1` (backup first) + `Start-BlenderBridge.ps1` (127.0.0.1 only). Restart Claude Desktop to load. Unattended models never get the MCP bridge or `execute_blender_code`.
