@@ -7,6 +7,12 @@ import json, hashlib, urllib.request, pathlib, sys, time, datetime, argparse
 API = "https://api.polyhaven.com"
 UA = {"User-Agent": "ContainmentShift-Workforce2/1.0 (game asset library; contact: project owner)"}
 MODELS = ["Barrel_01", "barrel_03", "bench_vice_01", "drill_press_01", "exterior_aircon_unit", "caged_hanging_light", "fire_alarm", "hand_truck", "utility_box_01", "flood_lights"]
+# 2026-12-18 selective expansion (owner STEP 10): industrial machinery, modular pipes/ducts, storage, tools, protective equipment, loot. All CC0 per Poly Haven.
+MODELS += ["portable_generator", "old_military_compressor", "propane_tank", "small_lpg_tank", "modular_industrial_pipes_01", "modular_pipes",
+           "modular_airduct_rectangular_01", "modular_airduct_circular_01", "modular_electric_cables", "power_box_01", "steel_frame_shelves_01",
+           "worn_metal_rack", "tool_cart", "industrial_storage_cart", "metal_tool_chest", "metal_toolbox", "old_gas_mask", "korean_fire_extinguisher_01",
+           "mounted_fluorescent_lights", "security_camera_01", "plastic_crate_03", "old_military_crate", "metal_jerrycan", "pipe_wrench",
+           "retro_multimeter", "medical_box", "long_life_food", "ammo_box", "rollershutter_door", "vintage_spacecraft_instrument"]
 TEXTURES = ["rusty_metal_02", "metal_plate", "concrete_floor_worn_001", "corrugated_iron", "rusty_metal_03", "painted_concrete"]  # missing ids are reported and skipped, never guessed
 LICENSE = {"spdx": "CC0-1.0", "name": "Creative Commons Zero 1.0", "url": "https://polyhaven.com/license",
            "commercial": True, "modification": True, "redistribution": True, "attribution_required": False, "ai_processing": True,
