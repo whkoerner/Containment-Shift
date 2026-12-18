@@ -2,7 +2,7 @@
 import sqlite3, json, time
 
 STATES = ["pending", "held", "running", "validating", "repairing", "awaiting_review", "completed", "rejected", "blocked", "failed", "cancelled"]
-KINDS = ("produce", "correction", "regenerate")
+KINDS = ("produce", "correction", "regenerate", "refine")
 ACTIVE = ("running", "validating", "repairing")
 
 SCHEMA = """

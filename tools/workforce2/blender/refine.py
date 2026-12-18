@@ -1,6 +1,6 @@
 """Trusted Blender refinement of a ComfyUI-generated mesh (organic or hard-surface). NEVER executes model-written code.
 blender --background --factory-startup --python refine.py -- request.json outdir
-request: {source_glb, out_name, expected_dims:[x,y,z]|null (x width, y depth, z height, metres), max_tris (LOD0), lod_ratios:[0.5,0.2],
+request: {source_glb, out_name, isolate (none|main_subject), surface_smooth (0..3), expected_dims:[x,y,z]|null (x width, y depth, z height, metres), max_tris (LOD0), lod_ratios:[0.5,0.2],
           texture_size (default 2048), bake (default true), allow_rotate (default true)}
 Writes <out_name>.blend/.fbx/.glb, <out_name>_LOD1/_LOD2.fbx, textures, previews (three_quarter/front/side/rear/top), refine_report.json."""
 import bpy, bmesh, sys, os, json, pathlib, math, time
@@ -77,6 +77,54 @@ def clean(o, rep):
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bm.to_mesh(me); bm.free(); me.update()
     rep["cleanup"] = {"vertices_before": n0, "vertices_after": len(me.vertices), "islands_removed": len(drop) and sum(1 for c in comps if len(c) < max(8, total * 0.002))}
+
+
+def classify_components(o, rep, isolate="none"):
+    """Separate pieces are NOT automatically defects: teeth, claws and spines are often separate shells inside or touching the body.
+    attached  = bbox overlaps the main body's bbox grown by 10%  -> kept (anatomy/accessory)
+    separate_subject = outside that box and >= 5% of the main body's faces -> e.g. a second creature copied from a multi-view sheet
+    debris    = outside and small -> floating noise
+    isolate='main_subject' deletes separate subjects and debris (never attached parts). The raw GLB is never modified."""
+    bm = bmesh.new(); bm.from_mesh(o.data); bm.faces.ensure_lookup_table()
+    seen = {}; comps = []
+    for f in bm.faces:
+        if f.index in seen: continue
+        stack = [f]; comp = []
+        while stack:
+            x = stack.pop()
+            if x.index in seen: continue
+            seen[x.index] = 1; comp.append(x)
+            for e in x.edges: stack.extend(nf for nf in e.link_faces if nf.index not in seen)
+        comps.append(comp)
+    def bb(c):
+        vs = {v for f in c for v in f.verts}
+        return [min(v.co[i] for v in vs) for i in range(3)], [max(v.co[i] for v in vs) for i in range(3)]
+    comps.sort(key=len, reverse=True)
+    main = comps[0]; mn, mx = bb(main); g = [(mx[i] - mn[i]) * 0.10 for i in range(3)]
+    out = []; drop = []
+    for k, c in enumerate(comps):
+        cmn, cmx = bb(c)
+        if k == 0: kind = "main"
+        else:
+            overlap = all(cmx[i] >= mn[i] - g[i] and cmn[i] <= mx[i] + g[i] for i in range(3))
+            kind = "attached" if overlap else ("separate_subject" if len(c) >= 0.05 * len(main) else "debris")
+        out.append({"faces": len(c), "kind": kind, "size": [round(cmx[i] - cmn[i], 4) for i in range(3)]})
+        if isolate == "main_subject" and kind in ("separate_subject", "debris"): drop.extend(c)
+    if drop: bmesh.ops.delete(bm, geom=drop, context="FACES"); bm.to_mesh(o.data); o.data.update()
+    bm.free()
+    kinds = {k: sum(1 for x in out if x["kind"] == k) for k in ("main", "attached", "separate_subject", "debris")}
+    rep["components"] = {"count": len(out), "by_kind": kinds, "isolate": isolate, "removed_faces": len(drop),
+                         "main_share": round(len(main) / max(1, sum(x["faces"] for x in out)), 3), "list": out[:40]}
+    return kinds
+
+
+def surface_smooth(o, level, rep):
+    """Light corrective smoothing of generator noise (level 0..3). Keeps silhouette; applied before baking/decimation."""
+    if not level: return
+    m = o.modifiers.new("cs_smooth", "CORRECTIVE_SMOOTH"); m.factor = 0.5; m.iterations = int(level) * 4; m.use_only_smooth = True if hasattr(m, "use_only_smooth") else False
+    m.smooth_type = "LENGTH_WEIGHTED"
+    bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier=m.name)
+    rep["surface_smooth_level"] = int(level)
 
 
 def best_rotation_and_scale(o, expected, allow_rotate, rep):
@@ -187,6 +235,12 @@ def main():
     o = join_all(); o.name = tag + "_hi"
     rep["source_mesh"] = {"triangles": tri_count(o), "attributes": [a.name for a in o.data.color_attributes]}
     clean(o, rep); stamp(rep, "cleanup")
+    iso = req.get("isolate", "none")
+    if iso not in ("none", "main_subject"): raise ValueError("isolate must be none|main_subject")
+    classify_components(o, rep, iso)
+    lvl = int(req.get("surface_smooth", 0))
+    if not 0 <= lvl <= 3: raise ValueError("surface_smooth 0..3")
+    surface_smooth(o, lvl, rep); stamp(rep, "components")
     if exp: best_rotation_and_scale(o, exp, req.get("allow_rotate", True), rep)
     ground_and_pivot(o)
     attr = color_attr_name(o); rep["color_attribute"] = attr

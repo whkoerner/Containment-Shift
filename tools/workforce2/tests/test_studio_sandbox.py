@@ -158,6 +158,18 @@ class T(unittest.TestCase):
         st, r = call("/api/state"); self.assertEqual(r["worker"]["state"], "stopped")
         st, r = call("/api/setup"); self.assertTrue(any(x["name"] == "Task database" and x["ok"] for x in r))
 
+    def test_7_outputs_access(self):
+        st, rows = call("/api/outputs"); self.assertEqual(st, 200); self.assertTrue(rows)
+        withdir = [r for r in rows if r["outdir"]]; self.assertTrue(withdir)
+        st, o = call("/api/outputs/task?id=%d" % withdir[0]["id"]); self.assertEqual(st, 200, o)
+        self.assertTrue(o["runs"] and o["runs"][0]["attempts"], o)
+        a = o["runs"][0]["attempts"][0]; self.assertTrue(a["blends"] or a["refined_meshes"] or a["previews"], a)
+        # a failed task with no outputs is still listed and readable
+        st, o2 = call("/api/outputs/task?id=%d" % rows[-1]["id"]); self.assertEqual(st, 200)
+        # repair requests are refused outside the workspace and for unknown candidates
+        st, r = call("/api/outputs/repair", {"candidate_dir": "C:/Windows"}); self.assertNotEqual(st, 200)
+        st, r = call("/api/open", {"kind": "mesh", "path": "/etc/passwd"}); self.assertNotEqual(st, 200)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2, failfast=True)

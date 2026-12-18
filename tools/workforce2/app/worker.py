@@ -348,6 +348,7 @@ class Worker:
     # -------- one task
     def process(self, t):
         kind = t.get("kind") or "produce"
+        if kind == "refine": return comfy_worker.process_refine(self, t)
         if kind in ("correction", "regenerate"): return self.process_followup(t)
         return self.process_produce(t)
 

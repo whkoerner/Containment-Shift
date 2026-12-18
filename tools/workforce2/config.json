@@ -43,7 +43,9 @@
     "max_attempts": 2,
     "candidates": 2,
     "dim_tolerance_rel": 0.25,
-    "texture_size": 2048
+    "texture_size": 2048,
+    "max_generation_attempts": 0
   },
-  "engine": "auto"
+  "engine": "auto",
+  "quality_profile": "quality"
 }

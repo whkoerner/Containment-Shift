@@ -97,6 +97,8 @@ textarea{min-height:70px;resize:vertical}label{display:block;color:var(--dim);fo
    <div><label>Candidate variants per concept</label><input type="number" id="rVar" min="1" max="6"></div>
    <div><label>Max automatic repair attempts</label><input type="number" id="rRep" min="0" max="8"></div>
    <div><label>Ollama model</label><select id="rModel"></select></div>
+   <div><label>Quality level</label><select id="rQual"><option value="fast">Fast (2 attempts)</option><option value="balanced">Balanced (4 attempts)</option><option value="quality">Quality (about 12 attempts, keeps the best)</option><option value="maximum">Maximum quality (30 attempts)</option></select></div>
+   <div><label>Generation attempts override (0 = use quality level)</label><input type="number" id="rAtt" min="0" max="60"></div>
    <div><label>Production engine</label><select id="rEngine"><option value="auto">Automatic</option><option value="modify">Existing asset modification</option><option value="parametric">Parametric Blender</option><option value="comfy_i2m">ComfyUI image-to-3D</option><option value="comfy_mv">ComfyUI multi-view (not yet available)</option><option value="hybrid">Hybrid</option></select></div>
    <div><label>Live Blender delay between stages (s)</label><input type="number" id="rDelay" step="0.1" min="0" max="10"></div>
   </div>
@@ -118,6 +120,11 @@ textarea{min-height:70px;resize:vertical}label{display:block;color:var(--dim);fo
  <div class="card">Show: <select id="gfilter" onchange="renderGallery()"><option value="final">Game assets</option><option value="practice">Practice (disposable)</option><option value="all">All</option></select>
   <button onclick="compareSel()">Compare selected candidates</button> <span class="small muted">Accepting a candidate never imports it into Unity.</span></div>
  <div id="gal"></div>
+</section>
+<section class="tab" id="t-out">
+ <div class="card"><h2>All outputs</h2><span class="small muted">Every task, including failed ones. Nothing here is ever deleted or overwritten; earlier runs stay listed.</span>
+  <table id="otab" style="margin-top:8px"></table></div>
+ <div id="obox"></div>
 </section>
 <!-- MONITOR -->
 <section class="tab" id="t-mon"><div class="card"><h2>System</h2><div id="mon"></div>
@@ -142,7 +149,7 @@ async function get(u){const r=await fetch(u,{headers:{"X-Studio-Token":TOKEN}});
 async function post(u,b){const r=await fetch(u,{method:"POST",headers:{"X-Studio-Token":TOKEN,"Content-Type":"application/json"},body:JSON.stringify(b||{})});const j=await r.json();if(!r.ok){toast("Error: "+(j.error||r.status));throw new Error(j.error)}return j}
 function toast(m,ms=6000){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",ms)}
 function zoom(src){$("#zimg").src=src;$("#zoom").classList.add("on")}
-const TABS=[["import","1 Import"],["review","2 Review & approve"],["prod","3 Production"],["gallery","4 Finished models"],["mon","Monitor"],["sup","Claude supervisor"],["set","Settings"],["setup","Setup check"]];
+const TABS=[["import","1 Import"],["review","2 Review & approve"],["prod","3 Production"],["gallery","4 Finished models"],["out","5 All outputs"],["mon","Monitor"],["sup","Claude supervisor"],["set","Settings"],["setup","Setup check"]];
 let TAB=localStorage.getItem("tab")||"import";
 function nav(){$("#nav").innerHTML=TABS.map(([k,l])=>`<a class="${k==TAB?"on":""}" onclick="show('${k}')">${l}<span id="n-${k}"></span></a>`).join("")}
 function show(k){TAB=k;localStorage.setItem("tab",k);nav();document.querySelectorAll(".tab").forEach(s=>s.classList.toggle("on",s.id=="t-"+k));refresh(true)}
@@ -155,7 +162,7 @@ async function comfyAct(a){const r=await post("/api/comfy",{action:a});toast((r.
 function paintComfy(c){if(!c)return;$("#comfyState").textContent=!c.installed?"not installed":(c.running?"running at "+c.url+" ("+c.listening+")":"stopped (starts on demand)");
  const k=c.current||{};$("#comfyCur").textContent=Object.keys(k).length?Object.entries(k).map(([a,b])=>a+": "+b).join(" · "):""}
 setInterval(()=>{get("/api/monitor").then(m=>paintComfy(m.comfyui)).catch(()=>{})},4000);
-function runSettings(){return{engine:$("#rEngine").value,view_mode:MODE,max_hours:+$("#rHours").value,max_tasks_per_run:+$("#rTasks").value,candidate_variants:+$("#rVar").value,max_repair_attempts:+$("#rRep").value,model:$("#rModel").value,live_step_delay_s:+$("#rDelay").value,exit_when_queue_empty:$("#rExit").checked}}
+function runSettings(){return{quality_profile:$("#rQual").value,max_generation_attempts:+$("#rAtt").value||0,engine:$("#rEngine").value,view_mode:MODE,max_hours:+$("#rHours").value,max_tasks_per_run:+$("#rTasks").value,candidate_variants:+$("#rVar").value,max_repair_attempts:+$("#rRep").value,model:$("#rModel").value,live_step_delay_s:+$("#rDelay").value,exit_when_queue_empty:$("#rExit").checked}}
 function paintW(w){W=w;const p=$("#wstate");p.className="pill "+w.state;p.textContent="worker: "+w.state+(w.pid?" (pid "+w.pid+")":"");
  const st=w.status||{};$("#wstage").textContent=w.state!="stopped"&&st.stage?("· "+st.stage+(st.concept_id?" · "+st.concept_id:"")+(w.elapsed_s!=null?" · "+fmtT(w.elapsed_s):"")):"";
  $("#bStart").disabled=w.state!="stopped";$("#bPause").disabled=w.state!="running";$("#bResume").disabled=w.state!="paused";$("#bStop").disabled=w.state=="stopped";$("#bEmerg").disabled=w.state=="stopped"}
@@ -262,7 +269,7 @@ async function cropSave(mode){if(!CROP.box||CROP.box[2]<8)return toast("Drag a r
 let MODE="preview";const MODES=[["live","Live Blender modeling","Opens a visible Blender window and builds each component step by step (parametric assets). Slower."],["preview","Live Preview (default)","Efficient background worker; this page shows renders, Ollama's instructions, validation and repairs as they happen."],["background","Background production","Maximum efficiency for overnight runs; Blender's window never opens. Progress and renders still appear here."]];
 function paintModes(){$("#modes").innerHTML=MODES.map(([k,t,d])=>`<div class="mode ${k==MODE?"on":""}" onclick="MODE='${k}';paintModes()"><b>${t}</b><span class="small muted">${d}</span></div>`).join("")}
 function fillRun(c){if(document.activeElement.closest?.("#t-prod .card"))return;MODE=localStorage.getItem("mode")||c.view_mode||"preview";if(!["live","preview","background"].includes(MODE))MODE="preview";paintModes();
- $("#rEngine").value=c.engine||"auto";$("#rHours").value=c.max_hours;$("#rTasks").value=c.max_tasks_per_run||0;$("#rVar").value=c.candidate_variants;$("#rRep").value=c.max_repair_attempts;$("#rDelay").value=c.live_step_delay_s??0.6;$("#rExit").checked=c.exit_when_queue_empty!==false}
+ $("#rEngine").value=c.engine||"auto";$("#rQual").value=c.quality_profile||"quality";$("#rAtt").value=(c.comfyui||{}).max_generation_attempts||0;$("#rHours").value=c.max_hours;$("#rTasks").value=c.max_tasks_per_run||0;$("#rVar").value=c.candidate_variants;$("#rRep").value=c.max_repair_attempts;$("#rDelay").value=c.live_step_delay_s??0.6;$("#rExit").checked=c.exit_when_queue_empty!==false}
 let QSEL=new Set();
 async function loadTasks(){const rows=await get("/api/tasks");const show=$("#showDone").checked;const vis=rows.filter(r=>show||!["completed","cancelled","rejected"].includes(r.state));
  $("#qtab").innerHTML=`<tr><th></th><th>#</th><th>Concept</th><th>Kind</th><th>Priority</th><th>State</th><th>Stage</th><th>Repairs</th><th>Note</th></tr>`+vis.map(r=>`<tr class="${QSEL.has(r.id)?"sel":""}"><td><input type="checkbox" ${QSEL.has(r.id)?"checked":""} onchange="this.checked?QSEL.add(${r.id}):QSEL.delete(${r.id})"></td>
@@ -340,8 +347,33 @@ async function saveSet(){const v=id=>+$(id).value;const r=await post("/api/setti
 async function runSetup(){$("#setupbox").innerHTML="Checking…";const r=await get("/api/setup");$("#setupbox").innerHTML=`<table>${r.map(c=>`<tr><td>${c.ok?'<span class="badge ok">OK</span>':'<span class="badge bad">Problem</span>'}</td><td><b>${esc(c.name)}</b></td><td class="small">${esc(c.detail)}</td><td class="small conf">${c.ok?"":esc(c.fix)}</td></tr>`).join("")}</table>`;localStorage.setItem("setupDone","1")}
 // ---------- refresh loop
 let busy=false;
+const TIER={failed:["bad","failed"],technically_validated:["","technically validated"],supervisor_reviewed:["","supervisor-reviewed"],owner_accepted:["ok","owner-accepted"],owner_rejected:["bad","owner-rejected"]};
+let OSEL=null;
+async function loadOut(){const rows=await get("/api/outputs");$("#otab").innerHTML="<tr><th>#</th><th>Concept</th><th>Kind</th><th>State</th><th>Meshes</th><th>Note</th><th></th></tr>"+rows.map(r=>`<tr class="${OSEL==r.id?"sel":""}"><td>${r.id}</td><td>${esc(r.concept_id)} r${r.revision}</td><td>${esc(r.kind)}</td><td>${stateBadge(r.state)}</td><td>${r.meshes}</td><td class="small">${esc(r.error)}</td><td>${r.meshes||r.outdir?`<button onclick="openOut(${r.id})">Show files</button>`:""}</td></tr>`).join("");if(OSEL)openOut(OSEL,true)}
+function fileBtns(p){const n=p.split(/[\\/]/).pop();const ext=n.split(".").pop().toLowerCase();return `<span class="small mono">${esc(n)}</span> ${ext=="glb"?`<button onclick="viewMesh('${js(p)}')">View</button>`:""}${["glb","fbx"].includes(ext)?` <button onclick="post('/api/open',{kind:'mesh',path:'${js(p)}'}).then(()=>toast('Opening in Blender…'))">Open in Blender</button>`:""}${ext=="blend"?` <button onclick="openB('${js(p)}')">Open in Blender</button>`:""} <button onclick="copyPath('${js(p)}')">Copy path</button>`}
+function attemptCard(a,refs){const tier=a.tier?TIER[a.tier]||["",a.tier]:(a.status=="validated"?["","technically validated"]:(a.status?["bad",a.status.replace("_"," ")]:["",""]));
+ return `<div class="card" style="background:var(--panel2)"><b>${esc(a.name)}</b> ${tier[1]?`<span class="badge ${tier[0]}">${esc(tier[1])}</span>`:""} ${a.score?`<span class="badge">judge ${a.score}/5 (preliminary)</span>`:""} <span class="small muted">${a.reference?"ref "+esc(a.reference):""} ${a.seed!=null?"seed "+a.seed:""} ${a.repairs?"· repairs "+a.repairs:""} ${a.dims_m?"· "+a.dims_m.map(x=>(+x).toFixed(2)).join("×")+" m":""} ${a.tris?"· "+a.tris+" tris":""}</span>
+ <div class="renders">${a.previews.filter(p=>/_(three_quarter|side|front)\.png$/.test(p)).slice(0,3).map(p=>`<figure><img src="${F(p)}" onclick="zoom(this.src)"></figure>`).join("")}${a.comfy_previews.slice(0,1).map(p=>`<figure><img src="${F(p)}" onclick="zoom(this.src)"><figcaption>ComfyUI input</figcaption></figure>`).join("")}</div>
+ ${a.failures?.length?`<div class="small conf">${esc(a.failures.join("; "))}</div>`:""}${a.warnings?.length?`<div class="small muted">${esc(a.warnings.join("; "))}</div>`:""}${a.judge?.missing_features?.length?`<div class="small muted">judge: missing ${esc(a.judge.missing_features.join(", "))}</div>`:""}
+ <div class="small">Raw mesh: ${a.raw_meshes.map(fileBtns).join("<br>")||"—"}</div><div class="small">Refined: ${a.refined_meshes.filter(p=>!/_LOD\d/.test(p)).map(fileBtns).join("<br>")||"—"}</div><div class="small">Blender: ${a.blends.map(fileBtns).join("<br>")||"—"}</div>
+ ${a.animations?.length?`<div class="small">Animation: ${a.animations.map(fileBtns).join("<br>")}</div>`:""}
+ <div style="margin-top:4px"><button onclick="openF('${js(a.dir)}')">Open output folder</button> <button onclick="copyPath('${js(a.dir)}')">Copy output path</button> ${refs?.length&&a.previews.length?`<button onclick="cmpRef('${js(refs[0])}','${js(a.previews.find(p=>p.includes("_three_quarter"))||a.previews[0])}')">Compare against reference</button>`:""}
+ ${a.tier&&a.raw_meshes.length?`<button onclick="repairCand('${js(a.dir)}')">Repair existing candidate…</button>`:""}</div>
+ ${(a.repair_versions||[]).length?`<details><summary>${a.repair_versions.length} repaired version(s)</summary>${a.repair_versions.map(x=>attemptCard(x,refs)).join("")}</details>`:""}</div>`}
+async function openOut(id,quiet){OSEL=id;const o=await get("/api/outputs/task?id="+id);const refs=o.reference_images||[];
+ $("#obox").innerHTML=`<div class="card"><h2>${esc(o.task.concept_id)} r${o.task.revision} · task ${o.task.id} ${stateBadge(o.task.state)}</h2>${o.task.error?`<div class="small conf">${esc(o.task.error)}</div>`:""}
+ <h3>Original reference</h3><div class="imgs">${refs.map(p=>`<img style="max-height:200px" src="${F(p)}" onclick="zoom(this.src)">`).join("")}</div>
+ ${o.review?`<h3>Kept candidates (${esc(o.review.status)}${o.review.profile?" · profile "+esc(o.review.profile):""}${o.review.generation_attempts?" · "+o.review.generation_attempts+" generation attempts, "+o.review.repair_attempts+" repairs":""})</h3>${o.review.candidates.map(c=>attemptCard(c,refs)).join("")||'<div class="small muted">No candidate passed validation; every attempt is listed below.</div>'}`:""}
+ ${o.runs.map(r=>`<details ${quiet?"":"open"}><summary><b>${esc(r.name)}</b> · ${r.attempts.length} attempt(s) <button onclick="openF('${js(r.dir)}')">Open folder</button></summary>${r.reference_crops.length?`<div class="small muted">Isolated references made from the upload (text and other views removed):</div><div class="imgs">${r.reference_crops.map(p=>`<img style="max-height:110px" src="${F(p)}" onclick="zoom(this.src)">`).join("")}</div>`:""}${r.attempts.map(a=>attemptCard(a,r.reference_crops.length?r.reference_crops:refs)).join("")}</details>`).join("")}
+ ${o.previous_reviews.length?`<h3>Previous review folders (kept)</h3>${o.previous_reviews.map(p=>`<div>${fileBtns(p)} <button onclick="openF('${js(p)}')">Open</button></div>`).join("")}`:""}</div>`}
+function copyPath(p){navigator.clipboard?.writeText(p).then(()=>toast("Path copied: "+p),()=>prompt("Copy this path:",p))}
+function viewMesh(p){const d=document.createElement("div");d.className="modal on";d.innerHTML=`<div class="card" style="max-width:900px;margin:40px auto"><button style="float:right" onclick="this.closest('.modal').remove()">Close</button><div class="small mono">${esc(p)}</div><model-viewer src="${F(p)}" camera-controls auto-rotate shadow-intensity="1" style="width:100%;height:600px;background:#333"></model-viewer></div>`;
+ if(!window.customElements.get("model-viewer")){const s=document.createElement("script");s.type="module";s.src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4/dist/model-viewer.min.js";document.head.appendChild(s)}document.body.appendChild(d)}
+function cmpRef(a,b){const d=document.createElement("div");d.className="modal on";d.innerHTML=`<div class="card" style="max-width:1400px;margin:30px auto"><button style="float:right" onclick="this.closest('.modal').remove()">Close</button><h3>Reference vs model</h3><div class="row"><img style="width:49%" src="${F(a)}"><img style="width:49%" src="${F(b)}"></div></div>`;document.body.appendChild(d)}
+async function repairCand(dir){const iso=confirm("Remove separate full-size duplicate bodies (e.g. extra creatures copied from a concept sheet)?\nTeeth, claws and spines that touch the body are always kept.\n\nOK = remove duplicates, Cancel = keep everything");
+ const sm=prompt("Surface smoothing level 0-3 (0 = none, 1 = light)","1");if(sm===null)return;const r=await post("/api/outputs/repair",{candidate_dir:dir,isolate:iso?"main_subject":"none",surface_smooth:+sm||0});toast("Repair queued as task "+r.task+". The original stays untouched; start the worker to run it.")}
 async function refresh(force){if(busy&&!force)return;busy=true;try{const s=await get("/api/state");paintW(s.worker);
- if(TAB=="review")await loadConcepts();if(TAB=="prod"){await Promise.all([loadTasks(),loadLive(),loadLog()])}if(TAB=="gallery"&&force)await loadGallery();if(TAB=="mon")await loadMon();if(TAB=="sup"&&force)await loadSup();
+ if(TAB=="review")await loadConcepts();if(TAB=="prod"){await Promise.all([loadTasks(),loadLive(),loadLog()])}if(TAB=="gallery"&&force)await loadGallery();if(TAB=="mon")await loadMon();if(TAB=="out"&&force)await loadOut();if(TAB=="sup"&&force)await loadSup();
  if((TAB=="set"||TAB=="prod")&&force)await loadSet();if(TAB=="setup"&&force)await runSetup()}catch(e){$("#wstate").textContent="app server not reachable";$("#wstate").className="pill stopped"}finally{busy=false}}
 $("#modes").addEventListener("click",()=>localStorage.setItem("mode",MODE));
 if(!localStorage.getItem("setupDone"))TAB="setup";nav();show(TAB);setInterval(()=>refresh(false),2500);setInterval(()=>{if(TAB=="gallery")loadGallery()},15000);

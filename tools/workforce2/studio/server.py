@@ -90,6 +90,15 @@ def apply_settings(new):
     if "view_mode" in new:
         if new["view_mode"] in VIEW_MODES: c["view_mode"] = new["view_mode"]
         else: errs.append("view_mode must be one of %s" % (VIEW_MODES,))
+    if "quality_profile" in new:
+        if new["quality_profile"] in ("fast", "balanced", "quality", "maximum"): c["quality_profile"] = new["quality_profile"]
+        else: errs.append("quality_profile must be fast, balanced, quality or maximum")
+    if "max_generation_attempts" in new:
+        try:
+            v = int(new["max_generation_attempts"])
+            if not 0 <= v <= 60: raise ValueError
+            c.setdefault("comfyui", {})["max_generation_attempts"] = v  # 0 = use the profile's budget
+        except (TypeError, ValueError): errs.append("max_generation_attempts must be 0..60")
     if "engine" in new:
         if new["engine"] in ENGINES: c["engine"] = new["engine"]
         else: errs.append("engine must be one of %s" % (ENGINES,))
@@ -107,8 +116,13 @@ def apply_settings(new):
 # ------------------------------------------------------------------ processes (Windows: tested PowerShell controls)
 def run_ps(script, *args, timeout=90):
     cmd = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(WF / script)] + [str(a) for a in args]
-    p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, creationflags=NOWIN)
-    return p.returncode, (p.stdout + p.stderr)[-2000:]
+    # Output goes to a FILE, not a pipe: Start-Process children (worker, private Ollama) inherit handles, and an inherited pipe
+    # kept communicate() waiting until the worker exited (Windows acceptance P3-P5 timeouts, 2026-12-18).
+    import tempfile
+    with tempfile.TemporaryFile(mode="w+b") as f:
+        p = subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT, timeout=timeout, creationflags=NOWIN)
+        f.seek(0); out = f.read().decode("utf-8", "replace")
+    return p.returncode, out[-2000:]
 
 
 def worker_pid():
@@ -228,7 +242,7 @@ def comfy_status():
     st = (worker_state() or {}).get("status") or {}
     return {"enabled": bool(cc.get("enabled")), "installed": srv.installed(), "running": up, "url": "http://127.0.0.1:%d" % port, "listening": "127.0.0.1 only; API/paid nodes disabled",
             "engine": c.get("engine", "auto"), "engines": list(ENGINES),
-            "current": {k: st.get(k) for k in ("engine", "workflow", "node", "progress", "model", "gpu_used_mib", "attempt", "variant", "of") if st.get(k) is not None}}
+            "current": {k: st.get(k) for k in ("engine", "profile", "attempt", "max_attempts", "best", "reference", "seed", "workflow", "node", "progress", "model", "gpu_used_mib", "run_dir") if st.get(k) is not None}}
 
 
 def comfy_action(action):
@@ -592,9 +606,17 @@ def extract(rev_dir):
               "or written. Copy all readable written text verbatim into visible_text. Use null or [] when something is not shown; NEVER invent requirements. "
               "Report dimensions in metres only if they are written (dimension_notes: where they came from). "
               "List every contradiction (between parts of the image, or between the image and the written description below) under conflicts, and do NOT resolve it. "
-              "List anything ambiguous under unclear. views_present: e.g. front, side, rear, three-quarter, detail. multiple_distinct_assets: true if the board shows several different objects.\n\n"
+              "List anything ambiguous under unclear. views_present: e.g. front, side, rear, three-quarter, detail. multiple_distinct_assets: true ONLY if the board shows several "
+              "DIFFERENT designs; several views or colour variations of the same creature/object are ONE asset.\n"
+              "concept_name is the name of the depicted asset (e.g. a title next to the artwork such as 'THE BELLOWS'), NEVER the game title, studio logo or sheet header "
+              "(e.g. not 'CONTAINMENT SHIFT' and not 'ASSET PRODUCTION PACKAGE'). asset_category is what the asset is (e.g. 'Creature (Hostile)', 'Industrial machinery', "
+              "'Modular room'), taken from a Category/Type field when one is written.\n\n"
               "WRITTEN DESCRIPTION SUPPLIED WITH THE IMAGE(S):\n" + (c["_description"][:4000] or "(none)"))
     res = ollama_json(model, prompt, EXTRACT_SCHEMA, c["_images"][:4])
+    for k in ("concept_name", "asset_category"):  # sheet headers are not asset names (seen on the laptop: 'CONTAINMENT SHIFT' / 'ASSET PRODUCTION PACKAGE')
+        v = (res.get(k) or "").strip().lower()
+        if v and (v in ("containment shift",) or "production package" in v or "asset package" in v):
+            res.setdefault("unclear", []).append("%s looked like a sheet header (%r); please fill it in" % (k, res[k])); res[k] = None
     rec = {"model": model, "ts": time.strftime("%Y-%m-%d %H:%M:%S"), "seconds": round(time.time() - t, 1), "images": [pathlib.Path(p).name for p in c["_images"][:4]],
            "status": "UNVERIFIED model reading; the owner reviews and applies fields", "result": res}
     (d / "extraction.json").write_text(json.dumps(rec, indent=1), encoding="utf-8")
@@ -658,6 +680,88 @@ def latest_supervisor_review():
         for line in txt.splitlines():
             m = re.match(r"^#+\s*(\S+_r\d{3})\b", line)
             if m: out[m.group(1)] = {"package": p.parent.name, "text": txt[:6000]}
+    return out
+
+
+# ------------------------------------------------------------------ outputs: every file of every task (failed tasks included)
+MESH_EXT = (".glb", ".fbx", ".blend")
+
+
+def _attempt_entry(d):
+    """One attempt / candidate folder: raw mesh, refined meshes, blend, previews, reports. Status from attempt.json when present."""
+    try: a = json.loads((d / "attempt.json").read_text(encoding="utf-8"))
+    except Exception: a = {}
+    files = [p for p in d.rglob("*") if p.is_file()][:400]
+    def pick(pred): return [str(p) for p in files if pred(p)]
+    raw = pick(lambda p: p.suffix.lower() == ".glb" and (p.parent.name == "comfy" or p.name.startswith("raw_")))
+    refined = pick(lambda p: p.suffix.lower() in (".glb", ".fbx") and p not in [pathlib.Path(x) for x in raw])
+    return {"name": d.name, "dir": str(d), "status": a.get("status"), "score": a.get("score"), "reference": a.get("reference"), "seed": a.get("seed"),
+            "failures": a.get("failures"), "warnings": a.get("warnings"), "repairs": a.get("repairs"), "judge": a.get("judge"),
+            "raw_meshes": raw, "refined_meshes": refined, "blends": pick(lambda p: p.suffix.lower() == ".blend"),
+            "previews": pick(lambda p: p.suffix.lower() == ".png" and any(v in p.name for v in ("_three_quarter", "_front", "_side", "_rear", "_top"))),
+            "comfy_previews": pick(lambda p: p.suffix.lower() == ".png" and p.parent.name == "comfy"),
+            "reports": pick(lambda p: p.suffix.lower() == ".json"), "animations": pick(lambda p: p.suffix.lower() in (".mp4", ".gif", ".webm"))}
+
+
+def tier_of(cand, owner, sup):
+    if owner and owner.get("decision") == "accept": return "owner_accepted"
+    if owner and owner.get("decision") == "reject": return "owner_rejected"
+    if sup: return "supervisor_reviewed" if cand.get("valid") else "failed"
+    return "technically_validated" if cand.get("valid") else "failed"
+
+
+def outputs_list():
+    rows = db().all(); res = []
+    for r in sorted(rows, key=lambda r: -r["id"]):
+        od = pathlib.Path(r["outdir"]) if r.get("outdir") else None
+        rv = ws() / "awaiting_review" / ("%s_r%03d" % (r["concept_id"], r["revision"]))
+        n_meshes = 0
+        for base in (od, rv):
+            if base and base.exists(): n_meshes += sum(1 for p in base.rglob("*.glb"))
+        res.append({"id": r["id"], "concept_id": r["concept_id"], "revision": r["revision"], "state": r["state"], "kind": r.get("kind") or "produce",
+                    "error": (r.get("error") or "")[:300], "outdir": str(od) if od else None, "review_dir": str(rv) if rv.exists() else None, "meshes": n_meshes})
+    return res
+
+
+def outputs_task(tid):
+    r = db().get(int(tid))
+    if not r: raise ValueError("no such task")
+    out = {"task": {k: r.get(k) for k in ("id", "concept_id", "revision", "state", "kind", "error", "attempts", "repair_attempts")}}
+    try: c = concepts.load_concept(r["rev_dir"]); out["reference_images"] = c["_images"]; out["concept"] = {k: c.get(k) for k in ("name", "category", "dimensions_m", "required_features")}
+    except Exception: out["reference_images"] = []
+    od = pathlib.Path(r["outdir"]) if r.get("outdir") else None
+    runs = []
+    if od and od.exists():
+        for run in sorted([p for p in od.iterdir() if p.is_dir()], key=lambda p: p.stat().st_mtime, reverse=True):
+            if run.name.startswith("run-"):
+                prep = {}
+                try: prep = json.loads((run / "refs" / "reference_prep.json").read_text(encoding="utf-8"))
+                except Exception: pass
+                runs.append({"name": run.name, "dir": str(run), "reference_crops": [str(run / "refs" / x["file"]) for x in prep.get("crops", [])],
+                             "attempts": [_attempt_entry(a) for a in sorted(run.iterdir()) if a.is_dir() and a.name.startswith("attempt-")]})
+            else:  # earlier builds wrote one folder per candidate/variant directly in the revision folder
+                runs.append({"name": run.name + " (earlier build)", "dir": str(run), "reference_crops": [], "attempts": [_attempt_entry(run)]})
+    out["runs"] = runs
+    rv = ws() / "awaiting_review" / ("%s_r%03d" % (r["concept_id"], r["revision"]))
+    review = None
+    if (rv / "asset_record.json").exists():
+        rec = json.loads((rv / "asset_record.json").read_text(encoding="utf-8"))
+        try: own = json.loads((rv / "owner_review.json").read_text(encoding="utf-8"))
+        except Exception: own = {}
+        sup = latest_supervisor_review().get(rv.name)
+        cands = []
+        for cd in rec.get("candidates") or []:
+            base = rv / cd["dir"] if not os.path.isabs(cd.get("dir", ".")) else pathlib.Path(cd["dir"])
+            e = _attempt_entry(base); e.update(name=cd["name"], tier=tier_of(cd, own.get(cd["name"]), sup), score=cd.get("score"), failures=cd.get("failures"),
+                                            warnings=cd.get("warnings"), dims_m=cd.get("dims_m"), tris=cd.get("tris"))
+            e["repair_versions"] = [_attempt_entry(x) for x in sorted((base / "repairs").glob("repair-*"))] if (base / "repairs").exists() else []
+            cands.append(e)
+        review = {"item": rv.name, "dir": str(rv), "status": rec.get("status", "awaiting_review"), "candidates": cands,
+                  "failed_attempts": rec.get("failed_attempts") or [], "profile": rec.get("profile"), "generation_attempts": rec.get("generation_attempts"),
+                  "repair_attempts": rec.get("repair_attempts")}
+    out["review"] = review
+    hist = ws() / "awaiting_review" / "_history"
+    out["previous_reviews"] = [str(p) for p in sorted(hist.glob(rv.name + "-*"))] if hist.exists() else []
     return out
 
 
@@ -887,14 +991,15 @@ class H(BaseHTTPRequestHandler):
                 p = resolve_allowed(q.get("p", ""))
                 if not p or not p.is_file(): return self._send(404, {"error": "not found"})
                 ct = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".json": "application/json", ".md": "text/plain; charset=utf-8",
-                      ".txt": "text/plain; charset=utf-8", ".log": "text/plain; charset=utf-8"}.get(p.suffix.lower(), "application/octet-stream")
+                      ".txt": "text/plain; charset=utf-8", ".log": "text/plain; charset=utf-8", ".glb": "model/gltf-binary"}.get(p.suffix.lower(), "application/octet-stream")
                 return self._send(200, p.read_bytes(), ct)
             routes = {"/api/state": lambda: {"worker": worker_state(), "counts": db().counts(), "config": cfg()},
                       "/api/tasks": lambda: tasks_view(), "/api/concepts": all_concepts, "/api/monitor": monitor, "/api/live": live,
                       "/api/log": lambda: log_tail(int(q.get("n", 60))), "/api/gallery": gallery, "/api/supervisor": supervisor_info, "/api/setup": setup_check,
                       "/api/settings": lambda: {"config": cfg(), "bounds": BOUNDS, "limit_bounds": LIMIT_BOUNDS, "models": model_list()},
                       "/api/inbox": lambda: inbox_view(q.get("batch")), "/api/concept": lambda: concept_view(q["rev_dir"]),
-                      "/api/job": lambda: JOBS.get(q.get("id"), {"status": "unknown"})}
+                      "/api/job": lambda: JOBS.get(q.get("id"), {"status": "unknown"}),
+                      "/api/outputs": outputs_list, "/api/outputs/task": lambda: outputs_task(q["id"])}
             if u.path in routes: return self._send(200, routes[u.path]())
             self._send(404, {"error": "no route"})
         except Exception as e:
@@ -1020,6 +1125,18 @@ def post_routes(path, b):
         ok, out = worker_action(b["action"]); return {"ok": ok, "detail": out, "worker": worker_state()}
     if path == "/api/comfy":
         ok, r = comfy_action(b.get("action")); return {"ok": ok, "detail": r, "comfyui": comfy_status()}
+    if path == "/api/outputs/repair":
+        cd = resolve_allowed(b["candidate_dir"])
+        if not cd or not (cd.parent / "asset_record.json").exists(): raise ValueError("unknown candidate")
+        rec = json.loads((cd.parent / "asset_record.json").read_text(encoding="utf-8"))
+        iso = b.get("isolate", "main_subject"); sm = int(b.get("surface_smooth", 1))
+        if iso not in ("none", "main_subject") or not 0 <= sm <= 3: raise ValueError("bad repair options")
+        try: c = concepts.load_concept(item_rev_dir(rec)); dm = c.get("dimensions_m") or {}; exp = [dm.get("x"), dm.get("y"), dm.get("z")] if dm else None
+        except Exception: exp = None
+        tid = db().add_followup(item_rev_dir(rec), rec["concept_id"], rec["revision"], rec["content_hash"], "refine",
+                                {"candidate_dir": str(cd), "isolate": iso, "surface_smooth": sm, "expected_dims": exp if exp and None not in exp else None,
+                                 "max_tris": int(b.get("max_tris", 30000)), "validation_class": rec.get("validation_class")})
+        return {"ok": True, "task": tid}
     if path == "/api/settings":
         ok, r = apply_settings(b)
         if not ok: raise ValueError("; ".join(r))
@@ -1050,6 +1167,11 @@ def post_routes(path, b):
             return {"ok": True}
         p = resolve_allowed(b["path"])
         if not p or not p.exists(): raise ValueError("not found")
+        if b.get("kind") == "mesh":
+            p = resolve_allowed(b["path"])
+            if not p or p.suffix.lower() not in (".glb", ".fbx"): raise ValueError("not a mesh")
+            if IS_WIN: subprocess.Popen([cfg()["blender_exe"], "--factory-startup", "--python", str(WF / "blender" / "view_mesh.py"), "--", str(p)], creationflags=0x00000008)
+            return {"ok": True}
         if b.get("kind") == "blend":
             if p.suffix != ".blend": raise ValueError("not a .blend")
             if IS_WIN: subprocess.Popen([cfg()["blender_exe"], str(p)], creationflags=0x00000008)  # DETACHED: your own Blender window

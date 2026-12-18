@@ -27,23 +27,34 @@ class T(unittest.TestCase):
             def start(s, **k): return types.SimpleNamespace(free=lambda: calls.__setitem__("free", calls["free"] + 1), alive=lambda: False)
             def stop(s): calls["stop"] += 1; return "stopped"
         def fake_gen(client, tpl, image, params, out_dir, stage=None, on_submit=None, **k):
+            if tpl == "bg_mask": raise RuntimeError("no mask in sandbox")  # exercises the fallback to the original image
             pathlib.Path(out_dir).mkdir(parents=True, exist_ok=True); g = pathlib.Path(out_dir) / "x.glb"; shutil.copy(SAMPLE, g)
             on_submit("pid-%d" % len(calls["prompts"])); calls["prompts"].append(params); stage(node="1", node_class="KSampler", progress="3/12")
             return {"prompt_id": "pid", "template_sha256": "abc", "seconds": 1.0, "peak_vram_mb": 9999, "files": [str(g)]}
-        comfy.ComfyServer, comfy.run_generation = Srv, fake_run_blender and fake_gen
+        Srv.py = pathlib.Path("/nonexistent/python.exe")
+        comfy.ComfyServer, comfy.run_generation = Srv, fake_gen
         comfy_worker.gpusched.unload_ollama = lambda *a, **k: calls.__setitem__("unload", calls["unload"] + 1) or []
         comfy_worker.gpusched.vram_used_mib = lambda: 1234
         db = wfdb.DB(str(tmp / "t.db")); tid = db.add("rev", "C-1", 1, "h"); stages = []
         w = types.SimpleNamespace(cfg={"comfyui": {"enabled": True, "max_attempts": 2, "candidates": 2, "template": "trellis2_image_to_mesh"}, "ollama_url": "http://127.0.0.1:11435", "blender_timeout_s": 600},
-                                  root=tmp, db=db, ctl=Ctl(), log=lambda m: None, stage=lambda *a, **k: stages.append(a[2]), compare=lambda c, r: None)
+                                  root=tmp, db=db, ctl=Ctl(), log=lambda m: None, stage=lambda *a, **k: stages.append(a[2]), compare=lambda c, r: None,
+                                  llm=types.SimpleNamespace(chat_json=lambda *a, **k: {"score": 4, "same_creature_or_object": True, "duplicate_or_extra_bodies": False, "missing_features": [], "notes": "stub"}))
+        w.cfg.update(models={"vision": "stub"}, quality_profile="balanced")
         sys.modules["worker"] = types.SimpleNamespace(run_blender=fake_run_blender, HERE=HERE / "app")
-        c = {"id": "C-1", "revision": 1, "_hash": "h", "name": "x", "_images": ["/nonexistent/ref.png"], "disposable_test": True}
+        ref = tmp / "ref.png"; ref.write_bytes(b"\x89PNG fake")
+        c = {"id": "C-1", "revision": 1, "_hash": "h", "name": "x", "_images": [str(ref)], "disposable_test": True, "category": "Creature (Hostile)"}
         out = tmp / "out"; out.mkdir()
         comfy_worker.process_comfy(w, {"id": tid, "rev_dir": "rev"}, c, out, "test", 0, [1.4, 2.4, 1.2], 30000, 2)
         row = db.get(tid); self.assertEqual(row["state"], "awaiting_review"); self.assertTrue(row["comfy_prompt_id"])
         rec = json.load(open(tmp / "awaiting_review" / "C-1_r001" / "asset_record.json"))
+        self.assertEqual(rec["generation_attempts"], 4, rec)  # balanced profile = 4 attempts (score 4 < early-stop rule at 4 attempts reached -> stops after round 2)
         self.assertEqual(len(rec["candidates"]), 2); self.assertTrue(all(x["valid"] for x in rec["candidates"]), rec["candidates"])
-        self.assertEqual(calls["unload"], 2); self.assertGreaterEqual(calls["free"], 2); self.assertIn("Blender refinement", stages)
-        self.assertEqual(calls["prompts"][0]["seed"] + 17, calls["prompts"][1]["seed"])
+        self.assertTrue(pathlib.Path(rec["attempts_index"]).exists()); self.assertTrue((tmp / "awaiting_review" / "C-1_r001" / "candidate_1").glob("raw_*.glb"))
+        self.assertGreaterEqual(calls["unload"], 4); self.assertIn("Blender refinement", stages)
+        self.assertEqual(len({p["seed"] for p in calls["prompts"]}), 4)
+        # rerun must PRESERVE the earlier review folder
+        db2 = wfdb.DB(str(tmp / "t.db")); tid2 = db2.add("rev", "C-1", 1, "h2")
+        comfy_worker.process_comfy(w, {"id": tid2, "rev_dir": "rev"}, c, out, "test", 0, [1.4, 2.4, 1.2], 30000, 2)
+        self.assertEqual(len(list((tmp / "awaiting_review" / "_history").iterdir())), 1)
 
 if __name__ == "__main__": unittest.main()
