@@ -1,0 +1,430 @@
+{
+ "schema": 1,
+ "blender": "5.3.1",
+ "items": [
+  {
+   "label": "SRC",
+   "file": "marionette_A_s0_00001_.glb",
+   "mesh_objects": 1,
+   "geometry": {
+    "vertices_as_loaded": 99786,
+    "vertices_split_by_uv_or_normals": 3,
+    "vertices": 99783,
+    "edges": 299987,
+    "faces": 199992,
+    "triangles": 199992,
+    "dims_m": [
+     0.5034,
+     0.2171,
+     1.0007
+    ],
+    "bbox_diag_m": 1.141,
+    "quads": 0,
+    "ngons": 0,
+    "loose_vertices": 0,
+    "boundary_edges": 0,
+    "non_manifold_edges": 1,
+    "degenerate_faces": 0,
+    "inconsistent_winding_edges": 0,
+    "components": 1,
+    "component_faces_top": [
+     199992
+    ],
+    "tiny_components": 0,
+    "signed_volume": 0.003755,
+    "faces_smooth_flag_pct": 100.0,
+    "has_custom_split_normals": true,
+    "dihedral_deg": {
+     "mean": 11.83,
+     "p90": 26.71,
+     "p99": 53.2,
+     "pct_over_30": 7.24,
+     "pct_over_60": 0.65,
+     "pct_over_90": 0.131
+    },
+    "tri_min_angle_deg": {
+     "mean": 35.2,
+     "p5": 17.3
+    },
+    "triangles_under_10deg_pct": 0.23,
+    "self_intersecting_face_pairs": 0,
+    "color_attributes": [
+     "Color"
+    ],
+    "uv_layers": [],
+    "materials": [
+     "Material_0"
+    ]
+   },
+   "uv": null,
+   "texture": null,
+   "renders": {
+    "textured_3q": "SRC_textured_3q.png",
+    "clay_smooth_3q": "SRC_clay_smooth_3q.png",
+    "closeup": "SRC_closeup.png",
+    "lit_closeup": "SRC_lit_closeup.png"
+   },
+   "seconds": 6.8
+  },
+  {
+   "label": "LOD0",
+   "file": "marionette_A.glb",
+   "mesh_objects": 1,
+   "geometry": {
+    "vertices_as_loaded": 22109,
+    "vertices_split_by_uv_or_normals": 9822,
+    "vertices": 12287,
+    "edges": 37499,
+    "faces": 25000,
+    "triangles": 25000,
+    "dims_m": [
+     1.2876,
+     0.5298,
+     2.558
+    ],
+    "bbox_diag_m": 2.9123,
+    "quads": 0,
+    "ngons": 0,
+    "loose_vertices": 0,
+    "boundary_edges": 0,
+    "non_manifold_edges": 1,
+    "degenerate_faces": 0,
+    "inconsistent_winding_edges": 0,
+    "components": 1,
+    "component_faces_top": [
+     25000
+    ],
+    "tiny_components": 0,
+    "signed_volume": 0.062341,
+    "faces_smooth_flag_pct": 100.0,
+    "has_custom_split_normals": true,
+    "dihedral_deg": {
+     "mean": 26.73,
+     "p90": 56.75,
+     "p99": 109.15,
+     "pct_over_30": 34.69,
+     "pct_over_60": 8.54,
+     "pct_over_90": 2.208
+    },
+    "tri_min_angle_deg": {
+     "mean": 26.3,
+     "p5": 7.1
+    },
+    "triangles_under_10deg_pct": 10.91,
+    "self_intersecting_face_pairs": 10,
+    "color_attributes": [
+     "Color",
+     "Color.001"
+    ],
+    "uv_layers": [
+     "UVMap"
+    ],
+    "materials": [
+     "marionette_A_LOD0_mat"
+    ]
+   },
+   "uv": {
+    "faces_out_of_0_1": 0,
+    "islands": 1193,
+    "uv_area_total": 0.3733,
+    "coverage_pct": 39.6,
+    "overlap_pct_estimate": 0.0,
+    "texel_density_log_std": 0.663,
+    "texel_density_p5_p95_ratio": 8.69
+   },
+   "texture": {
+    "size": [
+     2048,
+     2048
+    ],
+    "mean_rgb": [
+     55.8,
+     55.7,
+     80.1
+    ],
+    "near_black_pct": 5.19,
+    "seam_edges": 7140,
+    "seam_color_diff_mean": 4.49,
+    "seam_color_diff_p90": 12.67,
+    "seam_samples_over_30": 3.4
+   },
+   "renders": {
+    "textured_3q": "LOD0_textured_3q.png",
+    "clay_smooth_3q": "LOD0_clay_smooth_3q.png",
+    "closeup": "LOD0_closeup.png",
+    "lit_closeup": "LOD0_lit_closeup.png"
+   },
+   "seconds": 4.9
+  },
+  {
+   "label": "LOD1",
+   "file": "marionette_A_LOD1.glb",
+   "mesh_objects": 1,
+   "geometry": {
+    "vertices_as_loaded": 13145,
+    "vertices_split_by_uv_or_normals": 7358,
+    "vertices": 5787,
+    "edges": 17999,
+    "faces": 12000,
+    "triangles": 12000,
+    "dims_m": [
+     1.2866,
+     0.53,
+     2.5567
+    ],
+    "bbox_diag_m": 2.9109,
+    "quads": 0,
+    "ngons": 0,
+    "loose_vertices": 0,
+    "boundary_edges": 0,
+    "non_manifold_edges": 1,
+    "degenerate_faces": 0,
+    "inconsistent_winding_edges": 0,
+    "components": 1,
+    "component_faces_top": [
+     12000
+    ],
+    "tiny_components": 0,
+    "signed_volume": 0.062051,
+    "faces_smooth_flag_pct": 100.0,
+    "has_custom_split_normals": true,
+    "dihedral_deg": {
+     "mean": 36.3,
+     "p90": 78.37,
+     "p99": 143.23,
+     "pct_over_30": 46.96,
+     "pct_over_60": 19.85,
+     "pct_over_90": 6.451
+    },
+    "tri_min_angle_deg": {
+     "mean": 26.3,
+     "p5": 6.7
+    },
+    "triangles_under_10deg_pct": 11.37,
+    "self_intersecting_face_pairs": 98,
+    "color_attributes": [
+     "Color",
+     "Color.001"
+    ],
+    "uv_layers": [
+     "UVMap"
+    ],
+    "materials": [
+     "marionette_A_LOD1_mat"
+    ]
+   },
+   "uv": {
+    "faces_out_of_0_1": 0,
+    "islands": 832,
+    "uv_area_total": 0.4108,
+    "coverage_pct": 42.9,
+    "overlap_pct_estimate": 0.0,
+    "texel_density_log_std": 0.709,
+    "texel_density_p5_p95_ratio": 10.12
+   },
+   "texture": {
+    "size": [
+     1024,
+     1024
+    ],
+    "mean_rgb": [
+     56.8,
+     56.9,
+     81.2
+    ],
+    "near_black_pct": 3.71,
+    "seam_edges": 4111,
+    "seam_color_diff_mean": 5.8,
+    "seam_color_diff_p90": 16.33,
+    "seam_samples_over_30": 3.7
+   },
+   "renders": {
+    "textured_3q": "LOD1_textured_3q.png",
+    "clay_smooth_3q": "LOD1_clay_smooth_3q.png",
+    "closeup": "LOD1_closeup.png",
+    "lit_closeup": "LOD1_lit_closeup.png"
+   },
+   "seconds": 3.7
+  },
+  {
+   "label": "LOD2",
+   "file": "marionette_A_LOD2.glb",
+   "mesh_objects": 1,
+   "geometry": {
+    "vertices_as_loaded": 7500,
+    "vertices_split_by_uv_or_normals": 5213,
+    "vertices": 2287,
+    "edges": 7499,
+    "faces": 5000,
+    "triangles": 5000,
+    "dims_m": [
+     1.2856,
+     0.5287,
+     2.5566
+    ],
+    "bbox_diag_m": 2.9101,
+    "quads": 0,
+    "ngons": 0,
+    "loose_vertices": 0,
+    "boundary_edges": 0,
+    "non_manifold_edges": 1,
+    "degenerate_faces": 0,
+    "inconsistent_winding_edges": 0,
+    "components": 1,
+    "component_faces_top": [
+     5000
+    ],
+    "tiny_components": 0,
+    "signed_volume": 0.060979,
+    "faces_smooth_flag_pct": 100.0,
+    "has_custom_split_normals": true,
+    "dihedral_deg": {
+     "mean": 49.07,
+     "p90": 107.92,
+     "p99": 169.81,
+     "pct_over_30": 58.24,
+     "pct_over_60": 32.88,
+     "pct_over_90": 16.098
+    },
+    "tri_min_angle_deg": {
+     "mean": 25.1,
+     "p5": 6.3
+    },
+    "triangles_under_10deg_pct": 12.16,
+    "self_intersecting_face_pairs": 145,
+    "color_attributes": [
+     "Color",
+     "Color.001"
+    ],
+    "uv_layers": [
+     "UVMap"
+    ],
+    "materials": [
+     "marionette_A_LOD2_mat"
+    ]
+   },
+   "uv": {
+    "faces_out_of_0_1": 0,
+    "islands": 682,
+    "uv_area_total": 0.3521,
+    "coverage_pct": 38.7,
+    "overlap_pct_estimate": 0.0,
+    "texel_density_log_std": 0.748,
+    "texel_density_p5_p95_ratio": 11.56
+   },
+   "texture": {
+    "size": [
+     512,
+     512
+    ],
+    "mean_rgb": [
+     56.3,
+     56.6,
+     80.7
+    ],
+    "near_black_pct": 4.12,
+    "seam_edges": 2542,
+    "seam_color_diff_mean": 8.04,
+    "seam_color_diff_p90": 20.67,
+    "seam_samples_over_30": 4.7
+   },
+   "renders": {
+    "textured_3q": "LOD2_textured_3q.png",
+    "clay_smooth_3q": "LOD2_clay_smooth_3q.png",
+    "closeup": "LOD2_closeup.png",
+    "lit_closeup": "LOD2_lit_closeup.png"
+   },
+   "seconds": 3.4
+  },
+  {
+   "label": "LOD3",
+   "file": "marionette_A_LOD3.glb",
+   "mesh_objects": 1,
+   "geometry": {
+    "vertices_as_loaded": 3254,
+    "vertices_split_by_uv_or_normals": 2717,
+    "vertices": 537,
+    "edges": 2249,
+    "faces": 1500,
+    "triangles": 1500,
+    "dims_m": [
+     1.2687,
+     0.5252,
+     2.5545
+    ],
+    "bbox_diag_m": 2.9001,
+    "quads": 0,
+    "ngons": 0,
+    "loose_vertices": 0,
+    "boundary_edges": 0,
+    "non_manifold_edges": 1,
+    "degenerate_faces": 0,
+    "inconsistent_winding_edges": 0,
+    "components": 1,
+    "component_faces_top": [
+     1500
+    ],
+    "tiny_components": 0,
+    "signed_volume": 0.052645,
+    "faces_smooth_flag_pct": 100.0,
+    "has_custom_split_normals": true,
+    "dihedral_deg": {
+     "mean": 72.75,
+     "p90": 157.75,
+     "p99": 177.62,
+     "pct_over_30": 70.37,
+     "pct_over_60": 51.25,
+     "pct_over_90": 35.765
+    },
+    "tri_min_angle_deg": {
+     "mean": 21.4,
+     "p5": 3.0
+    },
+    "triangles_under_10deg_pct": 25.53,
+    "self_intersecting_face_pairs": 289,
+    "color_attributes": [
+     "Color",
+     "Color.001"
+    ],
+    "uv_layers": [
+     "UVMap"
+    ],
+    "materials": [
+     "marionette_A_LOD3_mat"
+    ]
+   },
+   "uv": {
+    "faces_out_of_0_1": 0,
+    "islands": 568,
+    "uv_area_total": 0.2703,
+    "coverage_pct": 30.8,
+    "overlap_pct_estimate": 0.0,
+    "texel_density_log_std": 0.831,
+    "texel_density_p5_p95_ratio": 15.06
+   },
+   "texture": {
+    "size": [
+     512,
+     512
+    ],
+    "mean_rgb": [
+     54.7,
+     55.3,
+     78.7
+    ],
+    "near_black_pct": 6.89,
+    "seam_edges": 1305,
+    "seam_color_diff_mean": 10.3,
+    "seam_color_diff_p90": 26.33,
+    "seam_samples_over_30": 7.7
+   },
+   "renders": {
+    "textured_3q": "LOD3_textured_3q.png",
+    "clay_smooth_3q": "LOD3_clay_smooth_3q.png",
+    "closeup": "LOD3_closeup.png",
+    "lit_closeup": "LOD3_lit_closeup.png"
+   },
+   "seconds": 2.7
+  }
+ ]
+}

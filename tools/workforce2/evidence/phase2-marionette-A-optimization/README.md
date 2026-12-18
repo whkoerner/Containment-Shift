@@ -1,0 +1,6 @@
+# Marionette A seed 1 — optimization (sandbox, bpy 5.3.1; NOT hardware, NOT Unity)
+Source: laptop `reports/marionette-trellis/cand_A_s0/comfy/marionette_A_s0_00001_.glb` (199,992 tris, 1 component, 1 non-manifold edge, vertex colour only, no UVs). Source is preserved untouched.
+Pipeline v2 (refine.py) with `profiles/optimization_profiles.json` CS-0003 override: LOD0 25,000 / LOD1 12,000 / LOD2 5,000 / LOD3 1,500; textures 2048/1024/512/512 baked (base colour + tangent normal from the source).
+Measured: whole run 39 s (2 CPU cores, no GPU). UV coverage 31-43 %, 0 faces outside 0-1, estimated overlap 0 %, texel density p5/p95 ratio 8.7-15 (uneven), 1 non-manifold edge remains on every LOD.
+Visual (compare image): LOD0-LOD2 keep ribs, face, hands via the normal map. **LOD3 at 1,500 tris FAILS visually** (blocky head, broken pelvis). Alternatives 2,500 and 3,500 are visibly better (lod3_alternatives image); proposed LOD3 = 2,500 as a recorded exception to the 1,500 target.
+Height came out 2.56 m vs 2.5 m target (scale fit is approximate). Not yet done: rig/clips on this mesh, LOD weight transfer, Unity import, texture colour-space check in Unity, roughness/AO/metallic maps, quad retopology, hardware run.
