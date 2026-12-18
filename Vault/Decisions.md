@@ -27,3 +27,7 @@ The owner JSON imports through schema 1. Runtime schema 2 serializes an immutabl
 The first coolant model uses integer mL/tick and joules above ambient. The closed loop returns coolant and moves losses into a tracked spill. A protected pickup reserve lets players recover from a late response. The overlay version is independent of CSPG 1. See the detailed [canonical decision](../docs/DECISIONS.md#d-012-owner-profile-and-coolant-overlay).
 
 The tests now build the domain and test fixtures as separate .NET assemblies, matching Unity's assembly boundary. The intent-to-station lookup is shared through `CoolingSimulation.TryGetTargetKind`.
+
+## Workforce 2.0 engine decisions (Claude, 2026-12-18)
+ComfyUI (localhost-only, paid API nodes off, hash-pinned workflows, native TRELLIS.2 nodes) is a production engine beside parametric Blender and asset modification, on the same SQLite queue. Pixal3D weights stay undownloaded until the owner accepts the gated-weights terms. Generated meshes are never game-ready until Blender refinement and owner review pass. Preliminary decision, not owner-approved.
+
