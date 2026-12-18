@@ -86,3 +86,15 @@ Live heads checked: PR #6 `2dd4eac`, #8 `a1798f6`, #9 `350fe4f`, #10 (this vault
 - Limitations: overview shots with small geometry, no panel text; software GL (llvmpipe); Linux only.
 
 **Next action:** owner signs in to Unity Hub, then T04 on Windows, then the door on Windows with normal aim + E from two windows; ProcGen IL2CPP hash check and camera framing. Gate A remains NOT COMPLETE.
+
+
+## Claude update, 2026-12-17 19:00 PT: door CI extended with jitter, loss and stall profiles
+Live heads re-checked: PR #9 `9e60d33` (after this push), #10 `6c0fdfd` before this commit, #11 `90f8a9c`, #8 `a1798f6`, #6 `2dd4eac`. Windows still NOT RUN (needs the owner's Unity Hub sign-in and computer-use approval).
+
+**Door, [PR #9](https://github.com/whkoerner/Containment-Shift/pull/9), [run 50211280583](https://github.com/whkoerner/Containment-Shift/actions/runs/50211280583) at `9e60d33`: success, 0 FAIL.** EditMode 12/12. Linux headless, SIMULATED LOCAL proxy, 2 players, full door checks (toggle both ways, simultaneous presses apply once, out-of-range and obstructed rejected, restart reset, client states a subset of host states):
+- jitter 30 +- 30 ms one-way: PASS; measured p50 28 ms, in-game RTT median 57 ms.
+- loss 30 +- 10 ms, 5%: PASS; in-game RTT median 68 ms (p95 172). Loss rate itself NOT RUN: only 85 packets, under the 400 needed.
+- stall 50 +- 10 ms with a 500 ms hold from 6 s: PASS, but the proxy saw a max added delay of 275 ms, so the full 500 ms was only partly exercised (little traffic in the window).
+- Earlier profiles (basic2, latejoin, basic4, moderate, high) unchanged and still PASS.
+Still NOT RUN: Windows, real network, aim + E key, IL2CPP, longer loss runs (needs more traffic).
+**Next:** owner signs in to Unity Hub, then T04 and the door on Windows; add enough traffic for the loss check and make the stall land on active traffic.
