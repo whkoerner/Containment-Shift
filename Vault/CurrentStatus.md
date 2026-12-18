@@ -134,3 +134,18 @@ Defects found and fixed this session: late aim updates rejected as NotHolder (gr
 **Coordination with Sol:** PR #14 pins the pg-0.1.0 hash file; PR #16 regenerates it for pg-0.2.0. Do not land both without rerunning Sol's cooling sweep on pg-0.2.0 (D-015). Sol's D-012 ticket metadata needs a coordinated PR #13 wire revision; `FacilityTicket` unchanged for now.
 
 **Next actions:** (1) owner: sign in to Unity Hub on the laptop and approve computer use, then T04, door and grab on Windows with two humans; (2) Claude: finish PR #16 walkability (doorway diagnostics in flight); (3) place host-owned doors and grabbables inside a generated facility over the PR #13 join; (4) interaction backbone only after Windows runs and with Sol's agreement.
+
+
+## Claude pause point, 2026-12-17 23:30 PT (walkable facility, PR #16)
+- [Run 50226512670](https://github.com/whkoerner/Containment-Shift/actions/runs/50226512670) at `1edec10`: **switchback 34/36 facilities** walk from a clear spawn to extraction with a real CharacterController (pump_annex 11/12, research_wing 12/12, deep_plant 11/12; objectives 86/88). Old ramp: 5/36. Fixes that got here: walk probe lift, player-prefab controller values, slope-vs-ledge links, pg-0.2.0 short-wall stair doors, stacked room heights clamped below the slab above, symmetric links.
+- Remaining 2 failures (both seed index 9): diagnosed as a test false negative. The 0.5 m sampling grid sits 0.30 m from boxes beside 1 m equipment aisles. Fix pushed at `af80329` (0.25 m grid); its run was still in flight at the pause, so the result is UNKNOWN. Read the `procgen-walk` artifact of the latest run on `claude/procgen-walkable` first.
+- Also still open: up to 13 non-objective rooms per archetype unreached (see `unreached=` and `blockers=` in results.txt).
+- Next session: start from the continuation prompt below.
+
+### Continuation prompt
+1. Read the vault first (this branch, PR #10, plus Sol's PR #15): 00_Index, CurrentStatus, Architecture, Decisions, ProcGen, ProcGenProfile, then Handoffs/2026-12-17-claude-grab-procgen-net and Sol's cooling handoff. Verify live heads of PRs #6, #9, #11-#16 and anything newer; trust the latest Actions evidence over notes.
+2. If the laptop's Unity Hub is signed in and computer use is approved: T04 in `_cs-validation\baseline-pr6`, then door (PR #9) and grab (PR #12) with two windowed players using aim + E/F; separate host/client logs and exact SHAs. Otherwise state the blocker once and continue. Never call Linux results Windows results.
+3. Finish PR #16: read the latest walk artifact, fix the causes of any blocked doorways or unreached rooms, and bump the generator version for any output change. Reconcile pg-0.2.0 with PR #14's pinned pg-0.1.0 hashes before either lands (D-015).
+4. Integrate host-owned doors and grabbables into a facility joined through PR #13, in an isolated scene; coordinate any ticket field with Sol (D-012). Leave the coolant simulation to Sol.
+5. Rules: claude/ branches, draft PRs, never merge, don't edit Sol's shared files, no credentials in the vault, never mark unexecuted tests passed.
+6. Before finishing, re-read and update this vault with SHAs, run links and PASS / FAIL / NOT RUN results.
