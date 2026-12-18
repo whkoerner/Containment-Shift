@@ -7,6 +7,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  checks: write   # unity-test-runner publishes its test report as a check run
 jobs:
   door:
     runs-on: ubuntu-24.04
@@ -67,7 +68,7 @@ jobs:
       - name: Run scripted multiplayer door checks
         if: success() || failure()
         run: |
-          sudo chmod -R a+rwX build || true
+          sudo chown -R "$(id -u):$(id -g)" build   # the Unity container writes the player as root
           chmod +x build/DoorTest/DoorTest.x86_64
           python3 -u tools/validation/run_door_validation.py build/DoorTest/DoorTest.x86_64 door-evidence
       - name: Publish door results
