@@ -18,7 +18,7 @@ namespace ContainmentShift.ProcGen
     }
 
     /// <summary>
-    /// Facility generator, version pg-0.1.0. Pipeline (each stage has its own seed stream, see <see cref="SeedTree"/>):
+    /// Facility generator, version pg-0.2.0 (0.2.0: stairwell doors only on short walls). Pipeline (each stage has its own seed stream, see <see cref="SeedTree"/>):
     ///   1 topology   logical room graph: per-floor main spine, branches, stairs, entry, extraction, landmark minimum
     ///   2 layout     grid embedding: attach each room to its parent along a shared wall, insert corridors when needed,
     ///                prune optional rooms that cannot fit, then open loops and observation windows between adjacent rooms
@@ -28,7 +28,7 @@ namespace ContainmentShift.ProcGen
     /// </summary>
     public static class FacilityGenerator
     {
-        public const string Version = "pg-0.1.0";
+        public const string Version = "pg-0.2.0";
         public const int DoorWidth = 2;
 
         public static GenerationResult Generate(ContentCatalog catalog, string facilityArchetype, ulong facilitySeed, GeneratorOptions options = null)
@@ -425,6 +425,9 @@ namespace ContainmentShift.ProcGen
         {
             Room ra = layout.Rooms[a], rb = layout.Rooms[b];
             if (!SharedWall(ra.Rect, rb.Rect, out bool alongZ, out int line, out int lo, out int hi)) return false;
+            // pg-0.2.0: a stairwell is entered only through a short wall. Its two flights and the opening in the slab above
+            // fill the long sides, so a long-wall door would open onto a flight or a drop (Unity walk test, run 50222390805).
+            if ((ra.Role == RoomRole.Stair && !ShortWall(ra.Rect, alongZ)) || (rb.Role == RoomRole.Stair && !ShortWall(rb.Rect, alongZ))) return false;
             bool corridor = ra.Role == RoomRole.Corridor || rb.Role == RoomRole.Corridor;
             int margin = corridor ? 0 : 1;
             int width = kind == ConnectionKind.Window ? Math.Min(4, hi - lo - 2 * margin) : DoorWidth;
@@ -439,6 +442,9 @@ namespace ContainmentShift.ProcGen
             layout.Connections.Add(new Connection { A = a, B = b, Kind = kind, AlongZ = alongZ, Line = line, Start = start, Width = width });
             return true;
         }
+
+        // A wall along Z (constant x) is as long as the rect's depth; along X, as long as its width.
+        private static bool ShortWall(GridRect r, bool alongZ) => (alongZ ? r.D : r.W) <= Math.Min(r.W, r.D);
 
         private static bool Connected(FacilityLayout layout, int a, int b, ConnectionKind kind)
         {
