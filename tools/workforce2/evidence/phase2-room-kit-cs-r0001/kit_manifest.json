@@ -1,0 +1,1948 @@
+{
+ "schema": 1,
+ "grid_m": 1.0,
+ "conventions": [
+  "",
+  "Conventions (docs/architecture/PROCGEN_ASSET_INTERFACE.md on astra/integration-log):",
+  "  * 1 m grid, Unity Y-up / +Z-forward after import. Authored in Blender as X right, Y forward, Z up; FBX exported with Blender's Unity-compatible",
+  "    axis settings (-Z forward, Y up, bake_space_transform) so the import needs identity root rotation and scale 1 (NOT verified in Unity here).",
+  "  * Module origin = floor minimum corner; walkable surface at local Z=0 (Unity Y=0); 0.20 m slab below.",
+  "  * Door portal: 2.0 m clear opening, lintel at 2.2 m, door root at threshold centre (+Y through the doorway), child hinge pivot at the real hinge.",
+  "  * Equipment: root at footprint centre; collider inside footprint; interaction socket on the access face.",
+  "  * Annex capsule 1.8 m high, 0.30 m radius for clearance validation."
+ ],
+ "pieces": {
+  "floor_3x3": {
+   "name": "floor_3x3",
+   "kind": "floor",
+   "footprint_m": [
+    3,
+    3
+   ],
+   "height_m": 0.0,
+   "gap": "shell",
+   "materials": [
+    "CS_Concrete",
+    "CS_DarkMetal"
+   ],
+   "material_count": 2,
+   "static_materials": [
+    "CS_Concrete",
+    "CS_DarkMetal"
+   ],
+   "static_material_count": 2,
+   "bbox_m": [
+    [
+     0.0,
+     0.0,
+     -0.2
+    ],
+    [
+     3.0,
+     3.0,
+     0.0
+    ]
+   ],
+   "seam_profile_match": {
+    "x": true,
+    "y": true,
+    "x_plane_vertices": 4
+   },
+   "parts": [
+    {
+     "name": "floor_3x3",
+     "role": "static",
+     "parent": null,
+     "triangles": 24
+    }
+   ],
+   "sockets": [],
+   "colliders": [
+    {
+     "min": [
+      0,
+      0,
+      -0.2
+     ],
+     "max": [
+      3,
+      3,
+      0.0
+     ]
+    }
+   ],
+   "portal": null,
+   "authored": null,
+   "lods": [
+    0
+   ],
+   "files": {
+    "LOD0": "floor_3x3"
+   },
+   "mount_z": null
+  },
+  "floor_drain_3x3": {
+   "name": "floor_drain_3x3",
+   "kind": "floor",
+   "footprint_m": [
+    3,
+    3
+   ],
+   "height_m": 0.0,
+   "gap": "shell",
+   "materials": [
+    "CS_Concrete",
+    "CS_DarkMetal"
+   ],
+   "material_count": 2,
+   "static_materials": [
+    "CS_Concrete",
+    "CS_DarkMetal"
+   ],
+   "static_material_count": 2,
+   "bbox_m": [
+    [
+     0.0,
+     0.0,
+     -0.2
+    ],
+    [
+     3.0,
+     3.0,
+     0.0
+    ]
+   ],
+   "seam_profile_match": {
+    "x": true,
+    "y": true,
+    "x_plane_vertices": 4
+   },
+   "parts": [
+    {
+     "name": "floor_3x3",
+     "role": "static",
+     "parent": null,
+     "triangles": 120
+    }
+   ],
+   "sockets": [],
+   "colliders": [
+    {
+     "min": [
+      0,
+      0,
+      -0.2
+     ],
+     "max": [
+      3,
+      3,
+      0.0
+     ]
+    }
+   ],
+   "portal": null,
+   "authored": null,
+   "lods": [
+    0
+   ],
+   "files": {
+    "LOD0": "floor_drain_3x3"
+   },
+   "mount_z": null
+  },
+  "floor_damaged_3x3": {
+   "name": "floor_damaged_3x3",
+   "kind": "floor",
+   "footprint_m": [
+    3,
+    3
+   ],
+   "height_m": 0.1,
+   "gap": "damaged",
+   "materials": [
+    "CS_Concrete",
+    "CS_DarkMetal"
+   ],
+   "material_count": 2,
+   "static_materials": [
+    "CS_Concrete",
+    "CS_DarkMetal"
+   ],
+   "static_material_count": 2,
+   "bbox_m": [
+    [
+     0.0,
+     0.0,
+     -0.2
+    ],
+    [
+     3.0,
+     3.0,
+     0.04
+    ]
+   ],
+   "seam_profile_match": {
+    "x": true,
+    "y": true,
+    "x_plane_vertices": 4
+   },
+   "parts": [
+    {
+     "name": "floor_3x3",
+     "role": "static",
+     "parent": null,
+     "triangles": 36
+    }
+   ],
+   "sockets": [],
+   "colliders": [
+    {
+     "min": [
+      0,
+      0,
+      -0.2
+     ],
+     "max": [
+      3,
+      3,
+      0.0
+     ]
+    }
+   ],
+   "portal": null,
+   "authored": null,
+   "lods": [
+    0
+   ],
+   "files": {
+    "LOD0": "floor_damaged_3x3"
+   },
+   "mount_z": null
+  },
+  "wall_3m": {
+   "name": "wall_3m",
+   "kind": "wall",
+   "footprint_m": [
+    3,
+    0.3
+   ],
+   "height_m": 4.5,
+   "gap": "shell",
+   "materials": [
+    "CS_Concrete",
+    "CS_PaintedSteel"
+   ],
+   "material_count": 2,
+   "static_materials": [
+    "CS_Concrete",
+    "CS_PaintedSteel"
+   ],
+   "static_material_count": 2,
+   "bbox_m": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     3.0,
+     0.3,
+     4.5
+    ]
+   ],
+   "seam_profile_match": {
+    "x": true,
+    "y": null,
+    "x_plane_vertices": 9
+   },
+   "parts": [
+    {
+     "name": "wall_3m",
+     "role": "static",
+     "parent": null,
+     "triangles": 72
+    }
+   ],
+   "sockets": [],
+   "colliders": [
+    {
+     "min": [
+      0,
+      0,
+      0
+     ],
+     "max": [
+      3,
+      0.3,
+      4.5
+     ]
+    }
+   ],
+   "portal": null,
+   "authored": null,
+   "lods": [
+    0
+   ],
+   "files": {
+    "LOD0": "wall_3m"
+   },
+   "mount_z": null
+  },
+  "wall_door_3m": {
+   "name": "wall_door_3m",
+   "kind": "wall",
+   "footprint_m": [
+    3,
+    0.3
+   ],
+   "height_m": 4.5,
+   "gap": "shell",
+   "materials": [
+    "CS_Concrete",
+    "CS_PaintedSteel"
+   ],
+   "material_count": 2,
+   "static_materials": [
+    "CS_Concrete",
+    "CS_PaintedSteel"
+   ],
+   "static_material_count": 2,
+   "bbox_m": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     3.0,
+     0.3,
+     4.5
+    ]
+   ],
+   "seam_profile_match": {
+    "x": true,
+    "y": null,
+    "x_plane_vertices": 4
+   },
+   "parts": [
+    {
+     "name": "wall_door_3m",
+     "role": "static",
+     "parent": null,
+     "triangles": 72
+    }
+   ],
+   "sockets": [
+    {
+     "name": "SOCKET_door_threshold",
+     "local_m": [
+      1.5,
+      0.15,
+      0.0
+     ]
+    }
+   ],
+   "colliders": [
+    {
+     "min": [
+      0,
+      0,
+      0
+     ],
+     "max": [
+      0.35,
+      0.3,
+      4.5
+     ]
+    },
+    {
+     "min": [
+      2.65,
+      0,
+      0
+     ],
+     "max": [
+      3,
+      0.3,
+      4.5
+     ]
+    },
+    {
+     "min": [
+      0.35,
+      0,
+      2.2
+     ],
+     "max": [
+      2.65,
+      0.3,
+      4.5
+     ]
+    }
+   ],
+   "portal": {
+    "width": 2.0,
+    "lintel": 2.2,
+    "center_x": 1.5
+   },
+   "authored": null,
+   "lods": [
+    0
+   ],
+   "files": {
+    "LOD0": "wall_door_3m"
+   },
+   "mount_z": null
+  },
+  "wall_window_3m": {
+   "name": "wall_window_3m",
+   "kind": "wall",
+   "footprint_m": [
+    3,
+    0.3
+   ],
+   "height_m": 4.5,
+   "gap": "shell",
+   "materials": [
+    "CS_Concrete",
+    "CS_Glass",
+    "CS_PaintedSteel"
+   ],
+   "material_count": 3,
+   "static_materials": [
+    "CS_Concrete",
+    "CS_PaintedSteel"
+   ],
+   "static_material_count": 2,
+   "bbox_m": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     3.0,
+     0.3,
+     4.5
+    ]
+   ],
+   "seam_profile_match": {
+    "x": true,
+    "y": null,
+    "x_plane_vertices": 8
+   },
+   "parts": [
+    {
+     "name": "wall_window_3m",
+     "role": "static",
+     "parent": null,
+     "triangles": 108
+    },
+    {
+     "name": "glass_pane",
+     "role": "glass",
+     "parent": null,
+     "triangles": 12
+    }
+   ],
+   "sockets": [],
+   "colliders": [
+    {
+     "min": [
+      0,
+      0,
+      0
+     ],
+     "max": [
+      3,
+      0.3,
+      1.0
+     ]
+    },
+    {
+     "min": [
+      0,
+      0,
+      3.2
+     ],
+     "max": [
+      3,
+      0.3,
+      4.5
+     ]
+    },
+    {
+     "min": [
+      0,
+      0,
+      1.0
+     ],
+     "max": [
+      0.3,
+      0.3,
+      3.2
+     ]
+    },
+    {
+     "min": [
+      2.7,
+      0,
+      1.0
+     ],
+     "max": [
+      3,
+      0.3,
+      3.2
+     ]
+    },
+    {
+     "min": [
+      0.4,
+      0.1,
+      1.1
+     ],
+     "max": [
+      2.6,
+      0.2,
+      3.1
+     ]
+    }
+   ],
+   "portal": null,
+   "authored": null,
+   "lods": [
+    0
+   ],
+   "files": {
+    "LOD0": "wall_window_3m"
+   },
+   "mount_z": null
+  },
+  "wall_window_broken_3m": {
+   "name": "wall_window_broken_3m",
+   "kind": "wall",
+   "footprint_m": [
+    3,
+    0.3
+   ],
+   "height_m": 4.5,
+   "gap": "breach",
+   "materials": [
+    "CS_Concrete",
+    "CS_Glass",
+    "CS_PaintedSteel"
+   ],
+   "material_count": 3,
+   "static_materials": [
+    "CS_Concrete",
+    "CS_PaintedSteel"
+   ],
+   "static_material_count": 2,
+   "bbox_m": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     3.0,
+     0.3,
+     4.5
+    ]
+   ],
+   "seam_profile_match": {
+    "x": true,
+    "y": null,
+    "x_plane_vertices": 8
+   },
+   "parts": [
+    {
+     "name": "wall_window_broken_3m",
+     "role": "static",
+     "parent": null,
+     "triangles": 108
+    },
+    {
+     "name": "glass_shards",
+     "role": "glass",
+     "parent": null,
+     "triangles": 48
+    }
+   ],
+   "sockets": [],
+   "colliders": [
+    {
+     "min": [
+      0,
+      0,
+      0
+     ],
+     "max": [
+      3,
+      0.3,
+      1.0
+     ]
+    },
+    {
+     "min": [
+      0,
+      0,
+      3.2
+     ],
+     "max": [
+      3,
+      0.3,
+      4.5
+     ]
+    },
+    {
+     "min": [
+      0,
+      0,
+      1.0
+     ],
+     "max": [
+      0.3,
+      0.3,
+      3.2
+     ]
+    },
+    {
+     "min": [
+      2.7,
+      0,
+      1.0
+     ],
+     "max": [
+      3,
+      0.3,
+      3.2
+     ]
+    }
+   ],
+   "portal": null,
+   "authored": null,
+   "lods": [
+    0
+   ],
+   "files": {
+    "LOD0": "wall_window_broken_3m"
+   },
+   "mount_z": null
+  },
+  "corner_post": {
+   "name": "corner_post",
+   "kind": "wall",
+   "footprint_m": [
+    0.3,
+    0.3
+   ],
+   "height_m": 4.5,
+   "gap": "shell",
+   "materials": [
+    "CS_Concrete",
+    "CS_PaintedSteel"
+   ],
+   "material_count": 2,
+   "static_materials": [
+    "CS_Concrete",
+    "CS_PaintedSteel"
+   ],
+   "static_material_count": 2,
+   "bbox_m": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.3,
+     0.3,
+     4.5
+    ]
+   ],
+   "seam_profile_match": {
+    "x": true,
+    "y": null,
+    "x_plane_vertices": 6
+   },
+   "parts": [
+    {
+     "name": "corner_post",
+     "role": "static",
+     "parent": null,
+     "triangles": 24
+    }
+   ],
+   "sockets": [],
+   "colliders": [
+    {
+     "min": [
+      0,
+      0,
+      0
+     ],
+     "max": [
+      0.3,
+      0.3,
+      4.5
+     ]
+    }
+   ],
+   "portal": null,
+   "authored": null,
+   "lods": [
+    0
+   ],
+   "files": {
+    "LOD0": "corner_post"
+   },
+   "mount_z": null
+  },
+  "ceiling_3x3": {
+   "name": "ceiling_3x3",
+   "kind": "ceiling",
+   "footprint_m": [
+    3,
+    3
+   ],
+   "height_m": 0.3,
+   "gap": "shell",
+   "materials": [
+    "CS_Concrete",
+    "CS_DarkMetal"
+   ],
+   "material_count": 2,
+   "static_materials": [
+    "CS_Concrete",
+    "CS_DarkMetal"
+   ],
+   "static_material_count": 2,
+   "bbox_m": [
+    [
+     0.0,
+     0.0,
+     4.05
+    ],
+    [
+     3.0,
+     3.0,
+     4.38
+    ]
+   ],
+   "seam_profile_match": {
+    "x": true,
+    "y": true,
+    "x_plane_vertices": 6
+   },
+   "parts": [
+    {
+     "name": "ceiling_3x3",
+     "role": "static",
+     "parent": null,
+     "triangles": 48
+    }
+   ],
+   "sockets": [],
+   "colliders": [
+    {
+     "min": [
+      0,
+      0,
+      4.2
+     ],
+     "max": [
+      3,
+      3,
+      4.5
+     ]
+    }
+   ],
+   "portal": null,
+   "authored": null,
+   "lods": [
+    0
+   ],
+   "files": {
+    "LOD0": "ceiling_3x3"
+   },
+   "mount_z": null
+  },
+  "vent_duct_3m": {
+   "name": "vent_duct_3m",
+   "kind": "duct",
+   "footprint_m": [
+    3,
+    0.6
+   ],
+   "height_m": 0.6,
+   "gap": "mep",
+   "materials": [
+    "CS_DarkMetal",
+    "CS_PaintedSteel"
+   ],
+   "material_count": 2,
+   "static_materials": [
+    "CS_DarkMetal",
+    "CS_PaintedSteel"
+   ],
+   "static_material_count": 2,
+   "bbox_m": [
+    [
+     0.0,
+     0.0,
+     3.5
+    ],
+    [
+     3.0,
+     0.6,
+     4.1
+    ]
+   ],
+   "seam_profile_match": null,
+   "parts": [
+    {
+     "name": "vent_duct_3m",
+     "role": "static",
+     "parent": null,
+     "triangles": 60
+    }
+   ],
+   "sockets": [],
+   "colliders": [
+    {
+     "min": [
+      0,
+      0,
+      3.5
+     ],
+     "max": [
+      3,
+      0.6,
+      4.1
+     ]
+    }
+   ],
+   "portal": null,
+   "authored": null,
+   "lods": [
+    0
+   ],
+   "files": {
+    "LOD0": "vent_duct_3m"
+   },
+   "mount_z": 3.5
+  },
+  "pipe_straight_3m": {
+   "name": "pipe_straight_3m",
+   "kind": "pipe",
+   "footprint_m": [
+    3,
+    0.3
+   ],
+   "height_m": 0.3,
+   "gap": "mep",
+   "materials": [
+    "CS_DarkMetal",
+    "CS_PaintedSteel"
+   ],
+   "material_count": 2,
+   "static_materials": [
+    "CS_DarkMetal",
+    "CS_PaintedSteel"
+   ],
+   "static_material_count": 2,
+   "bbox_m": [
+    [
+     0.0,
+     0.02,
+     3.0
+    ],
+    [
+     3.0,
+     0.28,
+     3.5
+    ]
+   ],
+   "seam_profile_match": null,
+   "parts": [
+    {
+     "name": "pipe_straight_3m",
+     "role": "static",
+     "parent": null,
+     "triangles": 328
+    }
+   ],
+   "sockets": [],
+   "colliders": [
+    {
+     "min": [
+      0,
+      0.05,
+      3.05
+     ],
+     "max": [
+      3,
+      0.25,
+      3.25
+     ]
+    }
+   ],
+   "portal": null,
+   "authored": null,
+   "lods": [
+    0,
+    1,
+    2
+   ],
+   "files": {
+    "LOD0": "pipe_straight_3m",
+    "LOD1": "pipe_straight_3m_LOD1",
+    "LOD2": "pipe_straight_3m_LOD2"
+   },
+   "mount_z": 3.0
+  },
+  "pipe_elbow": {
+   "name": "pipe_elbow",
+   "kind": "pipe",
+   "footprint_m": [
+    0.6,
+    0.6
+   ],
+   "height_m": 0.6,
+   "gap": "mep",
+   "materials": [
+    "CS_DarkMetal"
+   ],
+   "material_count": 1,
+   "static_materials": [
+    "CS_DarkMetal"
+   ],
+   "static_material_count": 1,
+   "bbox_m": [
+    [
+     0.0,
+     0.2,
+     3.05
+    ],
+    [
+     0.45,
+     0.6,
+     3.25
+    ]
+   ],
+   "seam_profile_match": null,
+   "parts": [
+    {
+     "name": "pipe_elbow",
+     "role": "static",
+     "parent": null,
+     "triangles": 228
+    }
+   ],
+   "sockets": [],
+   "colliders": [
+    {
+     "min": [
+      0.05,
+      0.2,
+      3.05
+     ],
+     "max": [
+      0.4,
+      0.6,
+      3.25
+     ]
+    }
+   ],
+   "portal": null,
+   "authored": null,
+   "lods": [
+    0,
+    1,
+    2
+   ],
+   "files": {
+    "LOD0": "pipe_elbow",
+    "LOD1": "pipe_elbow_LOD1",
+    "LOD2": "pipe_elbow_LOD2"
+   },
+   "mount_z": 3.0
+  },
+  "pipe_broken": {
+   "name": "pipe_broken",
+   "kind": "pipe",
+   "footprint_m": [
+    3,
+    0.3
+   ],
+   "height_m": 0.3,
+   "gap": "damaged",
+   "materials": [
+    "CS_DarkMetal"
+   ],
+   "material_count": 1,
+   "static_materials": [
+    "CS_DarkMetal"
+   ],
+   "static_material_count": 1,
+   "bbox_m": [
+    [
+     0.0,
+     0.05,
+     2.6
+    ],
+    [
+     3.0,
+     0.25,
+     3.25
+    ]
+   ],
+   "seam_profile_match": null,
+   "parts": [
+    {
+     "name": "pipe_broken",
+     "role": "static",
+     "parent": null,
+     "triangles": 176
+    }
+   ],
+   "sockets": [],
+   "colliders": [
+    {
+     "min": [
+      0,
+      0.05,
+      3.05
+     ],
+     "max": [
+      1.2,
+      0.25,
+      3.25
+     ]
+    },
+    {
+     "min": [
+      1.8,
+      0.05,
+      3.0
+     ],
+     "max": [
+      3,
+      0.25,
+      3.2
+     ]
+    }
+   ],
+   "portal": null,
+   "authored": null,
+   "lods": [
+    0,
+    1,
+    2
+   ],
+   "files": {
+    "LOD0": "pipe_broken",
+    "LOD1": "pipe_broken_LOD1",
+    "LOD2": "pipe_broken_LOD2"
+   },
+   "mount_z": 3.0
+  },
+  "valve_wheel": {
+   "name": "valve_wheel",
+   "kind": "interactive",
+   "footprint_m": [
+    0.5,
+    0.5
+   ],
+   "height_m": 0.5,
+   "gap": "interactive",
+   "materials": [
+    "CS_DarkMetal",
+    "CS_Hazard",
+    "CS_PaintedSteel"
+   ],
+   "material_count": 3,
+   "static_materials": [
+    "CS_DarkMetal",
+    "CS_PaintedSteel"
+   ],
+   "static_material_count": 2,
+   "bbox_m": [
+    [
+     0.08,
+     0.08,
+     0.9
+    ],
+    [
+     0.42,
+     0.42,
+     1.53
+    ]
+   ],
+   "seam_profile_match": null,
+   "parts": [
+    {
+     "name": "valve_body",
+     "role": "static",
+     "parent": null,
+     "triangles": 84
+    },
+    {
+     "name": "valve_handle",
+     "role": "handle",
+     "parent": "valve_body",
+     "triangles": 168
+    }
+   ],
+   "sockets": [
+    {
+     "name": "SOCKET_interact",
+     "local_m": [
+      0.25,
+      0.0,
+      1.3
+     ]
+    }
+   ],
+   "colliders": [
+    {
+     "min": [
+      0.05,
+      0.05,
+      0.9
+     ],
+     "max": [
+      0.45,
+      0.45,
+      1.6
+     ]
+    }
+   ],
+   "portal": null,
+   "authored": null,
+   "lods": [
+    0
+   ],
+   "files": {
+    "LOD0": "valve_wheel"
+   },
+   "mount_z": 1.0
+  },
+  "emergency_light": {
+   "name": "emergency_light",
+   "kind": "light",
+   "footprint_m": [
+    0.4,
+    0.2
+   ],
+   "height_m": 0.25,
+   "gap": "lighting",
+   "materials": [
+    "CS_DarkMetal",
+    "CS_Indicator"
+   ],
+   "material_count": 2,
+   "static_materials": [
+    "CS_DarkMetal"
+   ],
+   "static_material_count": 1,
+   "bbox_m": [
+    [
+     0.0,
+     0.0,
+     3.7
+    ],
+    [
+     0.4,
+     0.2,
+     3.95
+    ]
+   ],
+   "seam_profile_match": null,
+   "parts": [
+    {
+     "name": "emergency_light_housing",
+     "role": "static",
+     "parent": null,
+     "triangles": 12
+    },
+    {
+     "name": "emergency_light_lens",
+     "role": "indicator",
+     "parent": "emergency_light_housing",
+     "triangles": 12
+    }
+   ],
+   "sockets": [],
+   "colliders": [],
+   "portal": null,
+   "authored": null,
+   "lods": [
+    0
+   ],
+   "files": {
+    "LOD0": "emergency_light"
+   },
+   "mount_z": 3.8
+  },
+  "warning_sign": {
+   "name": "warning_sign",
+   "kind": "decor",
+   "footprint_m": [
+    0.5,
+    0.05
+   ],
+   "height_m": 0.35,
+   "gap": "signage",
+   "materials": [
+    "CS_DarkMetal",
+    "CS_Sign"
+   ],
+   "material_count": 2,
+   "static_materials": [
+    "CS_DarkMetal",
+    "CS_Sign"
+   ],
+   "static_material_count": 2,
+   "bbox_m": [
+    [
+     0.0,
+     0.0,
+     1.8
+    ],
+    [
+     0.5,
+     0.035,
+     2.15
+    ]
+   ],
+   "seam_profile_match": null,
+   "parts": [
+    {
+     "name": "warning_sign",
+     "role": "static",
+     "parent": null,
+     "triangles": 24
+    }
+   ],
+   "sockets": [],
+   "colliders": [],
+   "portal": null,
+   "authored": null,
+   "lods": [
+    0
+   ],
+   "files": {
+    "LOD0": "warning_sign"
+   },
+   "mount_z": 1.8
+  },
+  "electrical_cabinet": {
+   "name": "electrical_cabinet",
+   "kind": "equipment",
+   "footprint_m": [
+    1,
+    0.6
+   ],
+   "height_m": 2.0,
+   "gap": "equipment",
+   "materials": [
+    "CS_DarkMetal",
+    "CS_Indicator",
+    "CS_PaintedSteel"
+   ],
+   "material_count": 3,
+   "static_materials": [
+    "CS_PaintedSteel"
+   ],
+   "static_material_count": 1,
+   "bbox_m": [
+    [
+     -0.5,
+     -0.3,
+     0.0
+    ],
+    [
+     0.5,
+     0.25,
+     2.0
+    ]
+   ],
+   "seam_profile_match": null,
+   "parts": [
+    {
+     "name": "cabinet_body",
+     "role": "static",
+     "parent": null,
+     "triangles": 24
+    },
+    {
+     "name": "cabinet_door",
+     "role": "door",
+     "parent": "cabinet_body",
+     "triangles": 24
+    },
+    {
+     "name": "cabinet_switch",
+     "role": "handle",
+     "parent": "cabinet_body",
+     "triangles": 24
+    },
+    {
+     "name": "cabinet_indicator",
+     "role": "indicator",
+     "parent": "cabinet_body",
+     "triangles": 12
+    }
+   ],
+   "sockets": [
+    {
+     "name": "SOCKET_interact",
+     "local_m": [
+      0.0,
+      -0.3,
+      1.0
+     ]
+    }
+   ],
+   "colliders": [
+    {
+     "min": [
+      -0.5,
+      -0.3,
+      0
+     ],
+     "max": [
+      0.5,
+      0.3,
+      2.0
+     ]
+    }
+   ],
+   "portal": null,
+   "authored": null,
+   "lods": [
+    0
+   ],
+   "files": {
+    "LOD0": "electrical_cabinet"
+   },
+   "mount_z": null
+  },
+  "electrical_cabinet_damaged": {
+   "name": "electrical_cabinet_damaged",
+   "kind": "equipment",
+   "footprint_m": [
+    1,
+    0.6
+   ],
+   "height_m": 2.0,
+   "gap": "damaged",
+   "materials": [
+    "CS_DarkMetal",
+    "CS_Indicator",
+    "CS_PaintedSteel"
+   ],
+   "material_count": 3,
+   "static_materials": [
+    "CS_PaintedSteel"
+   ],
+   "static_material_count": 1,
+   "bbox_m": [
+    [
+     -0.5,
+     -0.28,
+     0.0
+    ],
+    [
+     0.5,
+     0.2926,
+     2.0
+    ]
+   ],
+   "seam_profile_match": null,
+   "parts": [
+    {
+     "name": "cabinet_body",
+     "role": "static",
+     "parent": null,
+     "triangles": 36
+    },
+    {
+     "name": "cabinet_door",
+     "role": "door",
+     "parent": "cabinet_body",
+     "triangles": 24
+    },
+    {
+     "name": "cabinet_switch",
+     "role": "handle",
+     "parent": "cabinet_body",
+     "triangles": 24
+    },
+    {
+     "name": "cabinet_indicator",
+     "role": "indicator",
+     "parent": "cabinet_body",
+     "triangles": 12
+    }
+   ],
+   "sockets": [
+    {
+     "name": "SOCKET_interact",
+     "local_m": [
+      0.0,
+      -0.3,
+      1.0
+     ]
+    }
+   ],
+   "colliders": [
+    {
+     "min": [
+      -0.5,
+      -0.3,
+      0
+     ],
+     "max": [
+      0.5,
+      0.3,
+      2.0
+     ]
+    }
+   ],
+   "portal": null,
+   "authored": null,
+   "lods": [
+    0
+   ],
+   "files": {
+    "LOD0": "electrical_cabinet_damaged"
+   },
+   "mount_z": null
+  },
+  "research_station": {
+   "name": "research_station",
+   "kind": "equipment",
+   "footprint_m": [
+    2,
+    1
+   ],
+   "height_m": 1.5,
+   "gap": "equipment",
+   "materials": [
+    "CS_Indicator",
+    "CS_PaintedSteel",
+    "CS_Plastic"
+   ],
+   "material_count": 3,
+   "static_materials": [
+    "CS_PaintedSteel",
+    "CS_Plastic"
+   ],
+   "static_material_count": 2,
+   "bbox_m": [
+    [
+     -1.0,
+     -0.5,
+     0.0
+    ],
+    [
+     1.0,
+     0.5,
+     1.45
+    ]
+   ],
+   "seam_profile_match": null,
+   "parts": [
+    {
+     "name": "research_station",
+     "role": "static",
+     "parent": null,
+     "triangles": 84
+    },
+    {
+     "name": "station_screen",
+     "role": "indicator",
+     "parent": "research_station",
+     "triangles": 12
+    }
+   ],
+   "sockets": [
+    {
+     "name": "SOCKET_interact",
+     "local_m": [
+      0.0,
+      -0.5,
+      0.9
+     ]
+    }
+   ],
+   "colliders": [
+    {
+     "min": [
+      -1,
+      -0.5,
+      0
+     ],
+     "max": [
+      1,
+      0.5,
+      1.45
+     ]
+    }
+   ],
+   "portal": null,
+   "authored": null,
+   "lods": [
+    0
+   ],
+   "files": {
+    "LOD0": "research_station"
+   },
+   "mount_z": null
+  },
+  "storage_rack": {
+   "name": "storage_rack",
+   "kind": "equipment",
+   "footprint_m": [
+    2,
+    0.6
+   ],
+   "height_m": 2.0,
+   "gap": "equipment",
+   "materials": [
+    "CS_PaintedSteel",
+    "CS_Plastic"
+   ],
+   "material_count": 2,
+   "static_materials": [
+    "CS_PaintedSteel",
+    "CS_Plastic"
+   ],
+   "static_material_count": 2,
+   "bbox_m": [
+    [
+     -0.95,
+     -0.3,
+     0.0
+    ],
+    [
+     0.95,
+     0.3,
+     2.0
+    ]
+   ],
+   "seam_profile_match": null,
+   "parts": [
+    {
+     "name": "storage_rack",
+     "role": "static",
+     "parent": null,
+     "triangles": 132
+    }
+   ],
+   "sockets": [
+    {
+     "name": "SOCKET_interact",
+     "local_m": [
+      0,
+      -0.3,
+      1.0
+     ]
+    }
+   ],
+   "colliders": [
+    {
+     "min": [
+      -1,
+      -0.3,
+      0
+     ],
+     "max": [
+      1,
+      0.3,
+      2.0
+     ]
+    }
+   ],
+   "portal": null,
+   "authored": null,
+   "lods": [
+    0,
+    1,
+    2
+   ],
+   "files": {
+    "LOD0": "storage_rack",
+    "LOD1": "storage_rack_LOD1",
+    "LOD2": "storage_rack_LOD2"
+   },
+   "mount_z": null
+  },
+  "containment_chamber": {
+   "name": "containment_chamber",
+   "kind": "equipment",
+   "footprint_m": [
+    4,
+    4
+   ],
+   "height_m": 4.0,
+   "gap": "hero",
+   "materials": [
+    "CS_Concrete",
+    "CS_DarkMetal",
+    "CS_Glass",
+    "CS_Hazard",
+    "CS_Indicator",
+    "CS_PaintedSteel"
+   ],
+   "material_count": 6,
+   "static_materials": [
+    "CS_Concrete",
+    "CS_DarkMetal",
+    "CS_PaintedSteel"
+   ],
+   "static_material_count": 3,
+   "bbox_m": [
+    [
+     -2.0,
+     -2.0,
+     0.0
+    ],
+    [
+     2.0,
+     2.0,
+     4.0
+    ]
+   ],
+   "seam_profile_match": null,
+   "parts": [
+    {
+     "name": "chamber_frame",
+     "role": "static",
+     "parent": null,
+     "triangles": 144
+    },
+    {
+     "name": "chamber_glass",
+     "role": "glass",
+     "parent": null,
+     "triangles": 36
+    },
+    {
+     "name": "chamber_hatch",
+     "role": "door",
+     "parent": "chamber_frame",
+     "triangles": 24
+    },
+    {
+     "name": "chamber_status_light",
+     "role": "indicator",
+     "parent": "chamber_frame",
+     "triangles": 12
+    }
+   ],
+   "sockets": [
+    {
+     "name": "SOCKET_interact",
+     "local_m": [
+      0,
+      -2.05,
+      1.0
+     ]
+    }
+   ],
+   "colliders": [
+    {
+     "min": [
+      -2,
+      -2,
+      0
+     ],
+     "max": [
+      2,
+      2,
+      4.0
+     ]
+    }
+   ],
+   "portal": null,
+   "authored": null,
+   "lods": [
+    0,
+    1,
+    2
+   ],
+   "files": {
+    "LOD0": "containment_chamber",
+    "LOD1": "containment_chamber_LOD1",
+    "LOD2": "containment_chamber_LOD2"
+   },
+   "mount_z": null
+  },
+  "debris_pile": {
+   "name": "debris_pile",
+   "kind": "decor",
+   "footprint_m": [
+    1.2,
+    1.2
+   ],
+   "height_m": 0.5,
+   "gap": "damaged",
+   "materials": [
+    "CS_Concrete",
+    "CS_PaintedSteel"
+   ],
+   "material_count": 2,
+   "static_materials": [
+    "CS_Concrete",
+    "CS_PaintedSteel"
+   ],
+   "static_material_count": 2,
+   "bbox_m": [
+    [
+     -0.6,
+     -0.4,
+     0.0
+    ],
+    [
+     0.55,
+     0.55,
+     0.45
+    ]
+   ],
+   "seam_profile_match": null,
+   "parts": [
+    {
+     "name": "debris_pile",
+     "role": "static",
+     "parent": null,
+     "triangles": 36
+    }
+   ],
+   "sockets": [],
+   "colliders": [
+    {
+     "min": [
+      -0.6,
+      -0.4,
+      0
+     ],
+     "max": [
+      0.55,
+      0.55,
+      0.45
+     ]
+    }
+   ],
+   "portal": null,
+   "authored": null,
+   "lods": [
+    0
+   ],
+   "files": {
+    "LOD0": "debris_pile"
+   },
+   "mount_z": null
+  },
+  "door_security": {
+   "name": "door_security",
+   "kind": "door",
+   "footprint_m": [
+    2,
+    0.3
+   ],
+   "height_m": 2.3,
+   "gap": "portal",
+   "materials": [
+    "CS_DarkMetal",
+    "CS_PaintedSteel"
+   ],
+   "material_count": 2,
+   "static_materials": [
+    "CS_DarkMetal"
+   ],
+   "static_material_count": 1,
+   "bbox_m": [
+    [
+     -1.05,
+     -0.12,
+     0.0
+    ],
+    [
+     1.05,
+     0.12,
+     2.3
+    ]
+   ],
+   "seam_profile_match": null,
+   "parts": [
+    {
+     "name": "door_security_root",
+     "role": "root",
+     "parent": null,
+     "triangles": 0
+    },
+    {
+     "name": "hinge_pivot",
+     "role": "hinge",
+     "parent": "door_security_root",
+     "triangles": 0
+    },
+    {
+     "name": "door_security_leaf",
+     "role": "door",
+     "parent": null,
+     "triangles": 36
+    },
+    {
+     "name": "door_security_frame",
+     "role": "static",
+     "parent": "door_security_root",
+     "triangles": 36
+    }
+   ],
+   "sockets": [
+    {
+     "name": "SOCKET_door_threshold",
+     "local_m": [
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "colliders": [
+    {
+     "min": [
+      -1.0,
+      -0.06,
+      0
+     ],
+     "max": [
+      1.0,
+      0.06,
+      2.15
+     ]
+    }
+   ],
+   "portal": {
+    "width": 2.0,
+    "hinge": "left",
+    "swing_deg": 100
+   },
+   "authored": {
+    "closed_rotation_z_deg": 0,
+    "open_rotation_z_deg": 100
+   },
+   "lods": [
+    0
+   ],
+   "files": {
+    "LOD0": "door_security"
+   },
+   "mount_z": null
+  },
+  "door_maintenance": {
+   "name": "door_maintenance",
+   "kind": "door",
+   "footprint_m": [
+    2,
+    0.3
+   ],
+   "height_m": 2.3,
+   "gap": "portal",
+   "materials": [
+    "CS_DarkMetal"
+   ],
+   "material_count": 1,
+   "static_materials": [
+    "CS_DarkMetal"
+   ],
+   "static_material_count": 1,
+   "bbox_m": [
+    [
+     -1.05,
+     -0.12,
+     0.0
+    ],
+    [
+     1.05,
+     0.12,
+     2.3
+    ]
+   ],
+   "seam_profile_match": null,
+   "parts": [
+    {
+     "name": "door_maintenance_root",
+     "role": "root",
+     "parent": null,
+     "triangles": 0
+    },
+    {
+     "name": "hinge_pivot",
+     "role": "hinge",
+     "parent": "door_maintenance_root",
+     "triangles": 0
+    },
+    {
+     "name": "door_maintenance_leaf",
+     "role": "door",
+     "parent": null,
+     "triangles": 24
+    },
+    {
+     "name": "door_maintenance_frame",
+     "role": "static",
+     "parent": "door_maintenance_root",
+     "triangles": 36
+    }
+   ],
+   "sockets": [
+    {
+     "name": "SOCKET_door_threshold",
+     "local_m": [
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "colliders": [
+    {
+     "min": [
+      -1.0,
+      -0.06,
+      0
+     ],
+     "max": [
+      1.0,
+      0.06,
+      2.15
+     ]
+    }
+   ],
+   "portal": {
+    "width": 2.0,
+    "hinge": "left",
+    "swing_deg": 100
+   },
+   "authored": {
+    "closed_rotation_z_deg": 0,
+    "open_rotation_z_deg": 100
+   },
+   "lods": [
+    0
+   ],
+   "files": {
+    "LOD0": "door_maintenance"
+   },
+   "mount_z": null
+  }
+ },
+ "blender": "5.3.1",
+ "generation_seconds": 0.6
+}
