@@ -44,6 +44,20 @@ textarea{min-height:70px;resize:vertical}label{display:block;color:var(--dim);fo
 .mode.on{border-color:var(--accent);background:#2b2419}.mode b{display:block}
 .stage{font-size:18px;font-weight:600;color:var(--accent)}
 .ext td:first-child{color:var(--dim);white-space:nowrap}.conf{color:#f3b68c}
+button.pressed{transform:translateY(1px);filter:brightness(1.3);box-shadow:inset 0 0 0 2px var(--accent)}
+button.busy{position:relative;color:transparent!important;pointer-events:none;cursor:progress}
+button.busy::after{content:"";position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-8px 0 0 -8px;border:2px solid var(--text);border-top-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+button:disabled{cursor:not-allowed}
+#ack{position:fixed;left:16px;bottom:16px;max-width:560px;background:#1b2027;border:1px solid var(--line);border-left:4px solid var(--blue);padding:8px 12px;border-radius:6px;display:none;z-index:25;font-size:13px}
+#ack.ok{border-left-color:var(--ok)}#ack.warn{border-left-color:var(--warn)}#ack.err{border-left-color:var(--bad)}
+#nowbar{display:none;background:#14181d;border-bottom:1px solid var(--line);padding:6px 16px;font-size:12px;cursor:pointer}
+.pbar{position:relative;height:18px;background:#0c0d0f;border:1px solid var(--line);border-radius:9px;overflow:hidden;margin:4px 0}
+.pbar .pfill{height:100%;background:linear-gradient(90deg,#2e7550,#4caf7a);transition:width .6s}
+.pbar .pfill.indet{width:35%;background:linear-gradient(90deg,transparent,#e08a2c,transparent);animation:slide 1.4s linear infinite}
+@keyframes slide{from{margin-left:-35%}to{margin-left:100%}}
+.pbar span{position:absolute;inset:0;text-align:center;font-size:11px;line-height:18px;color:#fff;text-shadow:0 0 3px #000}
+.warnline{color:#f3d48c;font-size:12px}
 </style></head><body>
 <header>
  <h1>Containment Shift — <span>Asset Studio</span></h1>
@@ -55,6 +69,7 @@ textarea{min-height:70px;resize:vertical}label{display:block;color:var(--dim);fo
  <button class="big" id="bStop" onclick="act('stop')">■ Safe stop</button>
  <button class="big danger" id="bEmerg" onclick="emergency()">⚠ Emergency stop</button>
 </header>
+<div id="nowbar" onclick="show('prod')"></div>
 <nav id="nav"></nav>
 <main>
 <!-- IMPORT -->
@@ -89,6 +104,7 @@ textarea{min-height:70px;resize:vertical}label{display:block;color:var(--dim);fo
 </div></section>
 <!-- PRODUCTION -->
 <section class="tab" id="t-prod">
+ <div class="card" id="progCard"><h2>Live progress</h2><div id="prog" class="small muted">Waiting for the first update…</div></div>
  <div class="card"><h2>Viewing mode and run settings</h2>
   <div id="modes"></div>
   <div class="grid3" style="max-width:900px;margin-top:8px">
@@ -136,7 +152,7 @@ textarea{min-height:70px;resize:vertical}label{display:block;color:var(--dim);fo
 <!-- SETUP -->
 <section class="tab" id="t-setup"><div class="card"><h2>Setup check</h2><button onclick="runSetup()">Run checks again</button><div id="setupbox" style="margin-top:10px"></div></div></section>
 </main>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast"></div><div id="ack"></div>
 <div class="modal" id="zoom" onclick="this.classList.remove('on')"><div class="box"><img id="zimg"></div></div>
 <div class="modal" id="cropm"><div class="box"><h2>Select a region of the board</h2><div id="cropwrap"><img id="cimg"><div id="croprect"></div></div>
  <div style="margin-top:10px"><button class="primary" onclick="cropSave('add')">Add as clean reference to this concept</button> <button onclick="cropSave('new')">Create a separate concept from this region</button> <button onclick="cropm.classList.remove('on')">Cancel</button></div></div></div>
@@ -145,14 +161,62 @@ textarea{min-height:70px;resize:vertical}label{display:block;color:var(--dim);fo
 const TOKEN="__TOKEN__";
 const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const F=p=>"/file?t="+TOKEN+"&p="+encodeURIComponent(p);
+// ---------- responsiveness layer: instant pressed state, busy spinner, duplicate-submit guard, visible result of every action
+let LASTBTN=null,LASTT=0;const INFLIGHT=new Map();
+document.addEventListener("click",ev=>{const b=ev.target.closest&&ev.target.closest("button");if(!b)return;
+ if(+b.dataset.busy>0){ev.stopImmediatePropagation();ev.preventDefault();return}
+ if(b.disabled)return;LASTBTN=b;LASTT=Date.now();b.classList.add("pressed");setTimeout(()=>b.classList.remove("pressed"),180)},true);
+function setBusy(b,on){if(!b)return;const n=Math.max(0,(+b.dataset.busy||0)+(on?1:-1));b.dataset.busy=n;b.classList.toggle("busy",n>0)}
+function ack(m,kind){const a=$("#ack");a.textContent=m;a.className=kind||"";a.style.display="block";clearTimeout(a._h);a._h=setTimeout(()=>a.style.display="none",kind=="err"?15000:kind=="warn"?9000:5000)}
 async function get(u){const r=await fetch(u,{headers:{"X-Studio-Token":TOKEN}});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j}
-async function post(u,b){const r=await fetch(u,{method:"POST",headers:{"X-Studio-Token":TOKEN,"Content-Type":"application/json"},body:JSON.stringify(b||{})});const j=await r.json();if(!r.ok){toast("Error: "+(j.error||r.status));throw new Error(j.error)}return j}
+function post(u,b){const key=u+"|"+JSON.stringify(b||{});
+ if(INFLIGHT.has(key)){ack("Still working on that, one request is enough…","warn");return INFLIGHT.get(key)}
+ const btn=(Date.now()-LASTT<1500)?LASTBTN:null,label=btn?btn.textContent.trim().replace(/\s+/g," ").slice(0,48):u,t0=performance.now();
+ setBusy(btn,true);ack("… "+label+" (sent)");
+ const p=(async()=>{try{const r=await fetch(u,{method:"POST",headers:{"X-Studio-Token":TOKEN,"Content-Type":"application/json"},body:JSON.stringify(b||{})});
+   const j=await r.json().catch(()=>({error:"unreadable reply"}));
+   if(!r.ok){ack("Failed: "+label+" — "+(j.error||r.status),"err");toast("Error: "+(j.error||r.status));throw new Error(j.error||r.status)}
+   const bad=j&&j.ok===false;ack((bad?"Not done: ":"Done: ")+label+(j.detail?" — "+String(j.detail).slice(0,140):"")+" ("+((performance.now()-t0)/1000).toFixed(1)+" s)",bad?"warn":"ok");return j}
+  catch(e){if(e instanceof TypeError)ack("Failed: "+label+" — cannot reach Asset Studio ("+e.message+"). Is it still running?","err");throw e}
+  finally{setBusy(btn,false);INFLIGHT.delete(key)}})();
+ INFLIGHT.set(key,p);return p}
 function toast(m,ms=6000){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",ms)}
 function zoom(src){$("#zimg").src=src;$("#zoom").classList.add("on")}
 const TABS=[["import","1 Import"],["review","2 Review & approve"],["prod","3 Production"],["gallery","4 Finished models"],["out","5 All outputs"],["mon","Monitor"],["sup","Claude supervisor"],["set","Settings"],["setup","Setup check"]];
 let TAB=localStorage.getItem("tab")||"import";
 function nav(){$("#nav").innerHTML=TABS.map(([k,l])=>`<a class="${k==TAB?"on":""}" onclick="show('${k}')">${l}<span id="n-${k}"></span></a>`).join("")}
 function show(k){TAB=k;localStorage.setItem("tab",k);nav();document.querySelectorAll(".tab").forEach(s=>s.classList.toggle("on",s.id=="t-"+k));refresh(true)}
+
+// ---------- live progress panel (real percentages only when measured; otherwise an indeterminate indicator)
+const fmtS=s=>s==null?"-":fmtT(s);
+function bar(pct,label){return `<div class="pbar"><div class="pfill ${pct==null?"indet":""}" ${pct==null?"":`style="width:${pct}%"`}></div><span>${esc(label)}</span></div>`}
+async function cancelTask(id){if(!confirm("Cancel the current task? The attempt in progress stops; candidates already produced are kept and you can retry later."))return;const r=await post("/api/progress/cancel",{task_id:id});toast(r.detail)}
+function paintProgress(p){
+ const run=p.worker!="stopped"&&p.task_id&&p.stage&&p.stage!="idle";
+ const nb=$("#nowbar");
+ if(run){nb.style.display="block";nb.innerHTML=`<b>${esc(p.concept_id||"")}</b> · ${esc(p.stage)}${p.attempt?` · attempt ${p.attempt}/${p.max_attempts||"?"}`:""}${p.percent!=null?` · ${p.percent}%`:""} · ${fmtS(p.stage_elapsed_s)} in this step`}
+ else if(p.worker!="stopped"){nb.style.display="block";nb.innerHTML=`worker ${esc(p.worker)} · ${esc(p.stage||"idle")}${p.worker=="running"?" · waiting for approved concepts":""}`}
+ else nb.style.display="none";
+ let h="";
+ if(p.worker=="stopped"){h=`<span class="muted">The worker is stopped. Press <b>Start</b> to begin production. Finished attempts of interrupted tasks are kept and the task restarts from the queue.</span>`}
+ else if(!run){h=`<span class="muted">Worker ${esc(p.worker)}: ${esc(p.stage||"idle")}. Nothing is being produced right now.</span>`}
+ else{
+  h+=`<div class="grid2"><div class="kv"><div>Job</div><div><b>${esc(p.concept_id)}</b> (task ${p.task_id}${p.task_kind&&p.task_kind!="produce"?", "+esc(p.task_kind):""}, ${esc(p.task_state||"")})</div>
+   <div>Engine / quality</div><div>${esc(p.engine||"-")} · ${esc(p.profile||"-")} · view ${esc(p.view_mode||"-")}</div>
+   <div>Candidate</div><div>${p.attempt?`attempt ${p.attempt} of ${p.max_attempts||"?"}`:"-"}${p.reference?` · reference ${esc(p.reference)}`:""}${p.seed!=null?` · seed ${p.seed}`:""}${p.best?` · best so far #${p.best}`:""}</div>
+   <div>Stage</div><div class="stage" style="font-size:15px">${esc(p.stage)}</div>
+   <div>Elapsed</div><div>this step ${fmtS(p.stage_elapsed_s)} · this task ${fmtS(p.task_elapsed_s)} · worker ${fmtS(p.worker_elapsed_s)}</div></div>
+   <div>${p.percent!=null?bar(p.percent,p.percent+"% — "+p.percent_basis):bar(null,"working (no measurable percentage for this step)")}
+   ${p.attempts_total?bar(Math.round(100*p.attempts_done/p.attempts_total),`${p.attempts_done} of up to ${p.attempts_total} attempts finished (budget; it may stop early on a strong result)`):""}
+   ${p.cancelable?`<button class="danger" onclick="cancelTask(${p.task_id})">Cancel this task</button> <span class="small muted">keeps what is already made</span>`:""}</div></div>`;
+  if(p.stages_done&&p.stages_done.length)h+=`<h3>Completed steps (this run)</h3><table>${p.stages_done.map(x=>`<tr><td>${esc(x.stage)}</td><td>${fmtS(x.seconds)}</td></tr>`).join("")}</table>`;
+  if(p.attempts&&p.attempts.length)h+=`<h3>Attempts</h3><table><tr><th>#</th><th>Reference</th><th>Seed</th><th>Status</th><th>Judge</th><th>Size error</th><th>Triangles</th><th>Generation</th></tr>${p.attempts.map(a=>`<tr><td>${a.attempt}</td><td>${esc(a.reference||"")}</td><td>${a.seed??""}</td><td>${esc(a.status||"")}</td><td>${a.score??"-"}</td><td>${a.dims_rel_err!=null?Math.round(a.dims_rel_err*100)+"%":"-"}</td><td>${a.tris??"-"}</td><td>${a.gen_seconds!=null?Math.round(a.gen_seconds)+" s":"-"}</td></tr>`).join("")}</table>`;
+ }
+ if(p.warnings&&p.warnings.length)h+=`<h3>Warnings</h3>${p.warnings.map(w=>`<div class="warnline">${esc(w)}</div>`).join("")}`;
+ if(p.log&&p.log.length)h+=`<details style="margin-top:8px"><summary class="small muted">Recent log (${p.log.length} lines)</summary><div class="mono small">${esc(p.log.join("\n"))}</div></details>`;
+ $("#prog").innerHTML=h}
+async function pollProgress(){try{paintProgress(await get("/api/progress"))}catch(e){$("#prog").innerHTML=`<span class="warnline">Cannot read progress: ${esc(e.message)}. Is Asset Studio still running?</span>`}finally{setTimeout(pollProgress,(W&&W.state&&W.state!="stopped")?2000:7000)}}
+pollProgress();
 // ---------- worker controls
 let W={state:"stopped"},CFG={};
 async function act(a){const r=await post("/api/worker",{action:a});toast((r.ok?"":"Not done: ")+r.detail);paintW(r.worker)}
@@ -165,7 +229,8 @@ setInterval(()=>{get("/api/monitor").then(m=>paintComfy(m.comfyui)).catch(()=>{}
 function runSettings(){return{quality_profile:$("#rQual").value,max_generation_attempts:+$("#rAtt").value||0,engine:$("#rEngine").value,view_mode:MODE,max_hours:+$("#rHours").value,max_tasks_per_run:+$("#rTasks").value,candidate_variants:+$("#rVar").value,max_repair_attempts:+$("#rRep").value,model:$("#rModel").value,live_step_delay_s:+$("#rDelay").value,exit_when_queue_empty:$("#rExit").checked}}
 function paintW(w){W=w;const p=$("#wstate");p.className="pill "+w.state;p.textContent="worker: "+w.state+(w.pid?" (pid "+w.pid+")":"");
  const st=w.status||{};$("#wstage").textContent=w.state!="stopped"&&st.stage?("· "+st.stage+(st.concept_id?" · "+st.concept_id:"")+(w.elapsed_s!=null?" · "+fmtT(w.elapsed_s):"")):"";
- $("#bStart").disabled=w.state!="stopped";$("#bPause").disabled=w.state!="running";$("#bResume").disabled=w.state!="paused";$("#bStop").disabled=w.state=="stopped";$("#bEmerg").disabled=w.state=="stopped"}
+ $("#bStart").disabled=w.state!="stopped";$("#bPause").disabled=w.state!="running";$("#bResume").disabled=w.state!="paused";$("#bStop").disabled=w.state=="stopped";$("#bEmerg").disabled=w.state=="stopped";
+ const why=(id,dis,t)=>{const b=$(id);if(b)b.title=dis?t:""};why("#bStart",w.state!="stopped","Already "+w.state+" — stop the worker first");why("#bPause",w.state!="running","Only a running worker can be paused");why("#bResume",w.state!="paused","The worker is not paused");why("#bStop",w.state=="stopped","The worker is not running");why("#bEmerg",w.state=="stopped","The worker is not running")}
 const fmtT=s=>{s=Math.round(s);return (s>=3600?Math.floor(s/3600)+"h ":"")+Math.floor(s%3600/60)+"m "+(s%60)+"s"};
 // ---------- import
 let BATCH=null,GROUPS=[];

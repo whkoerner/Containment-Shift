@@ -163,7 +163,7 @@ def process_comfy(w, t, c, out, reason, t_start, expected, max_tris, n_var):
     if override: prof["attempts"] = max(1, min(int(override), 60))
     cls = c.get("validation_class") or category_class(c)
     tol = tuple((cc.get("tolerances") or {}).get(cls) or TOLERANCES[cls])
-    stale_cancel(cfg, t, w.log)
+    stale_cancel(cfg, t, w.log); w.ctl.clear_cancel()  # a leftover Cancel from an earlier task must not cancel this one
     run = out / ("run-%s" % time.strftime("%Y%m%d-%H%M%S")); run.mkdir(parents=True, exist_ok=True)
     srv = comfy.ComfyServer(cc, w.log); attempts, scores = [], {}
     live = cfg.get("view_mode") == "live"; viewer = {"p": None}
@@ -177,9 +177,10 @@ def process_comfy(w, t, c, out, reason, t_start, expected, max_tris, n_var):
         w.stage(tid, cid, "preparing reference (isolating one view)", engine="comfyui", run_dir=str(run))
         pool, prep = prepare_references(w, srv, c, run / "refs")
         w.log("task %d: %d reference crop(s) %s" % (tid, len(pool), [p["name"] for p in pool]))
-        seed0 = int(c.get("seed", 56))
+        seed0 = int(c.get("seed", 56)); cancelled = False
         while len(attempts) < prof["attempts"]:
-            if not w.ctl.gate() or w.ctl.stop_requested(): break
+            if w.ctl.cancel_requested(tid): cancelled = True
+            if cancelled or not w.ctl.gate() or w.ctl.stop_requested(): break
             n = min(prof["round"], prof["attempts"] - len(attempts))
             batch = []
             for crop, seed in plan_round(pool, scores, n, seed0, len(attempts)):
@@ -199,27 +200,30 @@ def process_comfy(w, t, c, out, reason, t_start, expected, max_tris, n_var):
                                     attempt=k, max_attempts=prof["attempts"], reference=crop["name"], seed=seed, profile=prof_name, run_dir=str(run),
                                     best=(max(attempts, key=lambda a: a.get("score") or 0)["attempt"] if any(a.get("score") for a in attempts) else None))
                         g = comfy.run_generation(cl, cc.get("template", "trellis2_image_to_mesh"), crop["path"], params, ad / "comfy", stage=st,
-                                                 vram_sampler=gpusched.vram_used_mib, stop_cb=lambda: w.ctl.stop_requested(), timeout=int(cc.get("generation_timeout_s", 600)),
+                                                 vram_sampler=gpusched.vram_used_mib, stop_cb=lambda: w.ctl.stop_requested() or w.ctl.cancel_requested(tid), timeout=int(cc.get("generation_timeout_s", 600)),
                                                  on_submit=lambda pid: (db.set(tid, comfy_prompt_id=pid), db.hist(tid, "comfy_prompt", pid)))
                         glb = next((f for f in g["files"] if str(f).lower().endswith(".glb")), None)
                         rec.update(prompt_id=g["prompt_id"], template_sha256=g["template_sha256"], gen_seconds=g["seconds"], peak_vram_mb=g["peak_vram_mb"],
                                    params=params, comfy_files=[pathlib.Path(f).name for f in g["files"]], generation_retries=gen_try)
                         if glb: break
                         err = "workflow produced no GLB"
-                    except comfy.Cancelled: raise
+                    except comfy.Cancelled:
+                        if w.ctl.cancel_requested(tid): cancelled = True; err = "cancelled by owner"; break
+                        raise
                     except Exception as e:
                         err = repr(e)[:400]; w.log("task %d attempt %d generation try %d failed: %s" % (tid, k, gen_try + 1, err))
                         try: cl.free()
                         except Exception: pass
                         if srv.started_by_us: w.log("restarting own ComfyUI before the retry: %s" % srv.stop()); time.sleep(3)  # hung/broken server (e.g. after sleep)
-                rec["raw_glb"] = glb; rec["status"] = "generated" if glb else "generation_failed"
+                rec["raw_glb"] = glb; rec["status"] = "cancelled" if cancelled and not glb else ("generated" if glb else "generation_failed")
                 if not glb: rec["failures"] = ["ComfyUI generation failed: %s" % err]
                 attempts.append(rec); batch.append(rec); _dump(rec, ad / "attempt.json"); index()
+                if cancelled: break
             try: srv.start().free()
             except Exception: pass
             if srv.started_by_us and not cc.get("keep_running"): srv.stop(); time.sleep(2)  # VRAM back for Ollama judging
             for rec in [b for b in batch if b["raw_glb"]]:
-                if w.ctl.stop_requested(): break
+                if w.ctl.stop_requested(): break  # a cancel lets already generated meshes finish refinement so nothing is lost
                 ad = pathlib.Path(rec["dir"])
                 w.stage(tid, cid, "Blender refinement", engine="comfyui", attempt=rec["attempt"], max_attempts=prof["attempts"], run_dir=str(run))
                 rr = refine_with_repairs(w, cfg, rec["raw_glb"], ad, "%s_a%02d" % (cid, rec["attempt"]), expected, max_tris, cls, prof["repairs"], tol)
@@ -237,6 +241,7 @@ def process_comfy(w, t, c, out, reason, t_start, expected, max_tris, n_var):
                 if j.get("score"): scores.setdefault(rec["reference"], []).append(j["score"])
                 _dump(rec, pathlib.Path(rec["dir"]) / "attempt.json")
             gpusched.unload_ollama(cfg["ollama_url"], w.log); index()
+            if cancelled: w.log("task %d: cancelled by owner after %d attempt(s); keeping candidates" % (tid, len(attempts))); break
             if live:
                 best = _best(attempts)
                 if best: viewer["p"] = _show_in_blender(cfg, pathlib.Path(best["refined_dir"]) / best["blend"], viewer["p"], w.log)
@@ -247,7 +252,11 @@ def process_comfy(w, t, c, out, reason, t_start, expected, max_tris, n_var):
     finally:
         if srv.started_by_us: srv.stop()
         index()
-    return _finish(w, t, c, run, attempts, prof, prof_name, reason, t_start, cls, tol, pool)
+    res = _finish(w, t, c, run, attempts, prof, prof_name, reason, t_start, cls, tol, pool)
+    if w.ctl.cancel_requested(tid):  # owner cancelled: keep whatever exists, never delete; a 'failed' outcome becomes 'cancelled' so Retry is offered
+        w.ctl.clear_cancel(); db.hist(tid, "owner_cancel", "stopped after %d attempt(s); candidates kept" % len(attempts))
+        if (db.get(tid) or {}).get("state") == "failed": db.set(tid, "cancelled", error="cancelled by owner after %d attempt(s)" % len(attempts))
+    return res
 
 
 def _rank_key(a):

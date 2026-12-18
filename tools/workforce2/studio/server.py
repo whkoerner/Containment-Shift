@@ -295,6 +295,72 @@ def monitor():
             "tasks_completed": counts.get("completed", 0) + counts.get("awaiting_review", 0), "limits": c.get("limits"), "max_hours": c["max_hours"]}
 
 
+# ------------------------------------------------------------------ live progress panel
+STAGE_ORDER_HINT = ["unloading language models", "preparing reference", "ComfyUI", "Blender refinement", "reference comparison", "packaging"]
+
+
+def progress_view():
+    """One place for the 'what is it doing right now' panel: current job, candidate/attempt, stage, completed stages with durations, elapsed,
+    warnings and recent log lines. Percentages are only reported when something measured them (ComfyUI sampling progress, attempts done);
+    otherwise `percent` is null and the UI shows an indeterminate indicator."""
+    w = worker_state(); st = w.get("status") or {}; tid = st.get("task_id")
+    out = {"worker": w["state"], "stage": st.get("stage"), "task_id": tid, "concept_id": st.get("concept_id"), "view_mode": st.get("view_mode"),
+           "attempt": st.get("attempt"), "max_attempts": st.get("max_attempts"), "profile": st.get("profile"), "reference": st.get("reference"),
+           "seed": st.get("seed"), "engine": st.get("engine"), "best": st.get("best"), "stage_elapsed_s": round(time.time() - st["since"]) if st.get("since") else None,
+           "worker_elapsed_s": w.get("elapsed_s"), "percent": None, "percent_basis": None, "stages_done": [], "attempts": [], "warnings": [], "log": [], "cancelable": False}
+    p = st.get("progress")
+    if isinstance(p, (int, float)) and 0 <= p <= 1.0001: out["percent"] = round(min(1.0, p) * 100); out["percent_basis"] = "ComfyUI sampling progress for this attempt"
+    elif isinstance(p, (int, float)) and 1 < p <= 100: out["percent"] = round(p); out["percent_basis"] = "ComfyUI sampling progress for this attempt"
+    if tid:
+        try:
+            d = db(); t = d.get(tid) or {}; out["task_state"] = t.get("state"); out["task_kind"] = t.get("kind")
+            hist = [h for h in reversed(d.history(tid, 400)) if h["event"] == "stage"]
+            # only the current execution: stages since the latest transition to 'running'
+            allh = list(reversed(d.history(tid, 400))); start = 0
+            for i, h in enumerate(allh):
+                if h["event"] == "running": start = i
+            seq = [h for h in allh[start:] if h["event"] == "stage"]
+            done = []
+            for a, b in zip(seq, seq[1:]):
+                done.append({"stage": a["detail"], "seconds": round(b["ts"] - a["ts"])})
+            # compress consecutive duplicates (ComfyUI node updates) into one line with the summed time
+            comp = []
+            for x in done:
+                if comp and comp[-1]["stage"].split(":")[0] == x["stage"].split(":")[0] and x["stage"].startswith("ComfyUI"): comp[-1]["seconds"] += x["seconds"]; comp[-1]["stage"] = "ComfyUI generation"
+                else: comp.append(dict(x))
+            out["stages_done"] = comp[-14:]
+            out["task_elapsed_s"] = round(time.time() - allh[start]["ts"]) if allh else None
+            out["cancelable"] = out["worker"] in ("running", "paused") and t.get("state") in ("running", "validating", "repairing")
+        except Exception as e:
+            out["progress_error"] = repr(e)[:150]
+    rd = st.get("run_dir")
+    try:
+        if rd and (pathlib.Path(rd) / "attempts_index.json").exists():
+            ai = json.loads((pathlib.Path(rd) / "attempts_index.json").read_text(encoding="utf-8"))
+            for a in ai.get("attempts", []):
+                out["attempts"].append({"attempt": a.get("attempt"), "reference": a.get("reference"), "seed": a.get("seed"), "status": a.get("status"), "score": a.get("score"),
+                                        "dims_rel_err": a.get("dims_rel_err"), "tris": a.get("tris"), "gen_seconds": a.get("gen_seconds"), "warnings": (a.get("warnings") or [])[:2]})
+            done_n = sum(1 for a in ai.get("attempts", []) if a.get("status") not in ("generating",)); mx = st.get("max_attempts") or ai.get("budget", {}).get("attempts")
+            if out["percent"] is None and mx: out["attempts_done"] = done_n; out["attempts_total"] = mx
+    except Exception:
+        pass
+    try:
+        lines = (ws() / "logs" / "worker.log").read_text(encoding="utf-8", errors="replace").splitlines()[-400:]
+        out["log"] = [l[-220:] for l in lines[-25:] if " RES " not in l]
+        out["warnings"] = [l[-220:] for l in lines if re.search(r"WARN|FAIL|failed|error|timeout|PAUSED|retry|restarting", l, re.I) and " RES " not in l][-8:]
+    except OSError:
+        pass
+    return out
+
+
+def cancel_task(tid):
+    ctl = ws() / "control"; ctl.mkdir(parents=True, exist_ok=True)
+    w = worker_state(); st = (w.get("status") or {})
+    if w["state"] == "stopped": return False, "the worker is not running, nothing to cancel"
+    if str(st.get("task_id")) != str(tid): return False, "task %s is not the one currently running" % tid
+    (ctl / "CANCEL").write_text(str(tid)); return True, "cancel requested: the current attempt is stopped as soon as it is safe; candidates already produced are kept"
+
+
 # ------------------------------------------------------------------ files
 def safe_name(n):
     n = re.sub(r"[^\w.\- ]+", "_", n).strip(" .")
@@ -994,7 +1060,7 @@ class H(BaseHTTPRequestHandler):
                       ".txt": "text/plain; charset=utf-8", ".log": "text/plain; charset=utf-8", ".glb": "model/gltf-binary"}.get(p.suffix.lower(), "application/octet-stream")
                 return self._send(200, p.read_bytes(), ct)
             routes = {"/api/state": lambda: {"worker": worker_state(), "counts": db().counts(), "config": cfg()},
-                      "/api/tasks": lambda: tasks_view(), "/api/concepts": all_concepts, "/api/monitor": monitor, "/api/live": live,
+                      "/api/tasks": lambda: tasks_view(), "/api/concepts": all_concepts, "/api/monitor": monitor, "/api/progress": progress_view, "/api/live": live,
                       "/api/log": lambda: log_tail(int(q.get("n", 60))), "/api/gallery": gallery, "/api/supervisor": supervisor_info, "/api/setup": setup_check,
                       "/api/settings": lambda: {"config": cfg(), "bounds": BOUNDS, "limit_bounds": LIMIT_BOUNDS, "models": model_list()},
                       "/api/inbox": lambda: inbox_view(q.get("batch")), "/api/concept": lambda: concept_view(q["rev_dir"]),
@@ -1123,6 +1189,8 @@ def post_routes(path, b):
             ok, r = apply_settings(b["settings"])
             if not ok: raise ValueError("; ".join(r))
         ok, out = worker_action(b["action"]); return {"ok": ok, "detail": out, "worker": worker_state()}
+    if path == "/api/progress/cancel":
+        ok, m = cancel_task(b["task_id"]); return {"ok": ok, "detail": m}
     if path == "/api/comfy":
         ok, r = comfy_action(b.get("action")); return {"ok": ok, "detail": r, "comfyui": comfy_status()}
     if path == "/api/outputs/repair":

@@ -99,6 +99,15 @@ class Control:
     def stop_requested(self):
         return (self.dir / "STOP").exists() or (time.time() - self.t0) > self.cfg["max_hours"] * 3600
 
+    def cancel_requested(self, tid):
+        """Owner pressed Cancel for this task in Asset Studio (control/CANCEL holds the task id or 'all'). Candidates already made are kept."""
+        try: return (self.dir / "CANCEL").read_text().strip() in (str(tid), "all")
+        except OSError: return False
+
+    def clear_cancel(self):
+        try: (self.dir / "CANCEL").unlink()
+        except OSError: pass
+
     def sample(self):
         g = gpu_stats(); rf = ram_free_mb(); free_gb = shutil.disk_usage(self.cfg["workspace"]).free / 1e9
         real = {"gpu_temp_c": g.get("temp_c"), "vram_used_mib": g.get("vram_used_mib"), "free_ram_mb": rf, "free_disk_gb": round(free_gb, 1)}
