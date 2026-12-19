@@ -40,8 +40,9 @@ Run 'git' @('-C', $repo, 'fetch', '--quiet', 'origin') | Out-Null
 Run 'git' @('-C', $repo, 'checkout', '--quiet', '--detach', $Commit) | Out-Null
 $head = (& git -C $repo rev-parse HEAD).Trim(); L "HEAD $head"; if ($head -ne $Commit) { Fail "checkout is $head, wanted $Commit" }
 $patch = Join-Path $root 'providers\skintokens\sdpa-fallback.patch'
-if (Select-String -Path (Join-Path $repo 'src\model\tokenrig.py') -Pattern 'Studio patch' -Quiet) { L 'SDPA patch already applied' }
-else { if ((Run 'git' @('-C', $repo, 'apply', '--whitespace=nowarn', $patch)) -ne 0) { Fail 'could not apply sdpa-fallback.patch' } L 'applied sdpa-fallback.patch (no flash-attn wheel on Windows; PyTorch SDPA used instead)' }
+Run 'git' @('-C', $repo, 'checkout', '--quiet', '--', 'src/model/skin_vae_model.py', 'src/model/tokenrig.py', 'src/server/spec.py') | Out-Null
+if ((Run 'git' @('-C', $repo, 'apply', '--whitespace=nowarn', $patch)) -ne 0) { Fail 'could not apply sdpa-fallback.patch' }
+L 'applied sdpa-fallback.patch (no flash-attn wheel on Windows; PyTorch SDPA used instead)'
 
 # ---- isolated environment: Python 3.11, torch 2.7.0 + cu128 (Blackwell sm_120 builds)
 S 'venv'
