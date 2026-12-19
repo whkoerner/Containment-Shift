@@ -345,6 +345,24 @@ def _diffuse(W, E, deg, K, alpha=0.55, cap=400):
     return W
 
 
+def restrict_cross_region(W, home, deform, radius=1):
+    """Zero every influence that is more than `radius` skeleton-tree steps from the vertex's home bone, then renormalize (one-hot on the home bone if nothing is left).
+    Stops one thigh capturing the other thigh's vertices, one finger dragging its neighbour, arm weights leaking over the sternum or torso side."""
+    names = [b["name"] for b in deform]; ix = {n: i for i, n in enumerate(names)}; nb = len(names); adj = [[] for _ in range(nb)]
+    for i, b in enumerate(deform):
+        p = b["parent"]
+        if p in ix: adj[i].append(ix[p]); adj[ix[p]].append(i)
+    A = np.zeros((nb, nb), bool)
+    for i in range(nb):
+        seen = {i}; fr = [i]
+        for _ in range(radius):
+            fr = [k for j in fr for k in adj[j] if k not in seen]; seen.update(fr)
+        A[i, list(seen)] = True
+    M = A[home]; W2 = np.where(M, W, 0.0); sm = W2.sum(1, keepdims=True); bad = sm[:, 0] <= 1e-6
+    sm[bad] = 1; W2 = W2 / sm; W2[bad] = 0; W2[np.where(bad)[0], home[bad]] = 1.0
+    return W2.astype(np.float32)
+
+
 def skin_weights(Vw, Fw, bones, lm, opts):
     """Topology-aware weights on the welded surface. (1) nearest-bone labels with a connectivity (majority) filter so every bone owns a connected
     patch; (2) diffusion over mesh EDGES on a coarse proxy of the surface so limbs touching the torso in space do not bleed into it, blend width in
@@ -362,6 +380,13 @@ def skin_weights(Vw, Fw, bones, lm, opts):
         ji = names.index("jaw"); hi = names.index("head"); pj = lm["jaw_pivot"]; F = lm["F"]
         m = (Vw[:, 2] < pj[2] + 0.012 * H) & ((Vw @ F) > (pj @ F) - 0.005 * H) & (Vw[:, 2] > lm["head_zmin"] - 0.01 * H) & ((Vw @ F) > lm["head_fd"][0])
         m &= (lab == hi) | (lab == ji); lab[m] = ji
+    if opts.get("crotch_split") and {"pelvis", "thigh.L", "thigh.R"} <= set(names):
+        # pelvis-owned vertices below the hip joints sit between/over the thighs; give each to the thigh on its own side so the crotch is not a single rigid pelvis patch spanning both legs
+        pi = names.index("pelvis"); tl = names.index("thigh.L"); tr = names.index("thigh.R"); bL = deform[tl]; bR = deform[tr]
+        zhip = 0.5 * (bL["head"][2] + bR["head"][2]); R_ = np.array(bL["head"]) - np.array(bR["head"]); R_ = R_ / (np.linalg.norm(R_) + 1e-9)
+        mid = 0.5 * (np.array(bL["head"]) + np.array(bR["head"])); side = (Vw - mid) @ R_
+        m = (lab == pi) & (Vw[:, 2] < zhip + float(opts.get("crotch_margin", 0.0)) * H)
+        lab[m & (side >= 0)] = tl; lab[m & (side < 0)] = tr
     # ---- coarse proxy by vertex clustering
     vox = float(opts.get("proxy_voxel", 0.0075)) * H
     key = np.floor((Vw - Vw.min(0)) / vox).astype(np.int64); _, cl = np.unique(key, axis=0, return_inverse=True); cl = cl.reshape(-1); nc = int(cl.max()) + 1
@@ -383,6 +408,8 @@ def skin_weights(Vw, Fw, bones, lm, opts):
     # a short full-resolution pass removes the proxy's staircase
     E = adjacency(nv, Fw); deg = np.bincount(E.ravel(), minlength=nv).astype(float); deg[deg == 0] = 1
     W = _diffuse(W, E, deg, np.full(nv, max(2, int(round((vox / max(np.linalg.norm(Vw[E[:, 0]] - Vw[E[:, 1]], axis=1).mean(), 1e-6)) ** 2 * 0.3)))), cap=40)
+    if opts.get("region_restrict"):  # anatomical cross-region restriction: a vertex owned by bone L may only take weight from L and bones within `radius` steps of L in the skeleton tree
+        W = restrict_cross_region(W, labp[cl], deform, int(opts["region_restrict"]))
     idx = np.argsort(-W, axis=1)[:, 4:]; W2 = W.copy(); np.put_along_axis(W2, idx, 0, axis=1)
     sm = W2.sum(1, keepdims=True); sm[sm == 0] = 1; W2 /= sm
     return W2, names, lab

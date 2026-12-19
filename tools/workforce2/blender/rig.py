@@ -209,7 +209,7 @@ def main():
     rep["skeleton"] = {"bones": len(bones), "deforming": sum(1 for b in bones if b["deform"]), "fingers": {k: len(v) for k, v in fingers.items()}, "forward": [round(float(x), 3) for x in lm["F"]],
                        "names": [b["name"] for b in bones]}
     ao, info = build_armature(name, bones, lm)
-    W, names, lab = R.skin_weights(Vw, Fw, bones, lm, {"blend_scale": req.get("blend_scale", 1.0)}); rep["timings_s"]["weights"] = round(time.time() - T0, 1)
+    W, names, lab = R.skin_weights(Vw, Fw, bones, lm, {"blend_scale": req.get("blend_scale", 1.0), "region_restrict": req.get("region_restrict", 0), "crotch_split": req.get("crotch_split", 0), "crotch_margin": req.get("crotch_margin", 0.0)}); rep["timings_s"]["weights"] = round(time.time() - T0, 1)
     rep["weights"] = R.influences_stats(W, names, lab)
     assign_weights(mo, ao, W, names, mp, n_orig)
     # weight sanity
