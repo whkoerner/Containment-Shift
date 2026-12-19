@@ -183,7 +183,7 @@ namespace ContainmentShift.PlaygroundEditor
             // 6 modular laboratory: assembled kit variants from the Studio (FBX in Playground/Rooms), mesh colliders generated here
             var a5 = new GameObject("Area 6 " + names[5]).transform; a5.position = new Vector3(500, 0, 0);
             var labs = new List<string>();
-            if (Directory.Exists(Root + "/Rooms")) foreach (var f in Directory.GetFiles(Root + "/Rooms", "*.fbx")) labs.Add(f.Replace('\\', '/'));
+            if (Directory.Exists(Root + "/Rooms")) foreach (var fbx in Directory.GetFiles(Root + "/Rooms", "*.fbx")) labs.Add(fbx.Replace('\\', '/'));
             labs.Sort(); Vector3 labSpawn = new Vector3(0, 0.1f, 0); int li = 0;
             foreach (var lp in labs)
             {

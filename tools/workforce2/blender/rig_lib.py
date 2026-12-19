@@ -125,15 +125,32 @@ def landmarks_humanoid(V, opts, warn):
         legs[nm] = dict(hip=hip, knee=knee, ankle=ankle, toe=toe)
     # --- arms
     arms = {}
+    base = V.mean(0)
     for s, nm in ((1, "L"), (-1, "R")):
         m = (s * lc > half + 0.035 * H) & (z > zmin + 0.08 * H)
         pts = V[m]
         if len(pts) < 200: warn.append("arm %s not found" % nm); continue
         c = pts.mean(0); u = unit(np.linalg.svd(pts - c, full_matrices=False)[2][0]); u = u if (u @ Lt) * s > 0 else -u
         t = (pts - c) @ u; tip = pts[np.argmax(t)]; tmax = t.max()
+        degenerate = tmax < 0.15 * H
+        if degenerate:
+            # arms hugging the torso: only the hands stick out past the torso width, so the axis fit collapses. Rebuild the arm from the
+            # shoulder (lateral extent of the upper chest, shoulder height) down to the lowest outermost point of the arm cluster.
+            zsh = zmin + 0.79 * H; band = (np.abs(z - zsh) < 0.012 * H)
+            lat = np.abs(lc[band]); sh_lat = float(np.percentile(lat, 90)) if len(lat) > 20 else 0.55 * half
+            sh0 = base_pt = (V.mean(0) + (l0 + s * sh_lat) * Lt); sh0 = np.array([sh0[0], sh0[1], zsh])
+            low = pts[pts[:, 2] <= np.percentile(pts[:, 2], 12)]; tip = low[np.argmax(np.linalg.norm(low - sh0, axis=1))]
+            u = unit(tip - sh0); c = sh0; tmax = float(np.linalg.norm(tip - sh0))
+            d = pts - c; along = d @ u; dist = np.linalg.norm(d - np.outer(along, u), axis=1)
+            near = V[(s * lc > 0.25 * half) & (z < zsh + 0.04 * H)]; dn = near - c; an = dn @ u
+            pts = near[(an > -0.05 * H) & (an < tmax + 0.02 * H) & (np.linalg.norm(dn - np.outer(an, u), axis=1) < 0.075 * H)]
+            if len(pts) < 100: warn.append("arm %s: degenerate fit and too few points near the rebuilt axis" % nm); continue
+            warn.append("arm %s hugs the torso: axis rebuilt from shoulder height to the lowest outer point (%d pts)" % (nm, len(pts)))
+            t = (pts - c) @ u
         # shoulder joint: where the arm axis enters the torso (lateral offset = 0.85 * torso half width)
         t_sh = ((s * (l0 + s * half * 0.85) - (c @ Lt) * s) / ((u @ Lt) * s)) if abs(u @ Lt) > 1e-6 else -0.3 * H
         t_sh = max(t_sh, float(t.min()) - 0.03 * H)  # arms hanging beside the body: the shoulder cannot lie far above the highest arm point
+        if degenerate: t_sh = 0.0
         sh = c + u * t_sh
         span = tmax - t_sh; hand = max(0.10 * H, 0.0); wr = c + u * (tmax - hand)
         # refine the arm line through elbow/wrist slab centroids
