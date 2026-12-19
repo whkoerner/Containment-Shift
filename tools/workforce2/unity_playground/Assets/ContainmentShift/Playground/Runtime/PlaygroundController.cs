@@ -16,7 +16,7 @@ namespace ContainmentShift.Playground
     /// </summary>
     public class PlaygroundController : MonoBehaviour
     {
-        class Spawned { public GameObject go; public PlaygroundAsset asset; public int lod; public int clip = -1; public PlayableGraph graph; public AnimationClipPlayable playable; public bool hasGraph; public bool pinned, culled; public float animAcc; public int animFrame, tris; }
+        class Spawned { public GameObject go; public PlaygroundAsset asset; public int lod; public int clip = -1; public PlayableGraph graph; public AnimationClipPlayable playable; public bool hasGraph; public bool pinned, culled; public int shadowLod = -2; public float height; public float animAcc; public int animFrame, tris; }
 
         PlaygroundCatalog catalog;
         CharacterController cc;
@@ -31,7 +31,7 @@ namespace ContainmentShift.Playground
         string toast = ""; float toastUntil;
         bool autoshot; string shotDir;
 
-        public const string Version = "pg-2026-12-18.4";
+        public const string Version = "pg-2026-12-18.5";
         enum LodMode { Auto, Manual }
         LodMode lodMode = LodMode.Auto; int manualLod;
         // Distance thresholds (metres from the camera) for LOD1/LOD2/LOD3, with 10% hysteresis; configurable in the panel later.
@@ -189,16 +189,35 @@ namespace ContainmentShift.Playground
         {
             var pos = s.go.transform.position; var rot = s.go.transform.rotation; int clip = s.clip; double t = s.hasGraph ? s.playable.GetTime() : 0;
             if (s.hasGraph) { s.graph.Destroy(); s.hasGraph = false; }
-            Destroy(s.go); s.lod = lod; s.go = Make(s.asset, s.lod, pos, rot); s.tris = Tris(s.go);
+            Destroy(s.go); s.lod = lod; s.shadowLod = -2; s.height = 0f; s.go = Make(s.asset, s.lod, pos, rot); s.tris = Tris(s.go);
             if (s.culled) foreach (var r in s.go.GetComponentsInChildren<Renderer>()) r.enabled = false;
             if (clip >= 0) { PlayClip(s, clip, false); if (s.hasGraph) s.playable.SetTime(t); }
         }
 
-        int LodAt(PlaygroundAsset a, float d, int current)
+        // Screen-size LOD: projected height as a fraction of screen height (independent of resolution/FOV/creature size).
+        // Switch to LOD1/2/3 below these fractions (10% hysteresis). Configurable.
+        readonly float[] lodScreen = { 0.30f, 0.12f, 0.05f };
+        float HeightOf(Spawned s)
         {
-            int n = a.lods.Length, l = 0;
-            for (int i = 0; i < lodDist.Length && i < n - 1; i++) { float th = lodDist[i] * (current > i ? 0.9f : 1.1f); if (d > th) l = i + 1; }
+            if (s.height <= 0f) { var b = new Bounds(s.go.transform.position, Vector3.zero); bool any = false; foreach (var r in s.go.GetComponentsInChildren<Renderer>()) { if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds); } s.height = any ? Mathf.Max(0.3f, b.size.y) : 2f; }
+            return s.height;
+        }
+        int LodAt(Spawned s, float d, int current) { return LodFor(s.asset.lods.Length, HeightOf(s), d, current); }
+        int LodAt(PlaygroundAsset a, float d, int current) { return LodFor(a.lods.Length, 2f, d, current); }
+        int LodFor(int n, float h, float d, int current)
+        {
+            int l = 0;
+            float frac = h / (2f * Mathf.Max(0.1f, d) * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad));
+            for (int i = 0; i < lodScreen.Length && i < n - 1; i++) { float th = lodScreen[i] * (current > i ? 1.1f : 0.9f); if (frac < th) l = i + 1; }
             return l;
+        }
+
+        // Shadow casting is the largest measured GPU cost: LOD2+ instances do not cast shadows.
+        void ApplyShadow(Spawned s)
+        {
+            int want = s.lod >= 2 ? 1 : 0; if (s.shadowLod == want) return; s.shadowLod = want;
+            var mode = want == 1 ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.On;
+            foreach (var r in s.go.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = mode;
         }
 
         void UpdateLodAndAnim()
@@ -213,9 +232,10 @@ namespace ContainmentShift.Playground
                 if (cull != s.culled) { s.culled = cull; foreach (var r in s.go.GetComponentsInChildren<Renderer>()) r.enabled = !cull; }
                 if (!s.culled && !s.pinned && swaps < 6)
                 {
-                    int want = lodMode == LodMode.Manual ? Mathf.Min(manualLod, s.asset.lods.Length - 1) : LodAt(s.asset, d, s.lod);
+                    int want = lodMode == LodMode.Manual ? Mathf.Min(manualLod, s.asset.lods.Length - 1) : LodAt(s, d, s.lod);
                     if (want != s.lod) { SetLod(s, want); swaps++; }
                 }
+                if (!s.culled) ApplyShadow(s);
                 if (s.hasGraph)
                 {
                     // visual animation only: distant instances evaluate their pose less often (simulation and colliders are untouched)
