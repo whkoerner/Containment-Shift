@@ -28,7 +28,7 @@ input[type=text],input[type=number],textarea,select{background:#111316;color:var
 textarea{min-height:70px;resize:vertical}label{display:block;color:var(--dim);font-size:12px;margin:8px 0 3px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 10px}
 .badge{display:inline-block;padding:1px 7px;border-radius:9px;font-size:11px;background:var(--panel2);border:1px solid var(--line)}
-.badge.ok{background:#1f4d33;border-color:#2e7550}.badge.warn{background:#5a4718;border-color:#7a6020}.badge.bad{background:#5a2321;border-color:#7a302d}.badge.blue{background:#1d3a5c;border-color:#2b5687}.badge.practice{background:#3f2d5c;border-color:#5b4185}
+.badge.ok{background:#1f4d33;border-color:#2e7550}.badge.warn{background:#5a4718;border-color:#7a6020}.badge.bad{background:#5a2321;border-color:#7a302d}.badge.blue{background:#1d3a5c;border-color:#2b5687}.badge.fav{background:#5a4718}.badge.practice{background:#3f2d5c;border-color:#5b4185}
 .muted{color:var(--dim)}.small{font-size:12px}.mono{font-family:Consolas,monospace;font-size:12px;white-space:pre-wrap;word-break:break-word}
 .list .it{padding:8px;border-bottom:1px solid var(--line);cursor:pointer}.list .it:hover{background:var(--panel2)}.list .it.on{background:#2b2419}
 .imgs img{max-height:260px;max-width:100%;border-radius:6px;background:#0c0d0f;margin:0 6px 6px 0;cursor:zoom-in}
@@ -50,7 +50,7 @@ button.busy::after{content:"";position:absolute;left:50%;top:50%;width:14px;heig
 @keyframes spin{to{transform:rotate(360deg)}}
 button:disabled{cursor:not-allowed}
 #ack{position:fixed;left:16px;bottom:16px;max-width:560px;background:#1b2027;border:1px solid var(--line);border-left:4px solid var(--blue);padding:8px 12px;border-radius:6px;display:none;z-index:25;font-size:13px}
-#ack.ok{border-left-color:var(--ok)}#ack.warn{border-left-color:var(--warn)}#ack.err{border-left-color:var(--bad)}
+#ack.info{border-left-color:var(--blue)}#ack.cancel{border-left-color:#8a8f98}#ack.ok{border-left-color:var(--ok)}#ack.warn{border-left-color:var(--warn)}#ack.err{border-left-color:var(--bad)}
 #nowbar{display:none;background:#14181d;border-bottom:1px solid var(--line);padding:6px 16px;font-size:12px;cursor:pointer}
 .pbar{position:relative;height:18px;background:#0c0d0f;border:1px solid var(--line);border-radius:9px;overflow:hidden;margin:4px 0}
 .pbar .pfill{height:100%;background:linear-gradient(90deg,#2e7550,#4caf7a);transition:width .6s}
@@ -97,8 +97,13 @@ button:disabled{cursor:not-allowed}
 <!-- REVIEW -->
 <section class="tab" id="t-review"><div class="row">
  <div class="card" style="flex:0 0 330px"><h2>Concepts</h2>
-  <div class="small"><label style="display:inline"><input type="checkbox" id="selAll" onchange="selAllC(this.checked)"> select all</label>
-   <button onclick="batchApprove()" style="float:right">Approve selected…</button></div>
+  <div class="small"><input type="text" id="cSearch" placeholder="Search name, ID, category…" oninput="loadConcepts()" style="width:100%;margin-bottom:4px">
+   <select id="cFilter" onchange="loadConcepts()" style="width:100%"><option value="active">Active concepts</option><option value="awaiting_approval">Awaiting approval</option><option value="approved">Approved</option><option value="in_production">In production / review</option>
+   <option value="rejected">Rejected</option><option value="failed">Failed</option><option value="archived">Archived</option><option value="practice">Practice assets</option><option value="creature">Creatures</option><option value="environment">Environmental assets</option>
+   <option value="interactive">Interactive objects</option><option value="recent">Recently generated</option><option value="favorites">Favorites</option><option value="all">All (including hidden)</option></select>
+   <label style="display:inline"><input type="checkbox" id="selAll" onchange="selAllC(this.checked)"> select all shown</label>
+   <button onclick="batchApprove()" style="float:right">Approve selected…</button>
+   <div style="margin-top:4px"><button onclick="bulk('archive')">Archive</button> <button onclick="bulk('restore_archive')">Restore</button> <button onclick="bulk('favorite')">★</button> <button onclick="bulk('protect')">Protect</button> <button class="danger" onclick="bulk('trash')">Delete…</button></div></div>
   <div class="list" id="clist" style="margin-top:6px"></div></div>
  <div class="col" id="cdetail"><div class="card muted">Select a concept.</div></div>
 </div></section>
@@ -153,6 +158,17 @@ button:disabled{cursor:not-allowed}
 <div class="card"><h2>Send an asset to the playground</h2><p class="small muted">Folder of a finished job (kind: job) or a review candidate folder (kind: candidate).</p>
 <input id="pgPath" style="width:60%" placeholder="C:\\...\\production\\awaiting_review\\CS-0002_r001\\candidate_1"> <select id="pgKind"><option value="candidate">candidate</option><option value="job">job</option></select> <input id="pgId" placeholder="asset id"> <button onclick="sendPg(this)">Stage</button></div>
 <div class="card"><h2>Status</h2><div id="gameBox"></div></div></section>
+<section class="tab" id="t-store">
+ <div class="card"><h2>Storage</h2><div id="stoSummary" class="muted">Loading…</div><div style="margin-top:6px"><button onclick="loadStore()">Refresh storage figures</button> <span class="small muted">Measured from the real folders; AI model weights and Unity builds are shown for information only and are never touched.</span></div></div>
+ <div class="card"><h2>Manual clean-up <span class="small muted">(always previewed first; everything goes to recoverable Trash)</span></h2>
+  <button onclick="bulk('delete_rejected')">Delete rejected concepts…</button> <button onclick="bulk('delete_practice')">Delete disposable practice assets…</button> <button onclick="bulk('remove_failed')">Remove failed generation attempts…</button>
+  <button onclick="bulk('remove_outdated_revisions')">Remove outdated revisions…</button> <button onclick="bulk('remove_unselected_candidates')">Remove unselected candidates…</button></div>
+ <div class="card"><h2>Automatic retention</h2><div id="stoRet" class="muted">Loading…</div></div>
+ <div class="card"><h2>Clean-up preview</h2><button onclick="loadPreview()">Preview what retention would do now</button> <button class="danger" onclick="runCleanup()">Run clean-up now (to Trash)…</button><div id="stoPrev" style="margin-top:6px"></div></div>
+ <div class="card"><h2>Trash <span class="small muted">(recoverable)</span></h2><div id="stoTrash" class="muted">Loading…</div></div>
+ <div class="card"><h2>Assets by size</h2><div class="small"><label style="display:inline">Sort by <select id="stoSort" onchange="paintAssets()"><option value="bytes">size</option><option value="age_days">age</option><option value="category">category</option><option value="state">status</option></select></label></div><div id="stoAssets" class="muted"></div></div>
+ <div class="card"><h2>Production knowledge kept <span class="small muted">(small records that survive deletion)</span></h2><div id="stoKnow" class="muted"></div></div>
+</section>
 <section class="tab" id="t-mon"><div class="card"><h2>System</h2><div id="mon"></div>
  <button onclick="post('/api/worker',{action:'stop_ollama'}).then(r=>toast(r.detail||JSON.stringify(r)))">Stop workforce Ollama (frees VRAM; worker must be stopped)</button></div></section>
 <!-- SUPERVISOR -->
@@ -177,7 +193,7 @@ document.addEventListener("click",ev=>{const b=ev.target.closest&&ev.target.clos
  if(+b.dataset.busy>0){ev.stopImmediatePropagation();ev.preventDefault();return}
  if(b.disabled)return;LASTBTN=b;LASTT=Date.now();b.classList.add("pressed");setTimeout(()=>b.classList.remove("pressed"),180)},true);
 function setBusy(b,on){if(!b)return;const n=Math.max(0,(+b.dataset.busy||0)+(on?1:-1));b.dataset.busy=n;b.classList.toggle("busy",n>0)}
-function ack(m,kind){const a=$("#ack");a.textContent=m;a.className=kind||"";a.style.display="block";clearTimeout(a._h);a._h=setTimeout(()=>a.style.display="none",kind=="err"?15000:kind=="warn"?9000:5000)}
+function ack(m,kind){const a=$("#ack");a.textContent=m;a.className=kind||"";a.style.display="block";clearTimeout(a._h);a._h=setTimeout(()=>a.style.display="none",kind=="err"?15000:kind=="warn"?9000:kind=="info"?90000:5000)}
 async function get(u){const r=await fetch(u,{headers:{"X-Studio-Token":TOKEN}});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j}
 function post(u,b){const key=u+"|"+JSON.stringify(b||{});
  if(INFLIGHT.has(key)){ack("Still working on that, one request is enough…","warn");return INFLIGHT.get(key)}
@@ -186,13 +202,18 @@ function post(u,b){const key=u+"|"+JSON.stringify(b||{});
  const p=(async()=>{try{const r=await fetch(u,{method:"POST",headers:{"X-Studio-Token":TOKEN,"Content-Type":"application/json"},body:JSON.stringify(b||{})});
    const j=await r.json().catch(()=>({error:"unreadable reply"}));
    if(!r.ok){ack("Failed: "+label+" — "+(j.error||r.status),"err");toast("Error: "+(j.error||r.status));throw new Error(j.error||r.status)}
-   const bad=j&&j.ok===false;ack((bad?"Not done: ":"Done: ")+label+(j.detail?" — "+String(j.detail).slice(0,140):"")+" ("+((performance.now()-t0)/1000).toFixed(1)+" s)",bad?"warn":"ok");return j}
+   const secs=" ("+((performance.now()-t0)/1000).toFixed(1)+" s)",bad=j&&j.ok===false;
+   if(j&&j.job&&j.status===undefined){ack("Request received, processing: "+label+" (not finished yet)","info");return j}   // a background job: success is only announced when it really finishes (see waitJob)
+   if(bad)ack("Not done: "+label+(j.detail?" — "+String(j.detail).slice(0,140):"")+secs,"warn");
+   else if(j&&(j.preview===true||j.blocked>0||(j.warnings&&j.warnings.length)))ack((j.preview?"Preview ready: ":"Completed with warnings: ")+label+secs,"warn");
+   else ack("Succeeded: "+label+(j&&j.detail?" — "+String(j.detail).slice(0,140):"")+secs,"ok");
+   return j}
   catch(e){if(e instanceof TypeError)ack("Failed: "+label+" — cannot reach Asset Studio ("+e.message+"). Is it still running?","err");throw e}
   finally{setBusy(btn,false);INFLIGHT.delete(key)}})();
  INFLIGHT.set(key,p);return p}
 function toast(m,ms=6000){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",ms)}
 function zoom(src){$("#zimg").src=src;$("#zoom").classList.add("on")}
-const TABS=[["import","1 Import"],["review","2 Review & approve"],["prod","3 Production"],["gallery","4 Finished models"],["out","5 All outputs"],["game","6 Game & Unity"],["mon","Monitor"],["sup","Claude supervisor"],["set","Settings"],["setup","Setup check"]];
+const TABS=[["import","1 Import"],["review","2 Review & approve"],["prod","3 Production"],["gallery","4 Finished models"],["out","5 All outputs"],["game","6 Game & Unity"],["store","7 Storage & cleanup"],["mon","Monitor"],["sup","Claude supervisor"],["set","Settings"],["setup","Setup check"]];
 let TAB=localStorage.getItem("tab")||"import";
 function nav(){$("#nav").innerHTML=TABS.map(([k,l])=>`<a class="${k==TAB?"on":""}" onclick="show('${k}')">${l}<span id="n-${k}"></span></a>`).join("")}
 function show(k){TAB=k;localStorage.setItem("tab",k);nav();document.querySelectorAll(".tab").forEach(s=>s.classList.toggle("on",s.id=="t-"+k));refresh(true)}
@@ -201,7 +222,7 @@ function show(k){TAB=k;localStorage.setItem("tab",k);nav();document.querySelecto
 const fmtS=s=>s==null?"-":fmtT(s);
 function bar(pct,label){return `<div class="pbar"><div class="pfill ${pct==null?"indet":""}" ${pct==null?"":`style="width:${pct}%"`}></div><span>${esc(label)}</span></div>`}
 async function loadOpt(){const b=$("#optBtn");b.disabled=true;b.textContent="Loading…";try{const r=await get("/api/optimization_reports");const rs=r.reports||[];$("#optOut").innerHTML=rs.length?rs.map(x=>{if(x.error)return `<p class="warnline">${esc(x.file)}: ${esc(x.error)}</p>`;const q=x.report;return `<h3>${esc(x.file)}</h3><table class="small"><tr><th>LOD</th><th>Triangles</th><th>Reduction</th><th>Texture</th></tr>${(q.lods||[]).map(l=>`<tr><td>${esc(l.name)}</td><td>${l.triangles}</td><td>${l.reduction_pct}%</td><td>${l.texture_size||"-"}</td></tr>`).join("")}</table><div>Source: ${q.source_triangles} tris. Bones: ${q.rig?q.rig.bones:"not rigged"}. Deformation: ${q.rig?q.rig.deformation.passed+"/"+q.rig.deformation.tests:"-"}. Not measured: ${esc((q.not_measured||[]).join("; "))}</div>`}).join(""):"No optimization reports found yet."}catch(e){$("#optOut").innerHTML=`<span class="warnline">Cannot load reports: ${esc(e.message)}</span>`}finally{b.disabled=false;b.textContent="Load reports"}}
-async function unityDo(a,b){b.disabled=true;try{const r=await post("/api/unity/"+a,{});$("#gameMsg").textContent=r.launched?("Launched "+r.launched):(r.note||"Started");toast("OK");setTimeout(loadGame,2500)}catch(e){$("#gameMsg").innerHTML='<span class="warnline">'+esc(e.message)+'</span>'}finally{b.disabled=false}}
+async function unityDo(a,b){b.disabled=true;try{const r=await post("/api/unity/"+a,{});$("#gameMsg").textContent=r.launched?("Launched "+r.launched):(r.note||"Started");ack("Request received. Progress and result appear under Status (a build is only reported as done when it really finished).","info");setTimeout(loadGame,2500)}catch(e){$("#gameMsg").innerHTML='<span class="warnline">'+esc(e.message)+'</span>'}finally{b.disabled=false}}
 async function restartStudio(b){b.disabled=true;try{const r=await post("/api/studio/restart",{});$("#gameMsg").textContent=r.note;setTimeout(()=>location.reload(),8000)}catch(e){$("#gameMsg").innerHTML='<span class="warnline">'+esc(e.message)+'</span>'}finally{b.disabled=false}}
 async function sendPg(b){b.disabled=true;try{const r=await post("/api/unity/send_to_playground",{path:$("#pgPath").value,kind:$("#pgKind").value,id:$("#pgId").value||undefined});$("#gameMsg").textContent="Staged. Now press 'Rebuild playground with staged assets'.";loadGame()}catch(e){$("#gameMsg").innerHTML='<span class="warnline">'+esc(e.message)+'</span>'}finally{b.disabled=false}}
 async function loadGame(){try{const r=await get("/api/unity");const run=Object.values(r.status_files).some(v=>v.result==="running");const sf=Object.entries(r.status_files).map(([k,v])=>"<div><b>"+esc(k)+"</b>: "+esc(v.result||v.error)+(v.started?" · started "+esc(v.started):"")+(v.finished?" · finished "+esc(v.finished):"")+(v.steps&&v.result==="running"?"<br><small>"+esc(v.steps.slice(-2).join(" | "))+"</small>":"")+(v.compile_errors?"<div class='warnline'>Compiler/build errors (last good build kept): <br>"+v.compile_errors.map(esc).join("<br>")+"<br><small>log: "+esc(v.log||"")+"</small></div>":"")+"</div>").join("");$("#gameBox").innerHTML="<b>Builds</b><br>"+(r.builds.length?r.builds.map(x=>esc(x.built||"")+" · "+esc(x.kind||"?")+" · "+esc((x.commit||"").slice(0,7))+" · "+(x.exe?"exe present":"NO EXE")).join("<br>"):"none yet")+"<br><br><b>Playground build (what shortcut 04 runs)</b><br>"+(r.playground?esc("built "+(r.playground.built||"?")+" · base "+(r.playground.commit_base||"?").slice(0,7)+" · Unity "+(r.playground.unity||"?")+" · "+(r.playground.assets||[]).join(", ")):"not built")+"<br><br><b>Staged assets</b><br>"+(r.staged_assets.map(a=>esc(a.id)+" ("+esc(a.status)+")").join("<br>")||"none")+"<br><br><b>Last Unity runs</b>"+sf+"<br><b>Validation screenshots</b> (reports\\unity\\playground-shots): "+r.playground_shots.length;clearTimeout(window._gameT);if(run)window._gameT=setTimeout(loadGame,5000)}catch(e){$("#gameBox").textContent=e.message}}
@@ -268,9 +289,14 @@ async function toPng(file){const bmp=await createImageBitmap(file);const c=docum
 let BFILES=[];
 async function suggest(){if(!BATCH)return;const mode=document.querySelector("input[name=gmode]:checked").value;const ib=await get("/api/inbox?batch="+BATCH);BFILES=ib.files;
  const r=await post("/api/inbox/suggest",{batch:BATCH,mode});GROUPS=r.groups.map(g=>({...g,name:"",id:"",disposable:false}));$("#gnote").textContent=r.note||"";paintGroups()}
-async function visionGroup(){toast("Ollama is looking at the images (can take a minute)…",60000);const j=await post("/api/inbox/vision_group",{batch:BATCH});const r=await waitJob(j.job);if(r.status!="done")return toast("Ollama grouping failed: "+r.error);
+async function visionGroup(){toast("Ollama is looking at the images (can take a minute)…",60000);const j=await post("/api/inbox/vision_group",{batch:BATCH});const r=await waitJob(j.job,"Group images with Ollama");if(r.status!="done")return toast("Ollama grouping failed: "+r.error);
  GROUPS=r.result.groups.map(g=>({...g,name:"",id:"",disposable:false}));$("#gnote").textContent="Ollama suggestion — check it. "+(r.result.reasons||[]).join(" ");paintGroups();toast("Grouping suggested.")}
-async function waitJob(id){while(true){const j=await get("/api/job?id="+id);if(j.status!="running")return j;await new Promise(r=>setTimeout(r,1500))}}
+async function waitJob(id,label){label=label||"background task";while(true){const j=await get("/api/job?id="+id);if(j.status!="running"){
+  if(j.status=="done"){const w=j.result&&j.result.result&&(j.result.result.conflicts||[]).length;ack((w?"Completed with warnings: ":"Succeeded: ")+label+" ("+(j.seconds??"?")+" s)"+(w?" - the reading lists conflicts to review":""),w?"warn":"ok")}
+  else if(j.status=="error")ack("Failed: "+label+" - "+String(j.error||"unknown error").slice(0,300),"err");
+  else ack("Not finished: "+label+" ("+j.status+")","warn");
+  return j}
+  ack("Processing: "+label+" ... "+Math.round((Date.now()/1000)-j.started)+" s","info");await new Promise(r=>setTimeout(r,1500))}}
 function paintGroups(){$("#batchCard").style.display="block";$("#batchName").textContent=BATCH;const byRel=Object.fromEntries(BFILES.map(f=>[f.rel,f]));
  $("#groups").innerHTML=GROUPS.map((g,i)=>`<div class="card" style="background:var(--panel2)"><div class="grid3"><div><label>Concept name (optional)</label><input type="text" value="${esc(g.name)}" oninput="GROUPS[${i}].name=this.value"></div>
  <div><label>Concept ID (optional, e.g. ENT-003; blank = automatic)</label><input type="text" value="${esc(g.id)}" oninput="GROUPS[${i}].id=this.value"></div>
@@ -284,21 +310,26 @@ async function createConcepts(){const gs=GROUPS.filter(g=>g.files.length);if(!gs
 // ---------- review
 let CONCEPTS=[],SELC=null,CHK=new Set(),DSIG="",DIRTY=false;
 document.addEventListener("input",e=>{if(e.target.closest&&e.target.closest("#cdetail"))DIRTY=true});
+function cMatch(c,f,q){const l=c.lifecycle||{},st=l.state;if(q){const h=((c.id||"")+" "+(c.concept?.name||"")+" "+(c.concept?.category||"")+" "+(c.method_detail?.label||"")).toLowerCase();if(!h.includes(q.toLowerCase()))return false}
+ if(f=="all")return true;if(f=="active")return !["rejected","archived","trashed"].includes(st);if(f=="in_production")return ["in_production","awaiting_review"].includes(st);
+ if(f=="practice"||f=="creature"||f=="environment"||f=="interactive")return l.kind==f;if(f=="recent")return l.recent;if(f=="favorites")return l.favorite;return st==f}
+function lcBadge(c){const l=c.lifecycle||{};return `<span class="badge ${({approved:"ok",awaiting_approval:"warn",rejected:"bad",failed:"bad",archived:"",in_production:"blue",awaiting_review:"blue",integrated:"ok"})[l.state]||""}">${esc(l.label||"")}</span>${l.favorite?' <span class="badge fav">★</span>':""}${l.protected?' <span class="badge">🔒</span>':""}`}
 async function loadConcepts(){CONCEPTS=await get("/api/concepts");const pend=CONCEPTS.filter(c=>c.status=="Awaiting owner approval").length;$("#n-review").innerHTML=pend?`<span class="n">${pend}</span>`:"";
- $("#clist").innerHTML=CONCEPTS.map(c=>`<div class="it ${c.rev_dir==SELC?"on":""}" onclick="SELC='${esc(c.rev_dir).replace(/\\/g,"\\\\")}';DIRTY=false;DSIG='';loadConcepts()"><input type="checkbox" ${CHK.has(c.rev_dir)?"checked":""} onclick="event.stopPropagation();this.checked?CHK.add('${esc(c.rev_dir).replace(/\\/g,"\\\\")}'):CHK.delete('${esc(c.rev_dir).replace(/\\/g,"\\\\")}')">
- <b>${esc(c.id)}</b> r${c.revision} ${esc(c.concept?.name||"")}<br>${stBadge(c.status)}</div>`).join("")||'<div class="muted">No concepts yet. Import some artwork first.</div>';
+ const FLT=$("#cFilter")?.value||"active",Q=$("#cSearch")?.value||"";const SHOWN=CONCEPTS.filter(c=>c.error||cMatch(c,FLT,Q));window.SHOWN=SHOWN;const hidden=CONCEPTS.length-SHOWN.length;
+ $("#clist").innerHTML=(hidden?`<div class="small muted">${hidden} hidden by this filter (rejected, archived or not matching). Choose "All" to see them.</div>`:"")+SHOWN.map(c=>`<div class="it ${c.rev_dir==SELC?"on":""}" onclick="SELC='${esc(c.rev_dir).replace(/\\/g,"\\\\")}';DIRTY=false;DSIG='';loadConcepts()"><input type="checkbox" ${CHK.has(c.rev_dir)?"checked":""} onclick="event.stopPropagation();this.checked?CHK.add('${esc(c.rev_dir).replace(/\\/g,"\\\\")}'):CHK.delete('${esc(c.rev_dir).replace(/\\/g,"\\\\")}')">
+ <b>${esc(c.id)}</b> r${c.revision} ${esc(c.concept?.name||"")}<br>${stBadge(c.status)} ${c.lifecycle?lcBadge(c):""} <span class="small muted">${esc(c.method_detail?.label||"")}</span></div>`).join("")||'<div class="muted">Nothing matches this filter.</div>';
  const c=CONCEPTS.find(x=>x.rev_dir==SELC);if(!c){$("#cdetail").innerHTML='<div class="card muted">Select a concept.</div>';DSIG="";return}
  const sig=c.rev_dir+c.hash+c.status+(c.extraction?.ts||"")+JSON.stringify(c.decision||{});if(sig.split(c.hash)[0]!=DSIG.split(c.hash)[0])DIRTY=false;
  if(sig!=DSIG&&!DIRTY){renderConcept(c);DSIG=sig}}
 function stBadge(s){const k={"Approved for production":"ok","Awaiting owner approval":"warn","Approval outdated":"bad","Rejected":"bad","Changes requested":"warn","Practice (disposable)":"practice"}[s]||"";return `<span class="badge ${k}">${esc(s)}</span>`}
-function selAllC(v){CHK=new Set(v?CONCEPTS.map(c=>c.rev_dir):[]);loadConcepts()}
+function selAllC(v){CHK=new Set(v?(window.SHOWN||CONCEPTS).map(c=>c.rev_dir):[]);loadConcepts()}
 const L=v=>Array.isArray(v)?v.join("\n"):(v??"");
 function renderConcept(c){const k=c.concept,d=k.dimensions_m||{};const ex=c.extraction?.result;
  $("#cdetail").innerHTML=`<div class="card"><h2>${esc(c.id)} · revision ${c.revision} · ${esc(k.name||"(no name)")} ${stBadge(c.status)}</h2>
  <div class="small muted">${esc(c.eligibility)} · hash ${c.hash.slice(0,12)}… · revisions: ${c.revisions.join(", ")}${c.latest?"":" (not the latest)"}</div>
  <h3>Original artwork</h3><div class="imgs">${(c.original_images.length?c.original_images:c.images).map(p=>`<img src="${F(p)}" onclick="zoom(this.src)">`).join("")||'<span class="muted">no images</span>'}</div>
  ${c.images.length?`<div class="small">${c.images.map(p=>`<button onclick="openCrop('${esc(p).replace(/\\/g,"\\\\")}')">Crop / split ${esc(p.split(/[\\/]/).pop())}</button>`).join(" ")}</div>`:""}
- <h3>Production</h3><div class="kv"><div>Proposed method</div><div>${esc(c.proposed_method)}</div><div>Candidate variants</div><div>${c.candidate_variants}</div><div>Approval</div><div>${c.approval?("by "+esc(c.approval.approved_by)+" via "+esc(c.approval.via||"")+" · "+(c.eligible?"valid for this exact content":"NOT valid for the current content")):"none"}</div></div>
+ <h3>Production</h3>${methodCard(c)}<div class="kv"><div>Proposed method</div><div>${esc(c.proposed_method)}</div><div>Lifecycle</div><div>${lcBadge(c)} <button onclick="one('${esc(c.rev_dir).replace(/\\/g,"\\\\")}','${c.lifecycle?.state=="archived"?"restore_archive":"archive"}')">${c.lifecycle?.state=="archived"?"Restore from archive":"Archive"}</button> <button onclick="one('${esc(c.rev_dir).replace(/\\/g,"\\\\")}','${c.lifecycle?.favorite?"unfavorite":"favorite"}')">${c.lifecycle?.favorite?"Remove ★":"★ Favorite"}</button> <button onclick="one('${esc(c.rev_dir).replace(/\\/g,"\\\\")}','${c.lifecycle?.protected?"unprotect":"protect"}')">${c.lifecycle?.protected?"Unprotect":"🔒 Protect"}</button> <button class="danger" onclick="CHK=new Set([SELC]);bulk('trash')">Move to trash…</button></div><div>Candidate variants</div><div>${c.candidate_variants}</div><div>Approval</div><div>${c.approval?("by "+esc(c.approval.approved_by)+" via "+esc(c.approval.via||"")+" · "+(c.eligible?"valid for this exact content":"NOT valid for the current content")):"none"}</div></div>
  <div style="margin-top:10px">${k.disposable_test?"":`<button class="ok" onclick="approve()">✔ Approve for production…</button>`}
  <button onclick="decide('changes_requested')">Request changes…</button> <button onclick="decide('rejected')">Reject</button> <button onclick="decide('undecided')">Leave undecided</button>
  <label style="display:inline;margin-left:8px"><input type="checkbox" id="fDisp" ${k.disposable_test?"checked":""}> Disposable practice (no approval needed, never a game asset)</label></div>
@@ -313,8 +344,9 @@ function renderConcept(c){const k=c.concept,d=k.dimensions_m||{};const ex=c.extr
  <div><label>Rigging requirements</label><input type="text" id="fRig" value="${esc(k.rigging)}"></div><div><label>Free-library search tags (optional)</label><input type="text" id="fTags" value="${esc(L(k.library_tags).replace(/\n/g,"; "))}"></div></div>
  <div class="grid3"><div><label>Candidate variants</label><input type="number" id="fCV" min="1" max="6" value="${k.candidate_variants??""}"></div><div><label>Max triangles</label><input type="number" id="fTri" value="${k.max_triangles??""}"></div><div><label>Priority (1 first … 9 last)</label><input type="number" id="fPri" min="1" max="9" value="${k.priority??""}"></div></div>
  <div style="margin-top:10px"><button class="primary" onclick="saveC()">Save requirements</button></div></div>
- <div class="card"><h2>What Ollama read from the artwork <span class="small muted">(unverified; nothing is applied until you click Use)</span></h2>
- <button onclick="extractC()">${ex?"Read the artwork again":"Read the artwork with Ollama"}</button> <span class="small muted">${c.extraction?esc(c.extraction.model+" · "+c.extraction.ts+" · "+c.extraction.seconds+" s"):""}</span>
+ <div class="card"><h2>What Ollama read from the description and artwork <span class="small muted">(unverified; apply it field by field or all at once)</span></h2>
+ <button onclick="extractC()">${ex?"Read the requirements again":"Read the requirements with Ollama (text, TXT files and/or images)"}</button> ${ex?'<button class="primary" onclick="applyAll()">Fill empty fields from this reading</button>':""} <span class="small muted">${c.extraction?esc(c.extraction.model+" · "+(c.extraction.input||"images")+" · "+c.extraction.ts+" · "+c.extraction.seconds+" s"):""}</span>
+ ${riggingPanel(c,ex)}
  ${ex?extTable(ex):""}</div>`}
 function extTable(ex){const rows=[["Name","concept_name","fName"],["Category","asset_category","fCat"],["Visual characteristics","visual_characteristics",null],["Required features","required_features","fFeat"],["Materials","materials","fMat"],["Colours","colors",null],["Backstory","backstory","fBack"],["Gameplay purpose","gameplay_purpose","fGame"],["Rigging","rigging_requirements","fRig"],["Permitted variations","permitted_variations","fVar"],["Prohibited changes","prohibited_changes","fProh"],["Triangle budget","triangle_budget",null],["Views in the image","views_present",null]];
  const dm=ex.dimensions_m;return `<table class="ext">${rows.map(([l,k,f])=>`<tr><td>${l}</td><td>${esc(L(ex[k])).replace(/\n/g,"<br>")||'<span class="muted">not shown</span>'}</td><td>${f&&(Array.isArray(ex[k])?ex[k].length:ex[k])?`<button onclick="useF('${f}','${k}')">Use</button>`:""}</td></tr>`).join("")}
@@ -329,10 +361,9 @@ function useDims(){const d=curEx().dimensions_m;$("#fX").value=d.x;$("#fY").valu
 function appendDesc(){$("#fDesc").value+="\n\n## Text read from the artwork (Ollama)\n"+curEx().visible_text}
 async function saveC(){const f={name:$("#fName").value,category:$("#fCat").value,description:$("#fDesc").value,dimensions_m:{x:$("#fX").value,y:$("#fY").value,z:$("#fZ").value},
  required_features:$("#fFeat").value,materials:$("#fMat").value,permitted_variations:$("#fVar").value,prohibited_changes:$("#fProh").value,backstory:$("#fBack").value,gameplay_purpose:$("#fGame").value,
- rigging:$("#fRig").value,library_tags:$("#fTags").value,candidate_variants:$("#fCV").value,max_triangles:$("#fTri").value,priority:$("#fPri").value,disposable:$("#fDisp").checked};
+ rigging:$("#fRig").value,rigging_spec:$("#ra_on")?{enabled:$("#ra_on").checked,skeleton_type:$("#ra_sk").value,articulation:Object.fromEntries(["fingers","eyes","eyelids","jaw","tongue","neck","tail"].map(k=>[k,$("#ra_"+k).checked])),body_regions:$("#ra_reg").value,specialized_structures:$("#ra_spec").value,facial_blend_shapes:$("#ra_bs").value,animation_clips:$("#ra_clips").value}:undefined,library_tags:$("#fTags").value,candidate_variants:$("#fCV").value,max_triangles:$("#fTri").value,priority:$("#fPri").value,disposable:$("#fDisp").checked};
  const r=await post("/api/concepts/save",{rev_dir:SELC,fields:f});if(!r.ok)return toast("Not saved: "+r.message.join("; "));SELC=r.rev_dir;toast(r.message);DIRTY=false;DSIG="";loadConcepts()}
-async function extractC(){toast("Ollama is reading the artwork (about a minute)…",90000);const j=await post("/api/concepts/extract",{rev_dir:SELC});const r=await waitJob(j.job);
- toast(r.status=="done"?"Done. Check the reading below; nothing was applied automatically.":"Reading failed: "+r.error);loadConcepts()}
+async function extractC(){const j=await post("/api/concepts/extract",{rev_dir:SELC});await waitJob(j.job,"Read the requirements (text and/or images)");DSIG="";loadConcepts()}
 async function approve(){const c=CONCEPTS.find(x=>x.rev_dir==SELC);const t=prompt(`Approve ${c.id} revision ${c.revision} for FINAL production?\n\nThis approval is bound to the exact current content; any later edit needs a new approval.\nType the concept ID (${c.id}) to confirm:`);
  if(t==null)return;const r=await post("/api/concepts/approve",{items:[{rev_dir:SELC,typed:t}]});toast("Approved "+r.approved.map(a=>a.id+" r"+a.revision).join(", "));loadConcepts()}
 async function batchApprove(){const ids=[...CHK].filter(r=>{const c=CONCEPTS.find(x=>x.rev_dir==r);return c&&!c.concept.disposable_test});if(!ids.length)return toast("Tick the concepts to approve first.");
@@ -456,8 +487,62 @@ function cmpRef(a,b){const d=document.createElement("div");d.className="modal on
 async function repairCand(dir){const iso=confirm("Remove separate full-size duplicate bodies (e.g. extra creatures copied from a concept sheet)?\nTeeth, claws and spines that touch the body are always kept.\n\nOK = remove duplicates, Cancel = keep everything");
  const sm=prompt("Surface smoothing level 0-3 (0 = none, 1 = light)","1");if(sm===null)return;const r=await post("/api/outputs/repair",{candidate_dir:dir,isolate:iso?"main_subject":"none",surface_smooth:+sm||0});toast("Repair queued as task "+r.task+". The original stays untouched; start the worker to run it.")}
 async function refresh(force){if(busy&&!force)return;busy=true;try{const s=await get("/api/state");paintW(s.worker);
- if(TAB=="review")await loadConcepts();if(TAB=="prod"){await Promise.all([loadTasks(),loadLive(),loadLog()])}if(TAB=="gallery"&&force)await loadGallery();if(TAB=="game")await loadGame();if(TAB=="mon")await loadMon();if(TAB=="out"&&force)await loadOut();if(TAB=="sup"&&force)await loadSup();
+ if(TAB=="review")await loadConcepts();if(TAB=="prod"){await Promise.all([loadTasks(),loadLive(),loadLog()])}if(TAB=="gallery"&&force)await loadGallery();if(TAB=="game")await loadGame();if(TAB=="store"&&force)await loadStore();if(TAB=="mon")await loadMon();if(TAB=="out"&&force)await loadOut();if(TAB=="sup"&&force)await loadSup();
  if((TAB=="set"||TAB=="prod")&&force)await loadSet();if(TAB=="setup"&&force)await runSetup()}catch(e){$("#wstate").textContent="app server not reachable";$("#wstate").className="pill stopped"}finally{busy=false}}
+
+// ---------- asset lifecycle, deletion, storage (asset management department)
+const fmtB=n=>{n=+n||0;const u=["B","KB","MB","GB","TB"];let i=0;while(n>=1024&&i<4){n/=1024;i++}return (i?n.toFixed(1):n)+" "+u[i]};
+function methodCard(c){const m=c.method_detail||{};return `<div class="card" style="border-left:4px solid ${m.supported?"var(--ok)":"var(--bad)"};margin:6px 0"><b>Detected type: ${esc(m.label||"?")}</b> <span class="small muted">(from the ${esc(m.source||"?")})</span><br><span class="small">${esc(m.method||"")}</span>${(m.notes||[]).map(n=>`<div class="small conf">${esc(n)}</div>`).join("")}
+ ${m.supported?`<div style="margin-top:4px"><button onclick="startFromConcept()">Start production with this method</button></div>`:`<div class="conf small">This workflow is unsupported, so no generator is chosen for you.</div>`}</div>`}
+async function startFromConcept(){const r=await post("/api/jobs/from_concept",{rev_dir:SELC});ack("Started job "+r.job_id+": "+r.detail+". Stages: "+r.stages.join(" > "),"info")}
+async function one(rd,a){await post("/api/assets/action",{action:a,items:[rd]});DSIG="";loadConcepts()}
+function bulkNames(items){return items.map(r=>{const c=CONCEPTS.find(x=>x.rev_dir==r);return c?c.id:r})}
+async function bulk(a){let items=[];if(["archive","restore_archive","favorite","protect","trash"].includes(a)){items=[...CHK];if(!items.length)return ack("Tick one or more concepts first.","warn")}
+ const pre=await post("/api/assets/action",{action:a,items});if(pre.results===undefined&&pre.preview===undefined)return loadConcepts();
+ if(!["trash","delete","delete_rejected","delete_practice","remove_failed","remove_outdated_revisions","remove_unselected_candidates"].includes(a)){return loadConcepts()}
+ if(!pre.items.length){return ack("Nothing matches (no "+a.replace(/_/g," ")+" items).","info")}
+ const lines=pre.items.map(i=>(i.allowed?"• ":"✖ BLOCKED ")+i.label+" - "+fmtB(i.bytes)+" ("+i.files+" files)"+(i.blockers.length?"\n     "+i.blockers.join("; "):"")+(i.error?"\n     "+i.error:"")).join("\n");
+ if(!pre.allowed)return alert("Nothing can be removed:\n\n"+lines);
+ if(!confirm(pre.allowed+" item(s) will move to the recoverable Trash, recovering about "+fmtB(pre.total_bytes)+" of disk space once the trash is emptied.\n\n"+lines+"\n\n"+pre.note+"\n\nContinue?"))return ack("Cancelled: nothing was changed.","cancel");
+ const r=await post("/api/assets/action",{action:a,items,confirm:true});CHK.clear();ack((r.blocked?"Completed with warnings: ":"Succeeded: ")+r.moved+" moved to Trash"+(r.blocked?", "+r.blocked+" blocked by dependencies":"")+".",r.blocked?"warn":"ok");DSIG="";loadConcepts();if(TAB=="store")loadStore()}
+function applyAll(){const ex=curEx(),set=(f,v)=>{const e=$("#"+f);if(e&&!String(e.value||"").trim()&&v&&(!Array.isArray(v)||v.length))e.value=Array.isArray(v)?v.join(f=="fTags"?"; ":"\n"):v};
+ set("fName",ex.concept_name);set("fCat",ex.asset_category);set("fFeat",ex.required_features);set("fMat",ex.materials);set("fBack",ex.backstory);set("fGame",ex.gameplay_purpose);set("fRig",ex.rigging_requirements);set("fVar",ex.permitted_variations);set("fProh",ex.prohibited_changes);
+ const d=ex.dimensions_m;if(d&&d.x&&d.y&&d.z&&!$("#fX").value&&!$("#fY").value&&!$("#fZ").value){$("#fX").value=d.x;$("#fY").value=d.y;$("#fZ").value=d.z}
+ const a=ex.articulation||{};["fingers","eyes","eyelids","jaw","tongue","neck","tail"].forEach(k=>{const e=$("#ra_"+k);if(e&&a[k])e.checked=true});
+ if(ex.rigging_enabled!=null&&$("#ra_on"))$("#ra_on").checked=!!ex.rigging_enabled;if(ex.skeleton_type&&$("#ra_sk")&&["humanoid","quadruped","none"].includes(ex.skeleton_type))$("#ra_sk").value=ex.skeleton_type;
+ const sp=(id,v)=>{const e=$("#"+id);if(e&&!e.value.trim()&&v&&v.length)e.value=v.join("\n")};sp("ra_reg",ex.body_regions);sp("ra_spec",ex.specialized_structures);sp("ra_bs",ex.facial_blend_shapes);sp("ra_clips",ex.animations_requested);
+ DIRTY=true;ack("Empty fields were filled from the reading. Nothing existing was overwritten. Review, then press Save requirements.","info")}
+function riggingPanel(c,ex){const r=c.rig||{},q=r.requested||{},e=r.estimated||{},a=q.articulation||q,x=(ex&&ex.articulation)||{},g=r.generated,v=r.validated;const ck=(k,l)=>`<label style="display:inline;margin-right:10px"><input type="checkbox" id="ra_${k}" ${(q[k]||false)?"checked":""}> ${l}</label>`;
+ return `<details style="margin-top:10px"><summary><b>Rigging and animation requirements</b> <span class="small muted">requested ${q.enabled===false?"off":q.enabled?"on":"not set"} · estimated ${e.bones||0} bones (${esc(e.complexity||"none")} complexity) · generated ${g?g.bones+" bones":"not yet"} · validated ${v?"see below":"not yet"}</span></summary>
+ <div class="small muted">Requested = what you set here. Estimated = a calculation. Generated and validated come only from a real rig report. Rigging on/off and the skeleton type configure production directly (Start production); articulation options are recorded with the job and checked against the report, but today's rig builder does not yet build separate jaw/tongue/finger/eyelid controls, so those will show as not generated.</div>
+ <div><label style="display:inline"><input type="checkbox" id="ra_on" ${q.enabled===false?"":"checked"}> Rigging enabled</label> &nbsp; Skeleton <select id="ra_sk">${["auto","humanoid","quadruped","none"].map(o=>`<option value="${o}" ${(q.skeleton_type||"auto")==o?"selected":""}>${o=="auto"?"auto from type":o}</option>`).join("")}</select></div>
+ <div>${ck("fingers","Fingers")}${ck("eyes","Eyes")}${ck("eyelids","Eyelids")}${ck("jaw","Jaw")}${ck("tongue","Tongue")}${ck("neck","Neck")}${ck("tail","Tail")}</div>
+ <div class="grid2"><div><label>Body regions</label><textarea id="ra_reg">${esc(L(q.body_regions))}</textarea></div><div><label>Specialized anatomical structures</label><textarea id="ra_spec">${esc(L(q.specialized_structures))}</textarea></div>
+ <div><label>Facial blend shapes</label><textarea id="ra_bs">${esc(L(q.facial_blend_shapes))}</textarea></div><div><label>Requested animation clips</label><textarea id="ra_clips">${esc(L(q.animation_clips))}</textarea></div></div>
+ ${g?`<div class="small">Generated: ${g.bones} bones, template ${esc(g.template||"?")}</div>`:""}${v?`<div class="small">Validated: ${esc(JSON.stringify(v).slice(0,600))}</div>`:""}
+</details>`}
+let STORE=null;
+async function loadStore(){const [s,r,t,k]=await Promise.all([get("/api/storage"),get("/api/retention"),get("/api/trash"),get("/api/knowledge")]);STORE=s;
+ const cat=s.categories,lab=s.categories_labels;$("#stoSummary").innerHTML=`<div>Disk free: <b>${fmtB(s.disk_free)}</b> of ${fmtB(s.disk_total)} · status <span class="badge ${s.disk_status=="ok"?"ok":s.disk_status=="low"?"warn":"bad"}">${s.disk_status}</span> ${s.disk_status=="blocked"?"<b class='conf'>New production jobs are paused until space is freed.</b>":s.disk_status=="low"?"<span class='conf'>Low disk space warning (below "+s.warn_gb+" GB).</span>":""}</div>
+ <div>Workforce storage: <b>${fmtB(s.workforce_total)}</b> · reclaimable now: <b>${fmtB(s.reclaimable)}</b></div>
+ <table style="margin-top:6px">${Object.keys(cat).map(k=>`<tr><td>${esc(lab[k]||k)}</td><td style="text-align:right">${fmtB(cat[k])}</td></tr>`).join("")}</table>`;
+ const pol=r.policies;$("#stoRet").innerHTML=`<table>${Object.entries(pol).map(([k,p])=>`<tr><td>${esc(p.label)}</td><td><input type="checkbox" id="rp_${k}" ${p.enabled?"checked":""}> enabled</td><td><input type="number" id="rd_${k}" min="0" step="0.5" value="${p.days}" style="width:70px"> days</td></tr>`).join("")}</table>
+ <div style="margin-top:6px"><label style="display:inline"><input type="checkbox" id="rp_perm" ${r.allow_permanent_delete?"checked":""}> <b>Allow automatic PERMANENT deletion</b> of items that have aged out of the Trash (off = never; eligible items only go to the recoverable Trash)</label></div>
+ <div><label style="display:inline"><input type="checkbox" id="rp_sched" ${r.scheduled_cleanup?"checked":""}> Run scheduled clean-up automatically (about every 6 hours while Studio is open)</label></div>
+ <div>Low-disk warning below <input type="number" id="rp_warn" value="${r.low_disk_warn_gb}" style="width:70px"> GB · pause new production below <input type="number" id="rp_block" value="${r.low_disk_block_gb}" style="width:70px"> GB</div>
+ <button class="primary" onclick="saveRet()" style="margin-top:6px">Save retention settings</button>`;
+ $("#stoTrash").innerHTML=(t.length?`<table>${t.map(x=>`<tr><td>${esc(x.concept_id||x.stored)}</td><td class="small">${esc(x.kind||"")} · ${esc(x.reason||"")}</td><td>${fmtB(x.bytes)}</td><td>${x.age_days} d</td><td><button onclick="restoreT('${esc(x.id)}')">Restore</button></td></tr>`).join("")}</table><button class="danger" onclick="emptyT()">Empty trash…</button>`:"Trash is empty.");
+ $("#stoKnow").innerHTML=k.length?k.map(x=>`${esc(x.concept_id)} <span class="small muted">${esc(x.recorded)}</span> <button onclick="rmKnow('${esc(x.concept_id)}')">Remove record</button>`).join("<br>"):"No records yet.";paintAssets()}
+function paintAssets(){if(!STORE)return;const k=$("#stoSort").value,a=[...STORE.assets].sort((x,y)=>k=="category"||k=="state"?String(x[k]).localeCompare(String(y[k])):y[k]-x[k]);
+ $("#stoAssets").innerHTML=a.length?`<table><tr><th>ID</th><th>Name</th><th>Type</th><th>Status</th><th>Size</th><th>Age</th></tr>${a.map(x=>`<tr><td>${esc(x.id)}${x.favorite?" ★":""}${x.protected?" 🔒":""}</td><td>${esc(x.name||"")}</td><td>${esc(x.category)}</td><td>${esc(x.state)}</td><td>${fmtB(x.bytes)}</td><td>${x.age_days} d</td></tr>`).join("")}</table>`:"No assets."}
+async function saveRet(){const p={};for(const k of Object.keys(STORE?{}:{})){};const keys=["rejected_concepts","practice_assets","failed_outputs","superseded_revisions","unselected_candidates","temp_files","trash"];keys.forEach(k=>p[k]={enabled:$("#rp_"+k).checked,days:+$("#rd_"+k).value});
+ if($("#rp_perm").checked&&!confirm("Allow automatic PERMANENT deletion?\n\nItems that have been in the Trash longer than the trash retention period will be deleted for good and cannot be recovered. Everything else still goes to the Trash first."))return ack("Cancelled: retention settings not changed.","cancel");
+ await post("/api/retention",{policies:p,allow_permanent_delete:$("#rp_perm").checked,scheduled_cleanup:$("#rp_sched").checked,low_disk_warn_gb:+$("#rp_warn").value,low_disk_block_gb:+$("#rp_block").value});loadStore()}
+async function loadPreview(){const r=await get("/api/cleanup/preview");$("#stoPrev").innerHTML=r.items.length?`<table><tr><th>Rule</th><th>Item</th><th>Age</th><th>Size</th><th>Action</th></tr>${r.items.map(i=>`<tr><td>${esc(i.policy)}</td><td class="small">${esc(i.concept_id||"")} ${esc(i.path.split(/[\\/]/).slice(-2).join("/"))}</td><td>${i.age_days} d</td><td>${fmtB(i.bytes)}</td><td>${esc(i.action)}${i.blockers&&i.blockers.length?" - "+esc(i.blockers.join("; ")):""}</td></tr>`).join("")}</table><div>Would reclaim about <b>${fmtB(r.reclaimable_bytes)}</b>. Permanent deletion is ${r.permanent_delete_enabled?"<b class='conf'>ENABLED</b> (trash items past their retention are deleted for good)":"off (nothing is deleted permanently)"}.</div>`:"Nothing is eligible right now."}
+async function runCleanup(){if(!confirm("Run clean-up now?\n\nEligible items move to the recoverable Trash (use the preview first). Protected and in-use items are skipped."))return ack("Cancelled: nothing was changed.","cancel");const r=await post("/api/cleanup/run",{confirm:true});ack((r.skipped.length?"Completed with warnings: ":"Succeeded: ")+r.moved_to_trash.length+" moved to Trash, "+r.skipped.length+" skipped"+(r.purged.deleted_items?", "+r.purged.deleted_items+" permanently deleted":"")+".",r.skipped.length?"warn":"ok");loadStore()}
+async function restoreT(id){await post("/api/trash/restore",{id});loadStore();loadConcepts()}
+async function emptyT(){const t=prompt("This PERMANENTLY deletes everything in the Trash and cannot be undone.\nType EMPTY TRASH to confirm:");if(t==null)return ack("Cancelled: Trash not emptied.","cancel");const r=await post("/api/trash/empty",{confirm:t.trim()});ack("Succeeded: "+r.deleted_items+" item(s) permanently deleted, "+fmtB(r.freed_bytes)+" freed.","ok");loadStore()}
+async function rmKnow(id){if(!confirm("Remove the saved production-knowledge records for "+id+"?"))return;await post("/api/knowledge/remove",{concept_id:id});loadStore()}
 $("#modes").addEventListener("click",()=>localStorage.setItem("mode",MODE));
 if(!localStorage.getItem("setupDone"))TAB="setup";nav();show(TAB);setInterval(()=>refresh(false),2500);setInterval(()=>{if(TAB=="gallery")loadGallery()},15000);
 if(location.hash.length>1){try{show(location.hash.slice(1).split("&")[0])}catch(e){}}

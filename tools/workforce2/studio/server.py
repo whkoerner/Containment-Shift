@@ -19,7 +19,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 STUDIO = pathlib.Path(__file__).resolve().parent
 WF = STUDIO.parent
 sys.path.insert(0, str(WF / "app")); sys.path.insert(0, str(WF / "blender"))
-import concepts, wfdb, supervisor  # noqa: E402
+import concepts, assetmgmt, wfdb, supervisor  # noqa: E402
 from worker import pid_alive, gpu_stats, ram_free_mb  # noqa: E402  (pure functions; importing does not start a worker)
 import hybrid  # noqa: E402
 import comfy  # noqa: E402
@@ -54,6 +54,53 @@ def ws(): return pathlib.Path(cfg()["workspace"])
 def croot(): return pathlib.Path(cfg()["concepts_root"])
 def inbox(): d = ws() / "Inbox"; d.mkdir(parents=True, exist_ok=True); return d
 def db(): return wfdb.DB(str(ws() / "tasks.db"))
+
+
+def _ctx():
+    """Live facts the asset manager needs for dependency protection (read fresh on every operation)."""
+    ctx = {"active_tasks": [], "game_assets": [], "scan_dirs": [], "scan_kinds": {}}
+    try:
+        for r in db().all():
+            if r["state"] in ("pending", "running", "validating", "repairing", "held"):
+                ctx["active_tasks"].append({"id": r["id"], "concept_id": r.get("concept_id"), "rev_dir": r.get("rev_dir"), "outdir": r.get("outdir"), "state": r["state"]})
+    except Exception: pass
+    pg = ws() / "playground_assets.json"; pg2 = WF / "production" / "playground_assets.json"
+    for f in (pg, pg2):
+        if f.exists():
+            try:
+                for a in json.loads(f.read_text(encoding="utf-8-sig")): ctx["game_assets"].append(str(a.get("id") or a.get("name") or ""))
+            except Exception: pass
+    rv = ws() / "awaiting_review"
+    for it in (rv.iterdir() if rv.exists() else []):
+        try:
+            own = json.loads((it / "owner_review.json").read_text(encoding="utf-8"))
+            if any(isinstance(v, dict) and v.get("decision") == "accept" for v in own.values()) and (it / "asset_record.json").exists():
+                if (json.loads((it / "asset_record.json").read_text(encoding="utf-8")).get("status") or "").lower().startswith("accepted"): ctx["game_assets"].append(it.name)
+        except Exception: pass
+    jd = ws() / "jobs"
+    if jd.exists(): ctx["scan_dirs"].append(str(jd))
+    home = pathlib.Path(os.path.expanduser("~")) / "Desktop" / "Containment Shift"
+    for sub in ("_unity/projects",):
+        u = home / sub
+        if u.exists():
+            for pr in u.iterdir():
+                a = pr / "Assets" / "ContainmentShift"
+                if a.exists(): ctx["scan_dirs"].append(str(a)); ctx["scan_kinds"][str(a)] = "Unity project content"
+    for f in (pg, pg2):
+        if f.exists(): ctx["scan_dirs"].append(str(f))
+    return ctx
+
+
+def amgr():
+    extra = {}
+    c = cfg(); home = pathlib.Path(os.path.expanduser("~"))
+    for cand in (c.get("ollama_models"), os.environ.get("OLLAMA_MODELS"), str(home / ".ollama" / "models"), str(WF / "ollama-models")):
+        if cand and pathlib.Path(cand).exists(): extra["ai_models"] = pathlib.Path(cand); break
+    cr = (c.get("comfyui") or {}).get("root")
+    if cr and (pathlib.Path(cr) / "ComfyUI" / "models").exists() and "ai_models" not in extra: extra["ai_models"] = pathlib.Path(cr) / "ComfyUI" / "models"
+    ub = home / "Desktop" / "Containment Shift"
+    if ub.exists(): extra["unity_builds"] = ub / "Builds"
+    return assetmgmt.Manager(ws(), croot(), ctx=_ctx, extra_roots=extra)
 
 
 def lib_root():
@@ -170,6 +217,8 @@ def worker_action(action):
     c = cfg(); ctl = ws() / "control"; ctl.mkdir(parents=True, exist_ok=True)
     before = worker_state()
     if action == "start":
+        okd, why = amgr().can_start_production()
+        if not okd: return False, why
         if before["state"] != "stopped" and not (before["state"] == "stopping"):
             return False, "worker already running (pid %s)" % before["pid"]
         if IS_WIN:
@@ -566,7 +615,7 @@ def create_concept(batch, group, disposable):
     return {"id": cid, "revision": rev, "rev_dir": str(d)}
 
 
-def concept_view(rev_dir, with_tasks=None):
+def concept_view(rev_dir, with_tasks=None, rows=None):
     d = pathlib.Path(rev_dir)
     ok, reason, c = concepts.check_eligibility(d)
     if c is None: return {"rev_dir": str(d), "error": reason}
@@ -589,28 +638,108 @@ def concept_view(rev_dir, with_tasks=None):
             "original_images": [str(d / x) for x in raw.get("original_images", []) if (d / x).exists()],
             "eligible": ok, "eligibility": reason, "status": status, "approval": ap, "decision": dec, "extraction": ext, "hash": c["_hash"],
             "revisions": revs, "latest": d.name == revs[-1], "proposed_method": propose_method(c),
-            "candidate_variants": raw.get("candidate_variants") or cfg().get("candidate_variants", 3)}
+            "candidate_variants": raw.get("candidate_variants") or cfg().get("candidate_variants", 3),
+            "method_detail": method_detail(c), "lifecycle": lifecycle_view(d, raw, status, dec, c, rows), "rig": rig_status(c)}
+
+
+RIG_BONES = {"humanoid": 65, "quadruped": 50, "none": 0}
+
+
+def rig_estimate(c, spec):
+    """ESTIMATE only (from the template and requested articulation); never reported as generated."""
+    st = (spec.get("skeleton_type") or "auto")
+    if st == "auto": st = {"humanoid": "humanoid", "quadruped": "quadruped"}.get(assetmgmt.classify(c.get("category") or "", c.get("name") or "", c.get("_description") or "")["class"], "none")
+    if spec.get("enabled") is False or st == "none": return {"skeleton": "none", "bones": 0, "complexity": "none"}
+    n = RIG_BONES.get(st, 40) + (30 if spec.get("fingers") else 0) + (6 if spec.get("eyes") else 0) + (4 if spec.get("eyelids") else 0) + (4 if spec.get("jaw") else 0) + (6 if spec.get("tongue") else 0) + (4 if spec.get("neck") else 0) + (12 if spec.get("tail") else 0) + 2 * len(spec.get("specialized_structures") or []) + len(spec.get("facial_blend_shapes") or [])
+    pts = n // 20 + len(spec.get("animation_clips") or []) // 3 + (2 if spec.get("fingers") else 0) + (1 if spec.get("jaw") or spec.get("tongue") else 0)
+    return {"skeleton": st, "bones": n, "complexity": "low" if pts < 4 else "medium" if pts < 8 else "high"}
+
+
+def rig_status(c):
+    """Requested (concept.json) / estimated / generated + validated (latest rig_report.json found for this concept). Nothing here is invented."""
+    spec = c.get("rigging_spec") or {}; out = {"requested": spec, "estimated": rig_estimate(c, spec), "generated": None, "validated": None}
+    best = None
+    for base in list((ws() / "awaiting_review").glob(c["id"] + "_r*")) + [pathlib.Path(r["outdir"]) for r in (db().all() if (ws() / "tasks.db").exists() else []) if r.get("concept_id") == c["id"] and r.get("outdir")]:
+        for rp in (base.rglob("rig_report.json") if base.exists() else []):
+            if best is None or rp.stat().st_mtime > best.stat().st_mtime: best = rp
+    if best:
+        try:
+            rr = json.loads(best.read_text(encoding="utf-8")); out["generated"] = {"bones": rr.get("bones") if isinstance(rr.get("bones"), int) else len(rr.get("bones") or []), "template": rr.get("template"), "report": str(best)}
+            dfm = rr.get("deformation") or {}; clips = rr.get("clips") or {}
+            out["validated"] = {"deformation": dfm if isinstance(dfm, (str, int, float)) else {k: dfm[k] for k in list(dfm)[:4]}, "clips": clips if isinstance(clips, (str, int, float)) else {k: clips[k] for k in list(clips)[:4]}, "warnings": (rr.get("warnings") or [])[:6]}
+        except Exception: pass
+    return out
+
+
+def concept_job_plan(c):
+    """Category -> workflow/rig for a job made from a concept. Unsupported classes are refused with the reason (never replaced silently)."""
+    cls = assetmgmt.classify(c.get("category") or "", c.get("name") or "", c.get("_description") or "")
+    if not cls["supported"]: raise ValueError("%s: %s" % (cls["label"], cls["method"]))
+    spec = c.get("rigging_spec") or {}; k = cls["class"]
+    wf, cat, rig = {"humanoid": ("character", "major_creature", "humanoid"), "quadruped": ("character", "major_creature", "quadruped"), "organic_creature": ("character", "major_creature", None),
+                    "static_prop": ("prop", "medium_prop", None), "interactive_machinery": ("prop", "large_machinery", None),
+                    "modular_architecture": ("environment", "modular_wall", None), "complete_room": ("environment", "modular_wall", None)}[k]
+    st = spec.get("skeleton_type") or "auto"
+    if spec.get("enabled") is False or st == "none": rig = None
+    elif st in ("humanoid", "quadruped"): rig = st
+    note = None
+    if k == "organic_creature" and rig is None and spec.get("enabled") is not False and st == "auto": note = "organic creature: no organic/serpent rig template exists yet, so the mesh is produced without a rig (choose humanoid or quadruped skeleton to force one)"
+    return {"workflow": wf, "category": cat, "rig_template": rig, "rigging_spec": spec, "class": k, "note": note}
+
+
+def lifecycle_view(d, raw, status, dec, c, rows=None):
+    """Lifecycle state for filters/badges. Explicit owner states (archived, integrated) win; otherwise it is derived from real records."""
+    m = amgr(); cdir = d.parent; lc = m.lifecycle(cdir); st = lc["state"]
+    if st not in ("archived", "integrated", "rejected"):
+        try: rows = rows if rows is not None else db().all()
+        except Exception: rows = []
+        mine = [r for r in rows if r.get("concept_id") == c["id"]]
+        states = [r["state"] for r in mine if r.get("rev_dir") == str(d)] or [r["state"] for r in mine]
+        review = (ws() / "awaiting_review" / ("%s_r%03d" % (c["id"], c["revision"]))).exists()
+        if dec.get("decision") == "rejected": st = "rejected"
+        elif any(x in ("running", "validating", "repairing", "pending", "held") for x in states): st = "in_production"
+        elif review: st = "awaiting_review"
+        elif states and states[-1] in ("failed", "blocked"): st = "failed"
+        elif status == "Approved for production": st = "approved"
+        elif raw.get("name") and raw.get("category") and status != "Approval outdated": st = "awaiting_approval"
+        else: st = "draft"
+    cls = assetmgmt.classify(raw.get("category") or "", raw.get("name") or "", c.get("_description") or "")
+    kind = assetmgmt.entity_kind(cls["class"], bool(raw.get("disposable_test")))
+    try: created = time.mktime(time.strptime(str((raw.get("source") or {}).get("imported", ""))[:19], "%Y-%m-%d %H:%M:%S"))
+    except Exception: created = d.stat().st_mtime
+    return {"state": st, "label": assetmgmt.LIFECYCLE_LABELS.get(st, st), "favorite": lc["favorite"], "protected": lc["protected"], "kind": kind, "created": created,
+            "recent": (time.time() - created) < 3 * 86400, "history": lc["history"][-5:]}
+
+
+def method_detail(c):
+    """Category FIRST, then method. Unsupported workflows are explained, never silently replaced by an unsuitable generator."""
+    cls = assetmgmt.classify(c.get("category") or "", c.get("name") or "", c.get("_description") or c.get("description") or "")
+    d = dict(cls, category_known=bool((c.get("category") or "").strip()), name_known=bool((c.get("name") or "").strip()))
+    notes = []
+    if not d["category_known"]: notes.append("No category is set: classified as '%s' from the %s. Check it, or set the category." % (cls["label"], cls["source"]))
+    if not d["name_known"]: notes.append("The asset has no name yet.")
+    if cls["class"] in ("organic_creature", "humanoid", "quadruped") and not c.get("_images") and not c.get("reference_images"): notes.append("No reference image: concept art is generated first (needs your approval).")
+    dims = c.get("dimensions_m") or {}
+    if cls["class"] in ("interactive_machinery", "static_prop") and all(dims.get(k) for k in "xyz") and (lib_root() / "registry.json").exists():
+        try:
+            r = hybrid.route(lib_root(), {"query_tags": c.get("library_tags") or [w for w in re.split(r"\W+", (c.get("name", "") + " " + (c.get("category") or "")).lower()) if len(w) > 2],
+                                          "target_dims": [dims["x"], dims["y"], dims["z"]], "max_triangles": c.get("max_triangles", 50000)})
+            if r["method"] == "A": notes.append("A licensed library asset ('%s') fits and can be modified instead." % r["asset"])
+        except Exception: pass
+    d["notes"] = notes; return d
 
 
 def propose_method(c):
-    cat = (c.get("category") or "").lower()
-    if any(w in cat for w in ("creature", "character", "organic", "humanoid", "animal", "entity")):
-        return "Organic: NOT supported by the current worker (will be flagged for higher-level help, not faked)"
-    dims = c.get("dimensions_m") or {}
-    if all(dims.get(k) for k in "xyz") and (lib_root() / "registry.json").exists():
-        try:
-            d = hybrid.route(lib_root(), {"query_tags": c.get("library_tags") or [w for w in re.split(r"\W+", (c.get("name", "") + " " + cat).lower()) if len(w) > 2],
-                                          "target_dims": [dims["x"], dims["y"], dims["z"]], "max_triangles": c.get("max_triangles", 50000)})
-            if d["method"] == "A": return "A: modify free CC0 library asset '%s' (the model must confirm it is the same kind of object at run time), else C" % d["asset"]
-        except Exception:
-            pass
-    return "C: trusted parametric generator if a family fits (machinery, modular wall); otherwise flagged as unsupported"
+    d = method_detail(c)
+    return ("%s - %s%s" % (d["label"], d["method"], (" Note: " + " ".join(d["notes"])) if d["notes"] else "")) if d["supported"] else ("UNSUPPORTED (%s): %s" % (d["label"], d["method"]))
 
 
 def all_concepts():
     out = []
+    try: rows = db().all()
+    except Exception: rows = []
     for rd in concepts.discover(croot()):
-        try: out.append(concept_view(rd))
+        try: out.append(concept_view(rd, rows=rows))
         except Exception as e: out.append({"rev_dir": rd, "error": repr(e)})
     return out
 
@@ -647,6 +776,17 @@ def save_concept(rev_dir, fields):
             try:
                 v = int(fields[k]); assert lo <= v <= hi; new[k] = v
             except Exception: errs.append("%s must be %s..%s" % (k, lo, hi))
+    if "rigging_spec" in fields:
+        rs = fields["rigging_spec"] or {}; spec = {}
+        if rs.get("enabled") is not None: spec["enabled"] = bool(rs["enabled"])
+        if rs.get("skeleton_type") in ("humanoid", "quadruped", "none", "auto", None, ""): spec["skeleton_type"] = rs.get("skeleton_type") or "auto"
+        else: errs.append("skeleton type must be humanoid, quadruped, none or auto")
+        for k in ("fingers", "eyes", "eyelids", "jaw", "tongue", "neck", "tail"): spec[k] = bool((rs.get("articulation") or {}).get(k))
+        for k in ("body_regions", "specialized_structures", "facial_blend_shapes", "animation_clips"):
+            v = rs.get(k, [])
+            if isinstance(v, str): v = [x.strip() for x in re.split(r"[\n;,]+", v) if x.strip()]
+            spec[k] = v[:40]
+        new["rigging_spec"] = spec
     if "disposable" in fields:
         if fields["disposable"]: new["disposable_test"] = True
         else: new.pop("disposable_test", None)
@@ -676,7 +816,11 @@ EXTRACT_SCHEMA = {"type": "object", "required": ["concept_name", "asset_category
                                  "permitted_variations": {"type": "array", "items": {"type": "string"}}, "prohibited_changes": {"type": "array", "items": {"type": "string"}},
                                  "triangle_budget": {"type": ["string", "null"]}, "views_present": {"type": "array", "items": {"type": "string"}},
                                  "multiple_distinct_assets": {"type": "boolean"}, "conflicts": {"type": "array", "items": {"type": "string"}},
-                                 "unclear": {"type": "array", "items": {"type": "string"}}}}
+                                 "unclear": {"type": "array", "items": {"type": "string"}},
+                                 "animations_requested": {"type": "array", "items": {"type": "string"}}, "skeleton_type": {"type": ["string", "null"]}, "rigging_enabled": {"type": ["boolean", "null"]},
+                                 "body_regions": {"type": "array", "items": {"type": "string"}}, "specialized_structures": {"type": "array", "items": {"type": "string"}},
+                                 "facial_blend_shapes": {"type": "array", "items": {"type": "string"}},
+                                 "articulation": {"type": ["object", "null"], "properties": {k: {"type": ["boolean", "null"]} for k in ("fingers", "eyes", "eyelids", "jaw", "tongue", "neck", "tail")}}}}
 
 
 def ollama_json(model, prompt, schema, images, timeout=600):
@@ -696,27 +840,32 @@ def job(fn, *a):
 
 
 def extract(rev_dir):
+    """Universal requirements interpretation: text, TXT files, images, sketches or any combination. Images -> the vision model; text only -> the text (planner) model."""
     d = pathlib.Path(rev_dir); c = concepts.load_concept(d)
-    if not c["_images"]: raise ValueError("this concept has no model-readable image (PNG/JPEG)")
+    text = (c["_description"] or "").strip(); imgs = c["_images"][:4]
+    if not imgs and not text: raise ValueError("nothing to read yet: this concept has no written description and no image. Add a description (or a .txt file) or an image first.")
     ok, msg = ensure_private_ollama()
     if not ok: raise RuntimeError("private Ollama is not running: %s" % msg)
-    model = cfg()["models"]["vision"]; t = time.time()
-    prompt = ("You are reading game concept artwork (possibly a concept sheet with written notes) for a 3D production pipeline. Extract ONLY what is visible "
-              "or written. Copy all readable written text verbatim into visible_text. Use null or [] when something is not shown; NEVER invent requirements. "
-              "Report dimensions in metres only if they are written (dimension_notes: where they came from). "
-              "List every contradiction (between parts of the image, or between the image and the written description below) under conflicts, and do NOT resolve it. "
-              "List anything ambiguous under unclear. views_present: e.g. front, side, rear, three-quarter, detail. multiple_distinct_assets: true ONLY if the board shows several "
-              "DIFFERENT designs; several views or colour variations of the same creature/object are ONE asset.\n"
-              "concept_name is the name of the depicted asset (e.g. a title next to the artwork such as 'THE BELLOWS'), NEVER the game title, studio logo or sheet header "
-              "(e.g. not 'CONTAINMENT SHIFT' and not 'ASSET PRODUCTION PACKAGE'). asset_category is what the asset is (e.g. 'Creature (Hostile)', 'Industrial machinery', "
-              "'Modular room'), taken from a Category/Type field when one is written.\n\n"
-              "WRITTEN DESCRIPTION SUPPLIED WITH THE IMAGE(S):\n" + (c["_description"][:4000] or "(none)"))
-    res = ollama_json(model, prompt, EXTRACT_SCHEMA, c["_images"][:4])
+    model = cfg()["models"]["vision"] if imgs else cfg()["models"].get("planner") or cfg()["models"]["vision"]; t = time.time()
+    common = ("Extract ONLY what is stated or shown; NEVER invent requirements. Use null or [] when something is not given. Copy readable written text verbatim into visible_text. "
+              "Report dimensions in metres only if written (dimension_notes: where they came from; convert cm/mm/feet/inches). List every contradiction under conflicts and do NOT resolve it; "
+              "list ambiguities under unclear. multiple_distinct_assets: true ONLY if several DIFFERENT designs are described. "
+              "concept_name is the name of the asset itself (e.g. 'THE BELLOWS'), NEVER the game title, studio logo or document header (not 'CONTAINMENT SHIFT', not 'ASSET PRODUCTION PACKAGE'). "
+              "asset_category is what the asset is (e.g. 'Creature (Hostile)', 'Industrial machinery', 'Modular room'), taken from a Category/Type field when written. "
+              "required_features, materials, colors, rigging_requirements, animations_requested (e.g. walk, run, attack, death), skeleton_type, rigging_enabled, body_regions, "
+              "articulation (fingers, eyes, eyelids, jaw, tongue, neck, tail: true only if requested), specialized_structures and facial_blend_shapes are filled only from the text. "
+              "triangle_budget only if given.\n\nWRITTEN DESCRIPTION:\n" + (text[:6000] or "(none: read the image(s) only)"))
+    if imgs: prompt = "You are reading game concept artwork (possibly a concept sheet with written notes) for a 3D production pipeline, together with any written description. " + common + "\nList views_present (front, side, rear, three-quarter, detail)."
+    else: prompt = "You are reading a TEXT-ONLY game asset description for a 3D production pipeline (no image is available). " + common + "\nviews_present must be []."
+    res = ollama_json(model, prompt, EXTRACT_SCHEMA, imgs)
     for k in ("concept_name", "asset_category"):  # sheet headers are not asset names (seen on the laptop: 'CONTAINMENT SHIFT' / 'ASSET PRODUCTION PACKAGE')
         v = (res.get(k) or "").strip().lower()
         if v and (v in ("containment shift",) or "production package" in v or "asset package" in v):
             res.setdefault("unclear", []).append("%s looked like a sheet header (%r); please fill it in" % (k, res[k])); res[k] = None
-    rec = {"model": model, "ts": time.strftime("%Y-%m-%d %H:%M:%S"), "seconds": round(time.time() - t, 1), "images": [pathlib.Path(p).name for p in c["_images"][:4]],
+    cls = assetmgmt.classify(res.get("asset_category") or c.get("category") or "", res.get("concept_name") or c.get("name") or "", text)
+    res["category_class"] = cls["class"]; res["category_class_label"] = cls["label"]; res["category_class_source"] = cls["source"]
+    rec = {"model": model, "input": ("text + %d image(s)" % len(imgs)) if imgs and text else ("%d image(s)" % len(imgs)) if imgs else "text only", "ts": time.strftime("%Y-%m-%d %H:%M:%S"),
+           "seconds": round(time.time() - t, 1), "images": [pathlib.Path(p).name for p in imgs],
            "status": "UNVERIFIED model reading; the owner reviews and applies fields", "result": res}
     (d / "extraction.json").write_text(json.dumps(rec, indent=1), encoding="utf-8")
     return rec
@@ -956,9 +1105,26 @@ def review_now():
     return {"status": "started", "package": pkg.name}
 
 
+CLEAN = {"last": 0}
+
+
+def scheduled_cleanup():
+    """Owner-enabled scheduled cleanup (retention.json scheduled_cleanup). Moves eligible items to recoverable trash; permanent deletion only if separately enabled."""
+    m = amgr()
+    if not m.retention().get("scheduled_cleanup") or time.time() - CLEAN["last"] < 6 * 3600: return
+    CLEAN["last"] = time.time(); r = m.run_cleanup(); _write_clean_log(r)
+
+
+def _write_clean_log(r):
+    p = ws() / "logs" / "cleanup.log"; p.parent.mkdir(exist_ok=True)
+    with open(p, "a", encoding="utf-8") as f: f.write("%s moved=%d skipped=%d purged=%s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), len(r["moved_to_trash"]), len(r["skipped"]), r["purged"]))
+
+
 def scheduler():
     while True:
         time.sleep(30)
+        try: scheduled_cleanup()
+        except Exception: pass
         try:
             c = cfg()
             if not c.get("studio", {}).get("supervisor_auto"): continue
@@ -1103,6 +1269,79 @@ def opt_reports():
                 except Exception as e: out.append({"file": str(p.relative_to(WF)), "error": repr(e)[:120]})
     return {"reports": out}
 
+BULK_POLICY = {"delete_rejected": ["rejected_concepts"], "delete_practice": ["practice_assets"], "remove_failed": ["failed_outputs"], "remove_outdated_revisions": ["superseded_revisions"],
+               "remove_unselected_candidates": ["unselected_candidates"]}
+
+
+def storage_view():
+    m = amgr(); out = m.storage(); out["categories_labels"] = {"source_meshes": "Source meshes", "optimized_assets": "Optimized assets", "textures": "Textures", "animations": "Animations", "candidates": "Candidates",
+                                                              "temporary": "Temporary files", "archived": "Archived assets", "trash": "Trash", "ai_models": "AI models", "unity_builds": "Unity builds", "other_workforce": "Other workforce files"}
+    rows = []  # per-concept sizes for sorting by size / age / category / status
+    try: dbr = db().all()
+    except Exception: dbr = []
+    for rd in concepts.discover(croot()):
+        try:
+            v = concept_view(rd, rows=dbr); cd = pathlib.Path(rd).parent; size = assetmgmt.du(cd)[0]
+            for r in dbr:
+                if r.get("concept_id") == v["id"] and r.get("outdir") and pathlib.Path(r["outdir"]).exists(): size += assetmgmt.du(r["outdir"])[0]
+            rv = ws() / "awaiting_review"
+            for it in (rv.glob(v["id"] + "_r*") if rv.exists() else []): size += assetmgmt.du(it)[0]
+            rows.append({"id": v["id"], "name": v["concept"].get("name"), "category": v["concept"].get("category") or v["method_detail"]["label"], "kind": v["lifecycle"]["kind"], "state": v["lifecycle"]["label"],
+                         "bytes": size, "age_days": round(assetmgmt.age_days(v["lifecycle"]["created"]), 1), "favorite": v["lifecycle"]["favorite"], "protected": v["lifecycle"]["protected"]})
+        except Exception: pass
+    out["assets"] = rows; return out
+
+
+def concept_targets(rev_dir):
+    """A concept folder plus the outputs derived from it (review item, production output folders). Used for previews and trash moves."""
+    d = pathlib.Path(rev_dir); cd = d.parent if d.name.startswith("revision-") else d; cid = cd.name
+    t = [{"path": str(cd), "concept_id": cid, "concept_dir": str(cd), "label": "Concept %s (all revisions, approvals, decisions)" % cid, "kind": "concept"}]
+    rv = ws() / "awaiting_review"
+    for it in (sorted(rv.glob(cid + "_r*")) if rv.exists() else []): t.append({"path": str(it), "concept_id": cid, "label": "Finished-model review item %s" % it.name, "kind": "review item"})
+    seen = set()
+    try:
+        for r in db().all():
+            od = r.get("outdir")
+            if r.get("concept_id") == cid and od and od not in seen and pathlib.Path(od).exists() and not str(od).startswith(str(cd)):
+                seen.add(od); t.append({"path": od, "concept_id": cid, "label": "Production output folder (task #%s)" % r["id"], "kind": "production output"})
+    except Exception: pass
+    return t
+
+
+def asset_action(b):
+    """Lifecycle and deletion actions. Destructive ones return a PREVIEW (files, records, bytes, blockers) unless confirm is true."""
+    m = amgr(); act = b["action"]; items = b.get("items") or []; confirm = b.get("confirm") is True
+    flag = {"favorite": ("favorite", True), "unfavorite": ("favorite", False), "protect": ("protected", True), "unprotect": ("protected", False)}
+    if act in flag:
+        for rd in items: m.set_lifecycle(pathlib.Path(rd).parent if pathlib.Path(rd).name.startswith("revision-") else rd, **{flag[act][0]: flag[act][1]})
+        return {"ok": True, "done": len(items)}
+    if act in ("archive", "restore_archive", "reject", "unreject"):
+        for rd in items:
+            d = pathlib.Path(rd); cd = d.parent if d.name.startswith("revision-") else d
+            if act == "archive":
+                if m.lifecycle(cd)["protected"]: raise ValueError("%s is protected; unprotect it first" % cd.name)
+                m.archive(cd)
+            elif act == "restore_archive": m.set_lifecycle(cd, state=None)
+            elif act == "reject":
+                (d / "owner_decision.json").write_text(json.dumps({"decision": "rejected", "note": b.get("note", ""), "ts": time.strftime("%Y-%m-%d %H:%M:%S")}, indent=1)); (d / "approval.json").unlink(missing_ok=True); m.set_lifecycle(cd, state="rejected")
+            else: (d / "owner_decision.json").unlink(missing_ok=True); m.set_lifecycle(cd, state=None)
+        return {"ok": True, "done": len(items)}
+    # destructive: build the target list
+    targets = []
+    if act in ("trash", "delete"):
+        for rd in items: targets += concept_targets(rd)
+    elif act in BULK_POLICY:
+        for c in m.candidates(ignore_age=True, only=BULK_POLICY[act]): targets.append({"path": c["path"], "concept_id": c.get("concept_id"), "concept_dir": c.get("concept_dir"), "kind": c.get("kind"), "label": "%s %s" % (c.get("kind"), c.get("concept_id") or pathlib.Path(c["path"]).name)})
+    elif act == "delete_all_practice_and_rejected":
+        for c in m.candidates(ignore_age=True, only=["practice_assets", "rejected_concepts"]): targets.append({"path": c["path"], "concept_id": c.get("concept_id"), "concept_dir": c.get("concept_dir"), "kind": c.get("kind")})
+    else: raise ValueError("unknown action %r" % act)
+    seen = set(); targets = [t for t in targets if not (t["path"] in seen or seen.add(t["path"]))]
+    pl = m.plan(targets)
+    for row in pl["items"]: row["recoverable"] = True
+    pl["note"] = "Moves to recoverable Trash (restore any time). Permanent deletion only happens when you empty the Trash. A lightweight knowledge record (settings, timings, metrics, failures, feedback) is kept."
+    if not confirm: pl["preview"] = True; return pl
+    res = m.move_to_trash(targets, "manual: %s" % act); return {"preview": False, "results": res, "moved": sum(1 for r in res if r["done"]), "blocked": sum(1 for r in res if not r["done"]), "freed_to_trash_bytes": sum(r.get("bytes", 0) for r in res if r["done"])}
+
 
 class H(BaseHTTPRequestHandler):
     server_version = "AssetStudio/1"
@@ -1154,7 +1393,7 @@ class H(BaseHTTPRequestHandler):
                       "/api/settings": lambda: {"config": cfg(), "bounds": BOUNDS, "limit_bounds": LIMIT_BOUNDS, "models": model_list()},
                       "/api/inbox": lambda: inbox_view(q.get("batch")), "/api/concept": lambda: concept_view(q["rev_dir"]),
                       "/api/job": lambda: JOBS.get(q.get("id"), {"status": "unknown"}),
-                      "/api/outputs": outputs_list, "/api/outputs/task": lambda: outputs_task(q["id"])}
+                      "/api/storage": lambda: storage_view(), "/api/retention": lambda: amgr().retention(), "/api/cleanup/preview": lambda: amgr().cleanup_preview(), "/api/trash": lambda: amgr().list_trash(), "/api/knowledge": lambda: amgr().knowledge_list(), "/api/outputs": outputs_list, "/api/outputs/task": lambda: outputs_task(q["id"])}
             if u.path in routes: return self._send(200, routes[u.path]())
             self._send(404, {"error": "no route"})
         except Exception as e:
@@ -1238,6 +1477,8 @@ def post_routes(path, b):
     if path == "/api/jobs/submit_brief":
         # Same engine as the CLI (app/pipeline.py). Optional reference images are files already uploaded to an inbox batch.
         import pipeline
+        okd, why = amgr().can_start_production()
+        if not okd: raise ValueError(why)
         brief = (b.get("brief") or "").strip()
         if len(brief) < 10: raise ValueError("write a short description of the asset (at least 10 characters)")
         imgs = []
@@ -1273,6 +1514,37 @@ def post_routes(path, b):
     if path == "/api/inbox/suggest":
         g, note = suggest_groups(b["batch"], b.get("mode", "auto")); return {"groups": g, "note": note}
     if path == "/api/inbox/vision_group": return {"job": job(vision_grouping, b["batch"])}
+    if path == "/api/retention":
+        return amgr().save_retention(b) if b else amgr().retention()
+    if path == "/api/cleanup/run":
+        if b.get("confirm") is not True: raise ValueError("cleanup needs confirmation (preview first)")
+        r = amgr().run_cleanup(); _write_clean_log(r); return r
+    if path == "/api/trash/restore":
+        m = amgr(); ids = [b["id"]] if b.get("id") else [t["id"] for t in m.list_trash() if t.get("concept_id") == b.get("concept_id")]
+        if not ids: raise ValueError("nothing to restore")
+        return {"restored": [m.restore(i) for i in ids]}
+    if path == "/api/trash/empty":
+        if b.get("confirm") != "EMPTY TRASH": raise ValueError('type EMPTY TRASH to permanently delete the trash contents (this cannot be undone)')
+        return amgr().empty_trash(ids=b.get("ids"))
+    if path == "/api/knowledge/remove":
+        return {"removed": amgr().remove_knowledge(b["concept_id"])}
+    if path == "/api/assets/action": return asset_action(b)
+    if path == "/api/jobs/from_concept":
+        import pipeline
+        okd, why = amgr().can_start_production()
+        if not okd: raise ValueError(why)
+        d0 = pathlib.Path(b["rev_dir"]); c0 = concepts.load_concept(d0); concept_job_plan(c0)  # unsupported types are explained first
+        ok, reason, c = concepts.check_eligibility(d0)
+        if not ok: raise ValueError("not eligible for production: %s. (Tip: 'Read the requirements' then 'Fill empty fields' sets the missing name/category.)" % reason)
+        plan = concept_job_plan(c)
+        brief = ("%s. %s" % (c.get("name") or c["id"], c["_description"])).strip()[:6000]
+        if len(brief) < 10: raise ValueError("the concept has no description to build from")
+        ov = {"workflow": plan["workflow"], "category": plan["category"], "rig_template": plan["rig_template"], "rigging_spec": plan["rigging_spec"], "asset_id": c["id"]}
+        if (c.get("dimensions_m") or {}).get("z"): ov["height_m"] = float(c["dimensions_m"]["z"])
+        d = pipeline.submit(cfg()["workspace"], brief, c["_images"][:4], overrides=ov, profile="automatic")
+        subprocess.Popen([sys.executable, str(WF / "app" / "pipeline.py"), "run", str(d)], cwd=str(WF), creationflags=(0x00000008 if os.name == "nt" else 0), stdout=open(d / "engine.log", "w"), stderr=subprocess.STDOUT)
+        j = json.loads((d / "job.json").read_text(encoding="utf-8"))
+        return {"job_id": j["job_id"], "plan": plan, "stages": [x["name"] for x in j["stages"]], "detail": "%s job started (%s)" % (assetmgmt.classify(c.get("category") or "", c.get("name") or "", c["_description"])["label"], plan["note"] or "workflow selected from the category")}
     if path == "/api/concepts/create":
         out = [create_concept(b["batch"], g, bool(g.get("disposable", b.get("disposable")))) for g in b["groups"] if g.get("files")]
         src = inbox() / safe_name(b["batch"]); done = inbox() / "_imported"; done.mkdir(exist_ok=True)

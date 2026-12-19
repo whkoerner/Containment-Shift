@@ -135,7 +135,7 @@ def run_stage(job, cfg, s):
         def rb(c, script, args, timeout):  # same Blender runner, but every invocation is recorded in the job's tool log
             t = time.time(); rc, lg = worker.run_blender(c, script, args, timeout); job.tool("blender:" + pathlib.Path(str(script)).name, [pathlib.Path(str(script)).name] + [pathlib.Path(str(a)).name for a in args], rc, time.time() - t); return rc, lg
         r = character_stage.run(rb, cfg, WF / "blender", job.stage("refine")["outputs"]["dir"], "asset", template=it["rig_template"], log=job.log, max_tries=1)  # blend-scale retries were measured ineffective: one honest try
-        s["outputs"] = {k: r.get(k) for k in ("ok", "best_try", "deformation", "clips", "unresolved", "bones")}
+        s["outputs"] = {k: r.get(k) for k in ("ok", "best_try", "deformation", "clips", "unresolved", "bones")}; s["outputs"]["rigging_spec_requested"] = it.get("rigging_spec")
         try:
             rr = json.loads((pathlib.Path(job.stage("refine")["outputs"]["dir"]) / "character" / r["best_dir"] / "rig_report.json").read_text(encoding="utf-8")); s["outputs"]["rig_warnings"] = rr.get("warnings")
             bad = [w for w in rr.get("warnings") or [] if re.search(r"(arm|leg|limb)\b.*not found", w)]
