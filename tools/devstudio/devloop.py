@@ -58,6 +58,20 @@ def ask(cfg, model, messages):
     return json.loads(res["message"]["content"]), stats
 
 
+def model_server(cfg, model, rep):
+    """(ok, reason). Ensures the PRIVATE workforce Ollama answers (asks the installed Studio to start it if needed) and has the model."""
+    def tags():
+        with local_opener().open(cfg["ollama_url"].rstrip("/") + "/api/tags", timeout=10) as r: return [m["name"] for m in json.loads(r.read())["models"]]
+    try: names = tags()
+    except Exception:
+        try:
+            sys.path.insert(0, str(WF / "app")); import studio_client; rep.ev("model server down; asking Studio to start the private Ollama: %s" % studio_client.call("/api/ollama/ensure", {}))
+            time.sleep(5); names = tags()
+        except Exception as e: return False, "private Ollama at %s unreachable (%r)" % (cfg["ollama_url"], e)
+    if model not in names and model + ":latest" not in names: return False, "model %s not installed (have: %s)" % (model, ", ".join(names))
+    return True, "ok"
+
+
 def unload(cfg, model):
     try:
         req = urllib.request.Request(cfg["ollama_url"].rstrip("/") + "/api/generate", json.dumps({"model": model, "keep_alive": 0}).encode(), {"Content-Type": "application/json"})
@@ -154,7 +168,12 @@ def attempt_task(cfg, root, repo, base, task, model, rep, ask_fn, deadline):
         git(wt, "checkout", "HEAD", "--", *task["allowed_files"]); restore_trusted(task, wt)
         msgs, used = prompt(task, wt, kdb, feedback); a = {"n": n, "knowledge": used}; run["attempts"].append(a); rep.ev("%s %s attempt %d: asking model" % (task["id"], model, n))
         try: out, stats = ask_fn(cfg, model, msgs); a["model"] = stats; a["analysis"] = str(out.get("analysis", ""))[:1500]
-        except Exception as e: a["error"] = "model call failed: %r" % e; feedback = ""; rep.save(); continue
+        except Exception as e:
+            a["error"] = "model call failed: %r" % e; rep.ev("  " + a["error"][:200]); rep.save()
+            if ask_fn is ask:
+                ok, why = model_server(cfg, model, rep)
+                if not ok: run["result"] = "blocked: " + why; rep.save(); return run
+            continue
         ok, why = apply_edits(wt, task, out.get("edits")); a["apply"] = why
         if not ok: feedback = "Your edits were REJECTED: %s" % why; rep.ev("  rejected: " + why[:160]); rep.save(); continue
         restore_trusted(task, wt); a["diff"] = git(wt, "diff", "--", *task["allowed_files"])[-4000:]
@@ -176,7 +195,7 @@ def morning(rep, cfg, root):
         secs = sum((a.get("model") or {}).get("seconds") or 0 for a in r["attempts"]); tps = [(a.get("model") or {}).get("tok_per_s") for a in r["attempts"] if (a.get("model") or {}).get("tok_per_s")]
         rows.append("| %s | %s | %s | %d | %.0f s | %s | `%s` %s |" % (r["task"], r["model"], r["result"][:70], len(r["attempts"]), secs, (sum(tps) / len(tps)) if tps else "-", r["branch"], (r.get("commit") or "")[:10]))
     passed = [r for r in R["runs"] if r["result"] == "PASS"]
-    md = ["# Local developer morning report - %s" % R["started"], "", "Runtime %.1f min. Max GPU temperature %s C. Base %s @ %s. Models: %s." % (R["elapsed_min"], R["max_gpu_temp_c"], cfg["base_branch"], (R["runs"][0]["base"] if R["runs"] else "?"), ", ".join(cfg["models"])), "",
+    md = ["# Local developer morning report - %s" % R["started"], "", "Runtime %.1f min. Max GPU temperature %s C. Base %s @ %s. Models: %s." % (R["elapsed_min"], R["max_gpu_temp_c"], cfg["base_branch"], str(R.get("base", "?"))[:10], ", ".join(sorted({r["model"] for r in R["runs"]}) or cfg["models"])), "",
           "**Verified** = the acceptance test (written before the run, fails on base) and the regression tests pass in the isolated worktree, and the result is committed. Nothing was pushed or merged. Every PASS needs human review before integration.", "", *rows, "",
           "## Verified (%d)" % len(passed)] + ["- %s with %s: commit `%s` on `%s`" % (r["task"], r["model"], r["commit"][:10], r["branch"]) for r in passed] + ["", "## Not verified / blocked"] + \
          ["- %s with %s: %s" % (r["task"], r["model"], r["result"]) for r in R["runs"] if r["result"] != "PASS"] + ["", "## Human decisions required", "- Review the PASS diffs (`git -C %s show <commit>`) and decide whether to integrate them. The local developer never merges." % (root / "repo"),
@@ -205,6 +224,9 @@ def main():
     for model in models:   # model-major order: one model stays loaded for all tasks, then is unloaded
         for task in tasks:
             if time.time() > deadline or (root / "STOP").exists(): break
+            if not a.fixture:
+                ok, why = model_server(cfg, model, rep)
+                if not ok: rep.ev("skipping %s: %s" % (model, why)); rep.r["runs"].append({"task": task["id"], "title": task["title"], "model": model, "branch": "-", "attempts": [], "result": "blocked: " + why}); continue
             try: attempt_task(cfg, root, repo, base, task, model, rep, ask_fn, deadline)
             except Exception as e: rep.ev("%s %s crashed: %r" % (task["id"], model, e)); rep.r["runs"].append({"task": task["id"], "title": task["title"], "model": model, "branch": "-", "attempts": [], "result": "error: %r" % e})
         if not a.fixture: unload(cfg, model)
