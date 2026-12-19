@@ -1,0 +1,131 @@
+// Owner-supplied experimental reference; uncompiled and untested.
+using UnityEngine;
+
+public class SurfaceSpiderCrawler : MonoBehaviour
+{
+    [Header("Target & Movement")]
+    public Transform target;
+    public float crawlSpeed = 4.2f;
+    public float turnSpeed = 8f;
+    public float alignSpeed = 12f;
+
+    [Header("Surface Detection")]
+    public LayerMask crawlableMask;
+    public float wallCheckDistance = 1.1f;
+    public float groundCheckDistance = 1.6f;
+    public float surfaceOffset = 0.05f;
+
+    [Header("Vent Compression")]
+    public ProceduralSpiderWalk spiderWalk; // Link your procedural leg script
+    public float normalBodyHeight = 0.65f;
+    public float ventBodyHeight = 0.22f;
+    public float ventCheckHeight = 0.85f;
+    public bool isInVent { get; private set; }
+
+    private Vector3 _surfaceNormal = Vector3.up;
+
+    void Update()
+    {
+        if (target == null) return;
+
+        DetectSurface();
+        CheckVentClearance();
+        MoveAlongSurface();
+    }
+
+    void DetectSurface()
+    {
+        // 1. Check directly ahead to climb onto walls or inside vent ceilings
+        if (Physics.Raycast(transform.position + transform.up * 0.25f, transform.forward, out RaycastHit wallHit, wallCheckDistance, crawlableMask))
+        {
+            _surfaceNormal = wallHit.normal;
+            SnapToSurface(wallHit.point, wallHit.normal);
+            return;
+        }
+
+        // 2. Check straight "down" relative to the creature's current surface orientation
+        if (Physics.Raycast(transform.position + transform.up * 0.4f, -transform.up, out RaycastHit floorHit, groundCheckDistance, crawlableMask))
+        {
+            _surfaceNormal = floorHit.normal;
+            SnapToSurface(floorHit.point, floorHit.normal);
+            return;
+        }
+
+        // 3. Wrap around outer edges (e.g., crawling over a vent lip or wall corner)
+        Vector3 wrapOrigin = transform.position + transform.forward * 0.4f - transform.up * 0.3f;
+        if (Physics.Raycast(wrapOrigin, -transform.forward, out RaycastHit ledgeHit, 1.0f, crawlableMask))
+        {
+            _surfaceNormal = ledgeHit.normal;
+            SnapToSurface(ledgeHit.point, ledgeHit.normal);
+        }
+    }
+
+    void SnapToSurface(Vector3 point, Vector3 normal)
+    {
+        transform.position = Vector3.Lerp(transform.position, point + normal * surfaceOffset, Time.deltaTime * alignSpeed);
+
+        // Align transform.up to the wall/ceiling normal while keeping forward direction
+        Quaternion targetUpRot = Quaternion.FromToRotation(transform.up, normal) * transform.rotation;
+        transform.rotation = Quaternion.Slerp(transform.rotation, targetUpRot, Time.deltaTime * alignSpeed);
+    }
+
+    void CheckVentClearance()
+    {
+        // Raycast "up" from the creature's back to see if a low vent ceiling is overhead
+        isInVent = Physics.Raycast(transform.position + transform.up * 0.1f, transform.up, ventCheckHeight, crawlableMask);
+
+        if (spiderWalk != null)
+        {
+            float desiredHeight = isInVent ? ventBodyHeight : normalBodyHeight;
+            spiderWalk.bodyHeightOffset = Mathf.Lerp(spiderWalk.bodyHeightOffset, desiredHeight, Time.deltaTime * 10f);
+        }
+    }
+
+    void MoveAlongSurface()
+    {
+        // Project direction toward player onto the current wall/ceiling plane
+        Vector3 toTarget = (target.position - transform.position).normalized;
+        Vector3 planarDir = Vector3.ProjectOnPlane(toTarget, _surfaceNormal).normalized;
+
+        if (planarDir.sqrMagnitude > 0.01f)
+        {
+            Quaternion lookRot = Quaternion.LookRotation(planarDir, _surfaceNormal);
+            transform.rotation = Quaternion.Slerp(transform.rotation, lookRot, Time.deltaTime * turnSpeed);
+        }
+
+        transform.position += transform.forward * crawlSpeed * Time.deltaTime;
+    }
+}
+
+/*
+Owner-supplied companion changes to ProceduralSpiderWalk:
+StepCoroutine:
+Vector3 arc = transform.up * (Mathf.Sin(t * Mathf.PI) * stepHeight);
+
+GetGroundPoint:
+Vector3 rayOrigin = checkPos + transform.up * raycastHeight;
+if (Physics.Raycast(rayOrigin, -transform.up, out RaycastHit hit, raycastDistance, groundLayer))
+    return hit.point;
+
+UpdateBodyHeight:
+Vector3 localPos = bodyTransform.localPosition;
+localPos.y = Mathf.Lerp(localPos.y, bodyHeightOffset, Time.deltaTime * 12f);
+bodyTransform.localPosition = localPos;
+
+Setup and design notes:
+- Disable NavMeshAgent while using surface crawler; coordinate movement ownership.
+- Pull home sensors inward along local X to 0.6x in vents.
+- Beveled/rounded vent corners may help floor-wall-ceiling transitions.
+- Trigger metallic vent resonance or hollow thud audio on vent entry; overhead claw taps.
+- Standard floor navigation alone is insufficient for arbitrary surface traversal.
+
+Review notes (not tested):
+- Raycast steering is not route planning; use a surface connectivity graph or equivalent for vents and corners.
+- Stop or recover when contact is lost; current code moves forward even with no valid projected direction.
+- Use swept collision/clearance checks, not just point raycasts and direct transform movement.
+- Distinguish vent occupancy from generic nearby overhead geometry; use hysteresis and explicit metadata where appropriate.
+- Cache original sensor positions rather than repeatedly multiplying by 0.6.
+- Preserve per-foot contact normals and stable planted positions during transitions; local up alone is insufficient at corners.
+- Validate parent-space assumptions for body height, collider compression, NavMesh handoff, multiplayer authority and audio events.
+- Test inner/outer corners, ceilings, narrow vents, missing surfaces, moving surfaces, and target arrival.
+*/
