@@ -1050,6 +1050,16 @@ def log_tail(n=60):
 # ------------------------------------------------------------------ HTTP
 
 
+def spawn_logged(args, logname):
+    """Start a helper process that must outlive this request. PowerShell dies at once when it inherits this windowless server's invalid
+    stdin/stdout handles, so give it real ones (stdin from NUL, stdout/stderr to a log file in reports/unity) and no console window."""
+    logd = WF / "reports" / "unity"; logd.mkdir(parents=True, exist_ok=True)
+    f = open(logd / logname, "w", encoding="utf-8")
+    flags = (0x08000000 | 0x00000200) if os.name == "nt" else 0  # CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP
+    p = subprocess.Popen(args, cwd=str(WF), creationflags=flags, stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT)
+    return p.pid
+
+
 def unity_status():
     """Real state only: reads what the Unity launchers wrote. Nothing here is guessed."""
     ws_ = pathlib.Path(os.path.expanduser("~")) / "Desktop" / "Containment Shift"; rep = WF / "reports" / "unity"; out = {"workspace": str(ws_), "workspace_exists": ws_.exists(), "builds": [], "playground": None, "status_files": {}}
@@ -1240,14 +1250,12 @@ def post_routes(path, b):
         if not p_.exists(): raise ValueError("path does not exist: %s" % p_)
         L = unity_bridge.add(kind, p_, safe_name(b.get("id") or p_.name), b.get("status", "experimental"), b.get("name")); return {"staged_assets": L}
     if path == "/api/unity/build_playground":
-        flags = 0x00000008 if os.name == "nt" else 0
         cmd = "& '%s' -Name playground -Playground -Kind playground -Inner; & '%s' -Inner" % (WF / "Unity-Build.ps1", WF / "Run-PlaygroundShots.ps1")
-        subprocess.Popen(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-Command", cmd], cwd=str(WF), creationflags=flags)
-        return {"started": True, "note": "Unity imports the staged assets, rebuilds the playground player, then runs the unattended screenshot check. Takes about 3 minutes; watch /api/unity."}
+        pid = spawn_logged(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-Command", cmd], "studio-spawn-playground.log")
+        return {"started": True, "pid": pid, "note": "Unity imports the staged assets, rebuilds the playground player (the previous build is kept if this fails), then runs the unattended screenshot check. About 3 minutes; status in /api/unity and reports/unity/playground-status.json."}
     if path == "/api/unity/build_game":
-        flags = 0x00000008 if os.name == "nt" else 0
-        subprocess.Popen(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", str(WF / "Unity-Build.ps1"), "-Name", b.get("name", "baseline"), "-Branch", b.get("branch", "fix/annex-session-controls"), "-Inner"], cwd=str(WF), creationflags=flags)
-        return {"started": True}
+        pid = spawn_logged(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", str(WF / "Unity-Build.ps1"), "-Name", b.get("name", "baseline"), "-Branch", b.get("branch", "fix/annex-session-controls"), "-Inner"], "studio-spawn-game.log")
+        return {"started": True, "pid": pid}
     if path in ("/api/unity/play", "/api/unity/open_playground", "/api/unity/open_project"):
         ws_ = pathlib.Path(os.path.expanduser("~")) / "Desktop" / "Containment Shift"; tools_ = ws_ / "_tools"
         tgt = {"/api/unity/play": tools_ / "Play-Latest.cmd", "/api/unity/open_playground": ws_ / "Playground" / "build" / "AssetPlayground.exe", "/api/unity/open_project": tools_ / "Open-Unity-Project.cmd"}[path]
