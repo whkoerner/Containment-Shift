@@ -366,7 +366,7 @@ def uv_coverage(o):
 
 SHARP_EDGE_MAX_SHARE = 0.15   # above this the "hard edges" are surface noise, not design edges
 UV_COVERAGE_MIN = 0.20        # below this most of the texture is wasted (blurry result)
-DECIMATION_TOLERANCE = 1.25   # achieved triangles may exceed the target by at most 25%
+DECIMATION_TOLERANCE = 1.10   # achieved may exceed target by at most 10%. Was 1.25; tightened 2026-12-19 after quadric measured within 0.1% on every CS-0010 LOD, while a 24.6% collapse overshoot (22425 vs 17999) slipped through at 1.25
 
 
 def lod_guards(d, info, rep):
