@@ -1,0 +1,143 @@
+// Owner-supplied experimental reference; uncompiled and untested.
+using System.Collections;
+using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.Events;
+
+public class HorrorCatJumpscare : MonoBehaviour
+{
+    [Header("References")]
+    public Transform playerCamera;
+    public Transform faceAnchor;                 // Child empty on the cat's head/snout for accurate framing
+    public Behaviour[] scriptsToDisable;        // Player movement, head-bob, AI, etc.
+    public NavMeshAgent agent;
+    public ProceduralSpiderWalk spiderWalk;
+    public CuteToHorrorCatController transformController;
+
+    [Header("Lunge Timing")]
+    public float lungeDuration = 0.18f;
+    public float faceDistance = 0.65f;
+    public float arcHeight = 0.55f;
+    public float shakeDuration = 0.65f;
+    public float shakeAngle = 4.5f;
+
+    [Header("Audio & Lighting")]
+    public AudioSource scareSource;
+    public AudioClip screechClip;
+    public Light jumpscareLight;
+
+    [Header("Aftermath")]
+    public UnityEvent onJumpscareFinished;
+
+    private bool _triggered;
+
+    public void TriggerJumpscare()
+    {
+        if (_triggered || playerCamera == null) return;
+        _triggered = true;
+        StartCoroutine(RunJumpscare());
+    }
+
+    IEnumerator RunJumpscare()
+    {
+        // 1. Stop AI cleanly and disable conflicting gameplay scripts
+        if (agent != null && agent.enabled)
+        {
+            agent.isStopped = true;
+            agent.ResetPath();
+            agent.enabled = false;
+        }
+
+        if (spiderWalk != null) spiderWalk.enabled = false;
+
+        foreach (var script in scriptsToDisable)
+        {
+            if (script != null) script.enabled = false;
+        }
+
+        // 2. Force horror state & optional face light
+        if (transformController != null)
+        {
+            transformController.isTransformed = true;
+            transformController.monsterAmount = 1f;
+            transformController.jawOpenAngle = 65f;
+            transformController.jitterAmount = 8f;
+        }
+
+        if (jumpscareLight != null) jumpscareLight.enabled = true;
+
+        if (scareSource != null && screechClip != null)
+        {
+            scareSource.spatialBlend = 0f;
+            scareSource.PlayOneShot(screechClip);
+        }
+
+        // 3. Snap-lunge into the player's view
+        Vector3 startPos = transform.position;
+        Quaternion startRot = transform.rotation;
+        Quaternion startCamRot = playerCamera.rotation;
+        float elapsed = 0f;
+
+        while (elapsed < lungeDuration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / lungeDuration);
+            float easeOut = 1f - Mathf.Pow(1f - t, 4f);
+
+            Vector3 targetPos = GetFaceLockPosition();
+            Vector3 arc = Vector3.up * (Mathf.Sin(t * Mathf.PI) * arcHeight);
+            transform.position = Vector3.Lerp(startPos, targetPos, easeOut) + arc;
+
+            Vector3 focusPoint = faceAnchor != null ? faceAnchor.position : transform.position + Vector3.up * 0.25f;
+            Quaternion catLook = Quaternion.LookRotation((playerCamera.position - transform.position).normalized);
+            transform.rotation = Quaternion.Slerp(startRot, catLook, easeOut);
+
+            Quaternion camLook = Quaternion.LookRotation((focusPoint - playerCamera.position).normalized);
+            playerCamera.rotation = Quaternion.Slerp(startCamRot, camLook, easeOut);
+
+            yield return null;
+        }
+
+        // 4. Rotational camera shake (avoids messing up playerCamera.localPosition)
+        float shakeElapsed = 0f;
+        while (shakeElapsed < shakeDuration)
+        {
+            shakeElapsed += Time.deltaTime;
+            float strength = 1f - (shakeElapsed / shakeDuration);
+
+            transform.position = GetFaceLockPosition();
+            Vector3 focusPoint = faceAnchor != null ? faceAnchor.position : transform.position + Vector3.up * 0.25f;
+
+            transform.LookAt(playerCamera.position);
+
+            Quaternion baseLook = Quaternion.LookRotation((focusPoint - playerCamera.position).normalized);
+            Quaternion jitterRot = Quaternion.Euler(
+                Random.Range(-shakeAngle, shakeAngle) * strength,
+                Random.Range(-shakeAngle, shakeAngle) * strength,
+                Random.Range(-shakeAngle * 1.5f, shakeAngle * 1.5f) * strength
+            );
+            playerCamera.rotation = baseLook * jitterRot;
+
+            yield return null;
+        }
+
+        if (jumpscareLight != null) jumpscareLight.enabled = false;
+        onJumpscareFinished?.Invoke();
+    }
+
+    Vector3 GetFaceLockPosition()
+    {
+        Vector3 desiredAnchorPos = playerCamera.position + playerCamera.forward * faceDistance - Vector3.up * 0.2f;
+        if (faceAnchor == null) return desiredAnchorPos;
+
+        Vector3 anchorOffset = faceAnchor.position - transform.position;
+        return desiredAnchorPos - anchorOffset;
+    }
+}
+
+// Supplied rationale: faceAnchor framing, rotational rather than positional camera shake,
+// Behaviour[] for conflicting scripts, clear NavMesh path before disabling.
+// Review notes (not tested): restore camera rotation and prior component states on completion/cancellation;
+// guard agent.isOnNavMesh and null arrays; avoid feedback from shaken camera.forward;
+// account for anchor offset after rotation and animation evaluation; validate local camera ownership,
+// collision, accessibility/reduced shake, and multiplayer authority.
