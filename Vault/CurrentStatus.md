@@ -218,3 +218,17 @@ Evidence classes are kept separate. **LOCAL = ran on the Windows laptop through 
 - **Conclusion:** the facial rig is NOT working; estimated bone placement on a head without real eye/mouth geometry damages the existing jaw. Now reported as "NOT ACCEPTED" automatically. Face bones stay opt-in and are NOT wired into production jobs.
 - **Next:** landmark detection of eyes/mouth from geometry, real internal mouth geometry, per-region weights (not nearest-bone labels) for face bones, then rerun on the Marionette through Studio.
 - **17:36 follow-up (SANDBOX, synthetic fixture):** estimated facial bones now may only claim vertices within 3% of body height of themselves. Full face set: tongue curl and throat swell pass, eye look and eyelid close pass, but jaw_open_25 (1.89 stretch, 442 new self-intersections) and jaw_gape_60 (2.31, 460) still fail. Isolation run with eyes and eyelids only: eye/eyelid tests pass, jaw_open_25 still fails on edge stretch (1.99 vs baseline 1.66, limit 1.8) with 0 new intersections, so even the eye bones disturb the jaw weights (the weight diffusion/jaw-label step), and the tongue/jaw-segment/throat bones add the self-intersections. Facial rig remains NOT ACCEPTED; next fix is to weight face bones in a separate pass after the body/jaw weights are fixed, so they cannot change them.
+
+## Claude update, 2026-12-18 17:42 PT: facial-module isolation matrix (SANDBOX, synthetic humanoid fixture; `tests/face_isolation.py`)
+Same mesh, one rig run per configuration (jaw_open_25 stretch limit 1.8, new self-intersections limit 400; baseline body rig = 1.66 stretch, 0 intersections, PASS):
+| config | bones | jaw_open_25 | own face test |
+|---|---|---|---|
+| eyes only | 55 | FAIL, stretch 1.97 (0 intersections) | eye look pass |
+| eyelids only | 57 | FAIL, stretch 1.99 (0 intersections) | eyelid close pass |
+| throat only | 54 | FAIL, 455 new self-intersections (stretch 1.67) | throat swell pass |
+| tongue only | 57 | PASS (1.66, 0) | tongue curl FAIL |
+| jaw segments only | 56 | PASS (1.66, 1) | jaw gape FAIL |
+| complete face | 67 | FAIL (1.89, 442) | jaw gape FAIL |
+- **Attribution:** eye and eyelid bones regress the jaw through edge stretch (they take head vertices the jaw weights depend on); the throat bone regresses it through intersections; tongue and jaw-segment bones do not disturb jaw_open but fail their own tests. A separate-pass weighting experiment (face weights only on vertices they clearly own) made jaw_open worse (2.35) and was reverted; the nearest-bone claim radius limit (kept) did not fix it. No change to the 8 existing body failures.
+- **Decision:** all facial modules stay experimental and disabled for production. Next: region masks (eye/lid regions detected from geometry, bounded to small patches) instead of global nearest-bone weighting, then re-run this matrix on a mesh with real eye/mouth geometry.
+- **Received 17:35:** new assignment "Autonomous Character Production, Reliability and Advanced Asset Engineering". Priority 0 status: fail-closed gate, unique ids, atomic claims and leases are in (sandbox); still open: heartbeats/expiry thread, required-output-file and matching-revision checks, running Astra's supplied probes. 

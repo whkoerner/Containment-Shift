@@ -260,7 +260,7 @@ def face_bones(bones, lm, spec, warn):
             if spec.get("eyes"): bone("eye." + nm, ep, ep + F * 0.03 * hh, "head", UP)
             if spec.get("eyelids"):
                 bone("eyelid_upper." + nm, ep + UP * 0.012 * hh, ep + UP * 0.05 * hh + F * 0.01 * hh, "head", F); bone("eyelid_lower." + nm, ep - UP * 0.012 * hh, ep - UP * 0.04 * hh + F * 0.01 * hh, "head", F)
-    if spec.get("tongue") or spec.get("expandable_jaw"):
+    if spec.get("tongue"):
         tz = pj[2] + 0.025 * hh; prev = "jaw"; n = 4; L = 0.30 * fr
         for i in range(n):
             bone("tongue.%02d" % (i + 1), at(pj @ F + 0.05 * fr + L * i / n, 0, tz), at(pj @ F + 0.05 * fr + L * (i + 1) / n, 0, tz), prev, UP); prev = "tongue.%02d" % (i + 1) if ("tongue.%02d" % (i + 1)) in names else prev
@@ -268,7 +268,7 @@ def face_bones(bones, lm, spec, warn):
         seg = int(spec.get("jaw_segments") or 3); jb = next(b for b in bones if b["name"] == "jaw"); d = jb["tail"] - jb["head"]; prev = "jaw"; p0 = jb["tail"]
         for i in range(seg):
             q = p0 + (d / (np.linalg.norm(d) + 1e-9)) * 0.12 * fr; bone("jaw_seg.%02d" % (i + 1), p0, q, prev, -UP); prev = "jaw_seg.%02d" % (i + 1); p0 = q
-        if "neck" in names: bone("throat", pj - UP * 0.08 * hh, pj - UP * 0.30 * hh, "neck", F)
+    if spec.get("throat") and "neck" in names: bone("throat", pj - UP * 0.08 * hh, pj - UP * 0.30 * hh, "neck", F)
     return added
 
 
