@@ -4,7 +4,7 @@ name: ProcGen validation (Unity EditMode + demo screenshots)
 # Uses the repository's existing Unity activation secrets, the same way annex-cloud-playtest.yml does.
 on:
   push:
-    branches: [sol/walkable-cooling-integration]
+    branches: [sol/walkable-cooling-integration, astra/aisle-clearance]
   workflow_dispatch:
 permissions:
   contents: read

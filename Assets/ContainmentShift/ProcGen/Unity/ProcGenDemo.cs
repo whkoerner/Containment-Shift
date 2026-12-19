@@ -412,7 +412,9 @@ namespace ContainmentShift.ProcGen.Unity
                     Box(root, it.DefId, new Vector3(cx, y + (it.Parent >= 0 ? 1.6f : 0.75f), cz), new Vector3(0.6f, it.Parent >= 0 ? 0.6f : 1.5f, 0.6f), ObjectiveColor);
                     break;
                 case ItemKind.Loot:
-                    Box(root, it.DefId, new Vector3(cx, y + 0.2f, cz), new Vector3(0.35f, 0.35f, 0.35f), LootColor);
+                    var loot = Box(root, it.DefId, new Vector3(cx, y + 0.2f, cz), new Vector3(0.35f, 0.35f, 0.35f), LootColor);
+                    // Loot markers occupy free cells including mandatory access aisles. Physical props use reserved sockets.
+                    loot.GetComponent<Collider>().enabled = PreviewCollision.Solid(it.Kind);
                     break;
                 case ItemKind.Hazard:
                     var haz = Box(root, "hazard " + it.DefId, new Vector3(cx, y + 0.02f, cz), new Vector3(it.W - 0.4f, 0.02f, it.D - 0.4f), HazardColor);
