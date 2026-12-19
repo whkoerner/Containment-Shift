@@ -10,6 +10,7 @@ from mathutils import Euler
 LIMITS = {"edge_stretch_p999_max": 1.8, "volume_ratio_min": 0.80, "volume_ratio_max": 1.20, "collapsed_face_pct_max": 0.5}
 a = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
 src, outp = a[0], a[1]; ANGLE = float(a[a.index("--angle") + 1]) if "--angle" in a else 60.0
+CORE_ANGLE = float(a[a.index("--core-angle") + 1]) if "--core-angle" in a else ANGLE  # realistic limit for spine/neck/head bones (same budget for every rig)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=src)
@@ -29,15 +30,18 @@ def vol(W, Tt): return float(np.einsum("ij,ij->i", W[Tt[:, 0]], np.cross(W[Tt[:,
 def area(W, Tt): return np.linalg.norm(np.cross(W[Tt[:, 1]] - W[Tt[:, 0]], W[Tt[:, 2]] - W[Tt[:, 0]]), axis=1) / 2
 vol0, A0 = vol(W0, Tw), area(W0, Tw)
 lo, hi_ = W0.min(0), W0.max(0); up = int(np.argmax(hi_ - lo)); H = hi_[up] - lo[up]; cx = (lo + hi_) / 2
+axis_c = np.median(np.array([list(ao.matrix_world @ b.head) for b in ao.pose.bones]), axis=0)  # body axis from the skeleton itself (bbox centre is biased by forward-reaching arms)
+_H = np.array([list(ao.matrix_world @ b.head) for b in ao.pose.bones]); side = max((i for i in range(3) if i != up), key=lambda i: np.ptp(_H[:, i]))  # left-right = widest horizontal extent of the skeleton
 res = []; bones = [b for b in ao.pose.bones if b.parent and b.children]
 for pb in ao.pose.bones: pb.rotation_mode = "XYZ"
 for pb in bones:
     head = ao.matrix_world @ pb.head; h = (head[up] - lo[up]) / H
-    lateral = max(abs(head[i] - cx[i]) for i in range(3) if i != up)  # crude: distance from body axis in the horizontal plane
+    lateral = abs(head[side] - axis_c[side])  # crude: distance from body axis in the horizontal plane
+    reg_ = "core" if (h > 0.78 and lateral < 0.12) or (lateral < 0.1 * H / 2 and 0.45 < h <= 0.78) else "limb"; ang = CORE_ANGLE if reg_ == "core" else ANGLE
     for axis, an in ((0, "X"), (2, "Z")):
         for sgn in (1, -1):
             for q in ao.pose.bones: q.rotation_euler = (0, 0, 0)
-            e = [0, 0, 0]; e[axis] = math.radians(ANGLE) * sgn; pb.rotation_euler = Euler(e, "XYZ"); bpy.context.view_layer.update()
+            e = [0, 0, 0]; e[axis] = math.radians(ang) * sgn; pb.rotation_euler = Euler(e, "XYZ"); bpy.context.view_layer.update()
             W = weld(ev()); L = np.linalg.norm(W[E[:, 0]] - W[E[:, 1]], axis=1); r = L[ok] / L0[ok]
             col = float(((area(W, Tw) < 0.10 * A0) & (A0 > 1e-10)).mean() * 100); v = vol(W, Tw) / vol0
             p999 = float(np.percentile(r, 99.9)); res.append({"bone": pb.name, "axis": an + ("+" if sgn > 0 else "-"), "height_frac": round(float(h), 3), "lateral_m": round(float(lateral), 3),
@@ -50,6 +54,6 @@ byreg = {}
 for r in res: byreg.setdefault(region(r), []).append(r)
 summ = {k: {"poses": len(v), "failed": sum(not x["pass"] for x in v), "worst_stretch_p999": max(x["edge_stretch_p999"] for x in v), "median_stretch_p999": round(float(np.median([x["edge_stretch_p999"] for x in v])), 3)} for k, v in byreg.items()}
 tot = len(res); bad = sum(not r["pass"] for r in res)
-out = {"file": src, "angle_deg": ANGLE, "limits": LIMITS, "bones_tested": len(bones), "poses": tot, "failed": bad, "pass_rate": round(1 - bad / tot, 3) if tot else None,
+out = {"file": src, "angle_deg": ANGLE, "core_angle_deg": CORE_ANGLE, "limits": LIMITS, "bones_tested": len(bones), "poses": tot, "failed": bad, "pass_rate": round(1 - bad / tot, 3) if tot else None,
        "welded_vertices": int(len(first)), "edges": int(len(E)), "by_region": summ, "median_stretch_p999": round(float(np.median([r["edge_stretch_p999"] for r in res])), 3), "worst": sorted(res, key=lambda r: -r["edge_stretch_p999"])[:8], "results": res}
 json.dump(out, open(outp, "w"), indent=1); print("DEFORM_JSON", json.dumps({k: out[k] for k in ("bones_tested", "poses", "failed", "pass_rate", "median_stretch_p999", "by_region")}))
