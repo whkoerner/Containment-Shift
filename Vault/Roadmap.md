@@ -33,7 +33,7 @@ Bulk asset production stays **paused** until the P0 quality gates pass. Targeted
 | 4 | Unity per-LOD material assignment | IMP | LOCAL Playground 2026-12-19: four separate materials, textures land correctly on every LOD of CS-0010 (screenshots). Not yet URP. |
 | 4 | Decimation (quadric, fail-closed) | IMP | LOCAL: targets hit exactly (35000/17998/7000/1998). Fallback stall is a blocker. Tolerance tightened to 10%. |
 | 4 | AO bake LOD-independent | IMP | Root cause found from Playground screenshots (AO 102/64/54/41 across LODs). Fixed and verified in Unity (before/after). Regression test. |
-| 4 | Texture baking: CS-0009 ray misses (~5% black in islands) | NOT | Next P1 item. |
+| 4 | Texture baking: ray misses | IMP | CS-0009's black texels are genuine dark colour. Real misses (<=0.54%) are measured per LOD, escalated, filled, and block above 2%. LOCAL: CS-0009 passes technical QA; Unity shows it correct on all LODs. |
 | 4 | UV quality for noisy/fur sources (CS-0010 6-13% coverage, micro-islands) | PART | Detected and blocked (`uv_coverage_low`). Not yet fixed. |
 | 4 | Geometry refinement (shard-like TRELLIS fur surfaces) | PART | Smooth-shading fallback only. Remeshing/retopo evaluation not started. |
 | 5 | Reprocessing without regeneration | IMP | `/api/jobs/reprocess_source` (LOCAL, 3 jobs tonight, about 40 s each). `app/reprocess.py` (refined-pN, history). |
@@ -60,7 +60,7 @@ Bulk asset production stays **paused** until the P0 quality gates pass. Targeted
 | 40 | First checkpoint acceptance (12 criteria) | PART | Done: 1, 2, 3, 6. Partly: 4 (CS-0010 only), 5 (sandbox suite plus LOCAL diagnostics). Open: 7-12. |
 
 ## Next, in dependency order
-1. P1: reproduce and fix the CS-0009 bake ray misses (fixture, root cause, regression test, reprocess on the laptop).
+1. ~~P1: CS-0009 bake misses~~ done 02:20 (misattribution; miss handling implemented and verified LOCAL). Follow-ups: reprocess must carry concept dimensions; forward-axis normalisation.
 2. P1/P2: a UV strategy for noisy/fur sources (micro-islands, then coverage). Measure on CS-0010 and CS-0009.
 3. P2 (owner's P2): Studio UI for reprocess, versions and QC; reprocess CS-0002 (Bellows) so its LODs get their own maps.
 4. P3 foundation (owner's overnight priority, in parallel once P1 is stable): recipe format + FTS5 retrieval over the vault, then a minimal local developer loop on an isolated `localdev/*` worktree, reusing Astra's #21 trial harness. One bounded task: compile, test, commit, morning report. Never merges.
