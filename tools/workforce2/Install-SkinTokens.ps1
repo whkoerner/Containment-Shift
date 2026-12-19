@@ -40,7 +40,7 @@ Run 'git' @('-C', $repo, 'fetch', '--quiet', 'origin') | Out-Null
 Run 'git' @('-C', $repo, 'checkout', '--quiet', '--detach', $Commit) | Out-Null
 $head = (& git -C $repo rev-parse HEAD).Trim(); L "HEAD $head"; if ($head -ne $Commit) { Fail "checkout is $head, wanted $Commit" }
 $patch = Join-Path $root 'providers\skintokens\sdpa-fallback.patch'
-Run 'git' @('-C', $repo, 'checkout', '--quiet', '--', 'src/model/skin_vae_model.py', 'src/model/tokenrig.py', 'src/server/spec.py') | Out-Null
+Run 'git' @('-C', $repo, 'checkout', '--quiet', '--', 'src/model/skin_vae_model.py', 'src/model/tokenrig.py', 'src/server/spec.py', 'src/server/bpy_server.py') | Out-Null
 if ((Run 'git' @('-C', $repo, 'apply', '--whitespace=nowarn', $patch)) -ne 0) { Fail 'could not apply sdpa-fallback.patch' }
 L 'applied sdpa-fallback.patch (no flash-attn wheel on Windows; PyTorch SDPA used instead)'
 

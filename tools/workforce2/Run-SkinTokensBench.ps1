@@ -8,7 +8,7 @@ $log = Join-Path $out 'bench.log'
 if (-not (Test-Path $py)) { "venv missing - run Install-SkinTokens.ps1 first" | Tee-Object -FilePath $log; exit 1 }
 # SkinTokens imports scipy/requests/tqdm but does not list them in requirements.txt (found by scanning its imports). Install into the isolated venv only; torch stays pinned.
 # re-apply Studio's patch from a clean upstream copy of the patched files every run (idempotent; picks up patch updates)
-& git -C $repo checkout --quiet -- src/model/skin_vae_model.py src/model/tokenrig.py src/server/spec.py 2>&1 | Tee-Object -FilePath $log -Append
+& git -C $repo checkout --quiet -- src/model/skin_vae_model.py src/model/tokenrig.py src/server/spec.py src/server/bpy_server.py 2>&1 | Tee-Object -FilePath $log -Append
 & git -C $repo apply --whitespace=nowarn (Join-Path $root 'providers\skintokens\sdpa-fallback.patch') 2>&1 | Tee-Object -FilePath $log -Append
 if ($LASTEXITCODE -ne 0) { "PATCH FAILED - benchmark not started." | Tee-Object -FilePath $log -Append; exit 1 }
 "patch applied (flash-attn -> PyTorch SDPA fallbacks incl. transformers attn_implementation)" | Tee-Object -FilePath $log -Append

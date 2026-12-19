@@ -1,5 +1,6 @@
 """Inner process: run SkinTokens demo.py once for one mesh and print one JSON line with measured peaks. Run with the provider venv python, cwd = SkinTokens repo."""
-import sys, os, json, time, runpy, ctypes, ctypes.wintypes as wt
+import sys, os, json, time, runpy, ctypes
+if os.name == 'nt': import ctypes.wintypes as wt
 sys.path.insert(0, os.getcwd())  # runpy.run_path does not add the script dir; demo.py imports src.*
 t0 = time.time(); res = {"ok": False}
 def peak_ws_mb():
@@ -10,7 +11,7 @@ try:
     import torch
     inp, out = sys.argv[1], sys.argv[2]; extra = sys.argv[3:]
     sys.argv = ["demo.py", "--input", inp, "--output", out] + extra
-    torch.cuda.reset_peak_memory_stats()
+    if torch.cuda.is_available(): torch.cuda.reset_peak_memory_stats()
     try: runpy.run_path("demo.py", run_name="__main__")
     except SystemExit as e:
         if e.code not in (0, None): raise
@@ -21,5 +22,6 @@ res["seconds"] = round(time.time() - t0, 1)
 try:
     res["torch_peak_allocated_mb"] = round(torch.cuda.max_memory_allocated() / 2**20); res["torch_peak_reserved_mb"] = round(torch.cuda.max_memory_reserved() / 2**20)
 except Exception: pass
-res["peak_working_set_mb"] = peak_ws_mb()
+try: res["peak_working_set_mb"] = peak_ws_mb() if os.name == "nt" else __import__("resource").getrusage(__import__("resource").RUSAGE_SELF).ru_maxrss // 1024
+except Exception: pass
 print("RESULT_JSON " + json.dumps(res), flush=True)

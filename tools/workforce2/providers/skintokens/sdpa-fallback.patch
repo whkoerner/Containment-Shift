@@ -61,10 +61,32 @@ index ab35e3f..fc4e9af 100755
          
          self.output_proj = nn.Sequential(
              nn.Linear(self.mesh_encoder.width, self.hidden_size),
+diff --git a/src/server/bpy_server.py b/src/server/bpy_server.py
+index 913eac2..e5316f5 100755
+--- a/src/server/bpy_server.py
++++ b/src/server/bpy_server.py
+@@ -61,7 +61,7 @@ def run():
+         response.content_type = 'application/octet-stream'  # type: ignore
+         return payload
+     
+-    def run_server(): bottle.run(app, host='0.0.0.0', port=BPY_PORT, server='tornado')
++    def run_server(): bottle.run(app, host='127.0.0.1', port=BPY_PORT, server='tornado')  # Studio patch: never expose the helper beyond this machine
+     threading.Thread(target=run_server, daemon=False).start()
+     
+     while True:
 diff --git a/src/server/spec.py b/src/server/spec.py
-index f2ca6d7..f4ed4b3 100755
+index f2ca6d7..4ff4f01 100755
 --- a/src/server/spec.py
 +++ b/src/server/spec.py
+@@ -14,7 +14,7 @@ SERVER = f"http://localhost:{PORT}"
+ TMP_CKPT_DIR = "./tmp_ckpt"
+ 
+ BPY_PORT = 59876
+-BPY_SERVER = f"http://localhost:{BPY_PORT}"
++BPY_SERVER = f"http://127.0.0.1:{BPY_PORT}"  # Studio patch: helper is bound to 127.0.0.1 only
+ 
+ @dataclass
+ class TensorPacket:
 @@ -76,7 +76,7 @@ def get_model(
          a = AutoModel.from_pretrained(
              hf_path,
