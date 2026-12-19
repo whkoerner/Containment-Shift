@@ -11,7 +11,8 @@ play() {
   grep -E 'FIELD|Exception|Error|rejected' "$log" | tail -18 | while read -r line; do echo "::notice title=Field::$line"; done || true
   test "$code" = 0 && grep -Eq 'FIELD (HOST|PEER) PASS' "$log"
 }
-play solo
+play solo -restart
+play timeout -fieldTimeout
 play host -four -repair & host=$!
 sleep 4
 peers=()

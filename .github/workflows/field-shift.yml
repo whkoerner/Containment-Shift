@@ -1,7 +1,7 @@
 name: Field Shift validation
 on:
   push:
-    branches: [astra/field-shift]
+    branches: [astra/field-shift, sol/gameplay-backbone]
     paths: ['Assets/**', '.github/workflows/field-shift.yml', 'tools/field/**']
   workflow_dispatch:
 permissions:
