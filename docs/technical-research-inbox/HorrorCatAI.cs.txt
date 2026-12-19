@@ -1,0 +1,172 @@
+// Owner-supplied experimental reference. Uncompiled, untested; not production code.
+using UnityEngine;
+using UnityEngine.AI;
+
+[RequireComponent(typeof(NavMeshAgent))]
+public class HorrorCatAI : MonoBehaviour
+{
+    public enum AIState { CuteWander, Stalking, Transforming, Chasing, FrozenStare }
+
+    [Header("References")]
+    public Transform playerCamera;
+    public CuteToHorrorCatController transformController;
+    public ProceduralSpiderWalk spiderWalk;
+    public Animator animator;
+
+    [Header("State & Distances")]
+    public AIState currentState = AIState.CuteWander;
+    public float stalkTriggerRange = 14f;
+    public float transformTriggerRange = 6.5f;
+    public float attackRange = 1.6f;
+
+    [Header("Speeds")]
+    public float cuteWanderSpeed = 1.4f;
+    public float stalkSpeed = 3.2f;
+    public float chaseSpeed = 6.8f;
+
+    [Header("Vision & Line of Sight")]
+    [Range(0f, 180f)] public float playerFOV = 65f;
+    public LayerMask obstacleMask;
+
+    private NavMeshAgent _agent;
+    private float _wanderTimer;
+
+    void Start()
+    {
+        _agent = GetComponent<NavMeshAgent>();
+        if (playerCamera == null && Camera.main != null)
+            playerCamera = Camera.main.transform;
+    }
+
+    void Update()
+    {
+        if (playerCamera == null) return;
+
+        float distToPlayer = Vector3.Distance(transform.position, playerCamera.position);
+        bool playerLookingAtMe = IsInPlayerView();
+
+        switch (currentState)
+        {
+            case AIState.CuteWander:
+                HandleCuteWander(distToPlayer);
+                break;
+
+            case AIState.Stalking:
+                HandleStalking(distToPlayer, playerLookingAtMe);
+                break;
+
+            case AIState.Transforming:
+                HandleTransforming();
+                break;
+
+            case AIState.FrozenStare:
+                HandleFrozenStare(distToPlayer, playerLookingAtMe);
+                break;
+
+            case AIState.Chasing:
+                HandleChasing(distToPlayer);
+                break;
+        }
+    }
+
+    void HandleCuteWander(float dist)
+    {
+        _agent.speed = cuteWanderSpeed;
+        _wanderTimer -= Time.deltaTime;
+
+        if (_wanderTimer <= 0f)
+        {
+            Vector3 randomDir = Random.insideUnitSphere * 5f + transform.position;
+            if (NavMesh.SamplePosition(randomDir, out NavMeshHit hit, 5f, NavMesh.AllAreas))
+                _agent.SetDestination(hit.position);
+
+            _wanderTimer = Random.Range(2.5f, 5f);
+        }
+
+        // Switch to silent stalking once player enters range
+        if (dist <= stalkTriggerRange)
+            currentState = AIState.Stalking;
+    }
+
+    void HandleStalking(float dist, bool playerLooking)
+    {
+        // Creepy behavior: freeze and act innocent if the player turns around
+        if (playerLooking)
+        {
+            _agent.isStopped = true;
+            LookAtPlayerFlat();
+            return;
+        }
+
+        // Creep closer only while the player's back is turned
+        _agent.isStopped = false;
+        _agent.speed = stalkSpeed;
+        _agent.SetDestination(playerCamera.position);
+
+        if (dist <= transformTriggerRange)
+        {
+            _agent.isStopped = true;
+            transformController.TriggerTransform(true);
+            currentState = AIState.Transforming;
+        }
+    }
+
+    void HandleTransforming()
+    {
+        LookAtPlayerFlat();
+
+        // Wait until blendshape & bone stretching finish before moving
+        if (transformController.monsterAmount >= 0.95f)
+        {
+            if (animator != null) animator.enabled = false;
+            if (spiderWalk != null) spiderWalk.enabled = true;
+            currentState = AIState.FrozenStare;
+        }
+    }
+
+    void HandleFrozenStare(float dist, bool playerLooking)
+    {
+        // Uncanny pause: stare silently while looked at, then burst into a sprint
+        LookAtPlayerFlat();
+        if (!playerLooking || dist < transformTriggerRange * 0.65f)
+        {
+            _agent.isStopped = false;
+            currentState = AIState.Chasing;
+        }
+    }
+
+    void HandleChasing(float dist)
+    {
+        _agent.isStopped = false;
+        _agent.speed = chaseSpeed;
+        _agent.SetDestination(playerCamera.position);
+
+        if (dist <= attackRange)
+        {
+            // Trigger lunge / jump-scare event here
+            Debug.Log("Horror Cat Lunge!");
+        }
+    }
+
+    bool IsInPlayerView()
+    {
+        Vector3 dirToCat = (transform.position + Vector3.up * 0.4f - playerCamera.position).normalized;
+        float angle = Vector3.Angle(playerCamera.forward, dirToCat);
+
+        if (angle > playerFOV) return false;
+
+        // Check that walls aren't blocking the player's view
+        float dist = Vector3.Distance(playerCamera.position, transform.position);
+        if (Physics.Raycast(playerCamera.position, dirToCat, dist, obstacleMask))
+            return false;
+
+        return true;
+    }
+
+    void LookAtPlayerFlat()
+    {
+        Vector3 flatTarget = new Vector3(playerCamera.position.x, transform.position.y, playerCamera.position.z);
+        Quaternion targetRot = Quaternion.LookRotation((flatTarget - transform.position).normalized);
+        transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, Time.deltaTime * 8f);
+    }
+}
