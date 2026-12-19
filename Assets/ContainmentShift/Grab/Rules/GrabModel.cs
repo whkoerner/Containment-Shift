@@ -114,10 +114,10 @@ namespace ContainmentShift.Grab
         }
 
         /// <summary>Session restart: no holder, revision 0, no cooldown.</summary>
-        public void Reset()
+        public void Reset(uint revision = 0)
         {
             Holder = NoHolder;
-            Revision = 0;
+            Revision = revision;
             lastReleaseTime = double.NegativeInfinity;
             LastReleaseReason = ReleaseReason.Reset;
         }

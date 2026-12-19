@@ -66,6 +66,7 @@ namespace ContainmentShift.Door
 
         public bool IsOpen => state.Value.IsOpen;
         public uint Revision => state.Value.Revision;
+        public Func<bool> CanToggle { private get; set; }
         public string Prompt => IsOpen ? "close door" : "open door";
         public Vector3 InteractionPosition => (interactionPoint != null ? interactionPoint : transform).position;
 
@@ -116,7 +117,7 @@ namespace ContainmentShift.Door
 
         private void HandleToggleRequest(ulong senderClientId, uint expectedRevision)
         {
-            if (!IsServer || model == null) return;
+            if (!IsServer || model == null || CanToggle?.Invoke() == false) return;
 
             if (!NetworkManager.ConnectedClients.TryGetValue(senderClientId, out NetworkClient client) ||
                 client.PlayerObject == null)
@@ -140,6 +141,13 @@ namespace ContainmentShift.Door
                 return;
             }
 
+            state.Value = new DoorState { IsOpen = model.IsOpen, Revision = model.Revision };
+        }
+
+        public void ResetForShift()
+        {
+            if (!IsServer || model == null) return;
+            model = new DoorModel(startsOpen, minToggleSeconds, unchecked(model.Revision + 1u));
             state.Value = new DoorState { IsOpen = model.IsOpen, Revision = model.Revision };
         }
 

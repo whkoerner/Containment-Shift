@@ -87,6 +87,7 @@ namespace ContainmentShift.Grab
         public bool Eligible => eligible;
         public bool Liftable => eligible && Mass <= maxLiftMass;
         public float MaxReach => maxReach;
+        public Func<bool> CanGrab { private get; set; }
         public string DisplayName => string.IsNullOrEmpty(displayName) ? name : displayName;
         public Rigidbody Body => body;
 
@@ -119,12 +120,7 @@ namespace ContainmentShift.Grab
                 lease = new GrabLease(settings);
                 ForgetHolder();
                 // A new session starts from the authored pose with no holder (restart clears obsolete ownership).
-                body.linearVelocity = Vector3.zero;
-                body.angularVelocity = Vector3.zero;
-                body.useGravity = true;
-                transform.SetPositionAndRotation(startPosition, startRotation);
-                body.position = startPosition;
-                body.rotation = startRotation;
+                RestoreAuthoredPose();
                 state.Value = new GrabState { Holder = GrabLease.NoHolder, Revision = 0, LastReason = (byte)ReleaseReason.Reset };
                 NetworkManager.OnClientDisconnectCallback += HandleClientDisconnect;
             }
@@ -141,6 +137,29 @@ namespace ContainmentShift.Grab
             }
             lease = null;
             pendingGrabs.Clear();
+        }
+
+        public void ResetForShift()
+        {
+            if (!IsServer || lease == null) return;
+            ForgetHolder();
+            pendingGrabs.Clear();
+            hasHolderAim = false;
+            leashSeconds = 0f;
+            lease.Reset(unchecked(lease.Revision + 1u));
+            RestoreAuthoredPose();
+            GetComponent<Unity.Netcode.Components.NetworkTransform>()?.Teleport(startPosition, startRotation, transform.localScale);
+            Publish();
+        }
+
+        private void RestoreAuthoredPose()
+        {
+            body.linearVelocity = Vector3.zero;
+            body.angularVelocity = Vector3.zero;
+            body.useGravity = true;
+            transform.SetPositionAndRotation(startPosition, startRotation);
+            body.position = startPosition;
+            body.rotation = startRotation;
         }
 
         // ------------------------------------------------------------------ requests (any peer)
@@ -204,7 +223,7 @@ namespace ContainmentShift.Grab
 
         private void EnqueueGrab(ulong sender, uint expectedRevision)
         {
-            if (!IsServer || lease == null) return;
+            if (!IsServer || lease == null || CanGrab?.Invoke() == false) return;
             var request = new GrabRequest { Sender = sender, ExpectedRevision = expectedRevision };
             if (NetworkManager.ConnectedClients.TryGetValue(sender, out NetworkClient client) && client.PlayerObject != null)
             {
@@ -221,6 +240,11 @@ namespace ContainmentShift.Grab
         private void Update()
         {
             if (!IsServer || lease == null || pendingGrabs.Count == 0) return;
+            if (CanGrab?.Invoke() == false)
+            {
+                pendingGrabs.Clear();
+                return;
+            }
             bool contested = pendingGrabs.Count > 1;
             GrabArbiter.Resolve(lease, pendingGrabs, NetworkManager.ServerTime.Time, outcomes);
             foreach (var o in outcomes)

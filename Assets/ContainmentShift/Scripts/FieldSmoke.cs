@@ -17,7 +17,9 @@ public sealed partial class FieldShift
         Application.runInBackground = true;
         var manager = Unity.Netcode.NetworkManager.Singleton;
         bool join = args.Contains("-peer");
-        if (!(join ? manager.StartClient() : manager.StartHost())) { Application.Quit(1); yield break; }
+        bool solo = args.Contains("-solo");
+        bool started = join ? manager.StartClient() : manager.GetComponent<CoopNetworkDebugUI>().StartHost(solo);
+        if (!started) { Application.Quit(1); yield break; }
         yield return new WaitUntil(() => Ready && tracked);
         if (join)
         {
@@ -31,16 +33,25 @@ public sealed partial class FieldShift
                 Debug.Log("FIELD rejoined "+manager.LocalClientId);
             }
             // A peer in the lobby cannot remotely fix a valve or extract.
-            UseRpc((int)CoolingIntent.OpenBypass,reading.Value.Rev,hash);
-            UseRpc(Exit,reading.Value.Rev,hash);
+            UseRpc((int)CoolingIntent.OpenBypass,reading.Value.Rev,hash,reading.Value.Number);
+            UseRpc(Exit,reading.Value.Rev,hash,reading.Value.Number);
             yield return new WaitUntil(() => reading.Value.Complete);
             yield return new WaitForSecondsRealtime(.3f);
             var hostAvatar=FindObjectsByType<CoopPlayerMotor>(FindObjectsSortMode.None).FirstOrDefault(m=>m.OwnerClientId==0);
             if (reading.Value.Damage || reading.Value.Alarms!=0 || reading.Value.Kit ||
+                reading.Value.ShiftFlux < 150 || reading.Value.BankedFlux != reading.Value.ShiftFlux ||
+                reading.Value.QuotaProgress != reading.Value.ShiftFlux || reading.Value.ShiftsRemaining != 2 ||
                 !FindFirstObjectByType<NetworkedDoor>().IsOpen ||
                 !hostAvatar ||
                 RoomAt(hostAvatar.transform.position)!=run.Layout.Extraction)
             { Debug.LogError("FIELD replica mismatch"); Application.Quit(9); yield break; }
+            long banked = reading.Value.BankedFlux;
+            yield return new WaitUntil(() => localShift == 2 && reading.Value.Phase == ShiftPhase.Active);
+            var own = manager.LocalClient.PlayerObject;
+            if (reading.Value.BankedFlux != banked || reading.Value.ShiftFlux != 0 ||
+                RoomAt(own.transform.position) != run.Layout.Entry ||
+                FindFirstObjectByType<NetworkedDoor>().IsOpen)
+            { Debug.LogError("FIELD peer restart mismatch"); Application.Quit(16); yield break; }
             Debug.Log("FIELD PEER PASS " + reading.Value.Rev);
             yield return new WaitForSecondsRealtime(1);
             Application.Quit(0);
@@ -50,6 +61,18 @@ public sealed partial class FieldShift
         {
             yield return new WaitUntil(() => manager.ConnectedClients.Count == 4);
             yield return new WaitForSecondsRealtime(.6f);
+        }
+        yield return new WaitUntil(BeginShift);
+        if (reading.Value.Mode != (solo ? ShiftMode.Solo : ShiftMode.Cooperative))
+        { Application.Quit(17); yield break; }
+        if (args.Contains("-fieldTimeout"))
+        {
+            yield return new WaitUntil(() => reading.Value.Phase == ShiftPhase.Failed);
+            if (reading.Value.BankedFlux != 0 || reading.Value.ShiftsRemaining != 2 || !PrepareNextShift())
+            { Application.Quit(12); yield break; }
+            Debug.Log("FIELD HOST PASS timeout and preparation");
+            Application.Quit(0);
+            yield break;
         }
         var cc = manager.LocalClient.PlayerObject.GetComponent<CharacterController>();
         var nav=new FieldPaths(run.Layout);
@@ -84,11 +107,11 @@ public sealed partial class FieldShift
             var item=run.Stations[kind];
             var rect=run.Layout.Rooms[item.Room].Rect;
             Walk(rect.X+item.AccessX,rect.Z+item.AccessZ);
-            UseRpc((int)action,reading.Value.Rev,hash);
+            UseRpc((int)action,reading.Value.Rev,hash,reading.Value.Number);
         }
         yield return new WaitUntil(() => run.State.ProcessTripped);
         long before=reading.Value.Rev;
-        UseRpc((int)CoolingIntent.OpenBypass,before,hash);
+        UseRpc((int)CoolingIntent.OpenBypass,before,hash,reading.Value.Number);
         yield return new WaitForSecondsRealtime(.3f);
         if (reading.Value.Rev!=before) { Application.Quit(2); yield break; }
         Walk(-1,-3);
@@ -120,9 +143,29 @@ public sealed partial class FieldShift
         At(CoolingIntent.ResetProcess);
         yield return new WaitForSecondsRealtime(.5f);
         Walk(12,-21);
-        UseRpc(Exit,reading.Value.Rev,hash);
+        UseRpc(Exit,reading.Value.Rev,hash,reading.Value.Number);
         yield return new WaitForSecondsRealtime(2);
         if (!reading.Value.Complete || reading.Value.Damage==repair) { Application.Quit(8); yield break; }
+        if (args.Contains("-restart"))
+        {
+            long banked = reading.Value.BankedFlux;
+            int previousShift = reading.Value.Number;
+            if (banked <= 0 || !PrepareNextShift()) { Application.Quit(13); yield break; }
+            yield return new WaitUntil(() => localShift == previousShift + 1);
+            if (reading.Value.Phase != ShiftPhase.Preparing || reading.Value.BankedFlux != banked ||
+                !reading.Value.Damage || reading.Value.Kit || door.IsOpen || prop.IsHeld ||
+                RoomAt(cc.transform.position) != run.Layout.Entry)
+            { Application.Quit(14); yield break; }
+            if (args.Contains("-four") && manager.ConnectedClients.Count != 4)
+            { Application.Quit(18); yield break; }
+            yield return new WaitUntil(BeginShift);
+            Walk(-1,-3);
+            UseRpc(Exit, reading.Value.Rev, hash, previousShift);
+            if (reading.Value.Phase != ShiftPhase.Active || reading.Value.BankedFlux != banked)
+            { Application.Quit(15); yield break; }
+            Debug.Log("FIELD restarted with bank and fresh machinery");
+            if (args.Contains("-four")) yield return new WaitForSecondsRealtime(2);
+        }
         Debug.Log("FIELD HOST PASS repair="+repair);
         Application.Quit(0);
     }

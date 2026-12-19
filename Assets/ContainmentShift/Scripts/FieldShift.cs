@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using ContainmentShift.Door;
+using ContainmentShift.Grab;
 using ContainmentShift.ProcGen;
 using ContainmentShift.ProcGen.Unity;
 using Unity.Netcode;
@@ -12,15 +14,32 @@ public struct ShiftReading : INetworkSerializable, IEquatable<ShiftReading>
     public ulong Hash;
     public long Rev, Tick;
     public int Heat, Flow, Spill, Alarms, Route;
-    public bool Kit, Damage, Power, Complete;
+    public bool Kit, Damage, Power, Stable;
+    public ShiftPhase Phase;
+    public ShiftMode Mode;
+    public QuotaResult Quota;
+    public int Number, RemainingTicks, ShiftFlux, QuotaProgress, ShiftsRemaining;
+    public long BankedFlux;
+    public bool Complete => Phase == ShiftPhase.Extracted;
     public void NetworkSerialize<T>(BufferSerializer<T> s) where T : IReaderWriter
     {
         s.SerializeValue(ref Hash); s.SerializeValue(ref Rev); s.SerializeValue(ref Tick);
         s.SerializeValue(ref Heat); s.SerializeValue(ref Flow); s.SerializeValue(ref Spill);
         s.SerializeValue(ref Alarms); s.SerializeValue(ref Route); s.SerializeValue(ref Kit);
-        s.SerializeValue(ref Damage); s.SerializeValue(ref Power); s.SerializeValue(ref Complete);
+        s.SerializeValue(ref Damage); s.SerializeValue(ref Power); s.SerializeValue(ref Stable);
+        s.SerializeValue(ref Phase); s.SerializeValue(ref Mode); s.SerializeValue(ref Quota);
+        s.SerializeValue(ref Number); s.SerializeValue(ref RemainingTicks); s.SerializeValue(ref ShiftFlux);
+        s.SerializeValue(ref QuotaProgress); s.SerializeValue(ref ShiftsRemaining); s.SerializeValue(ref BankedFlux);
     }
-    public bool Equals(ShiftReading b) => Hash == b.Hash && Tick == b.Tick && Rev == b.Rev && Complete == b.Complete;
+    public bool Equals(ShiftReading other) =>
+        Hash == other.Hash && Rev == other.Rev && Tick == other.Tick &&
+        Heat == other.Heat && Flow == other.Flow && Spill == other.Spill &&
+        Alarms == other.Alarms && Route == other.Route && Kit == other.Kit &&
+        Damage == other.Damage && Power == other.Power && Stable == other.Stable &&
+        Phase == other.Phase && Mode == other.Mode && Quota == other.Quota &&
+        Number == other.Number && RemainingTicks == other.RemainingTicks &&
+        ShiftFlux == other.ShiftFlux && QuotaProgress == other.QuotaProgress &&
+        ShiftsRemaining == other.ShiftsRemaining && BankedFlux == other.BankedFlux;
 }
 
 // Fixed site so that all peers use the same in-scene network IDs. No client supplies a target position.
@@ -30,7 +49,13 @@ public sealed partial class FieldShift : NetworkBehaviour
     const int Exit = 100;
     readonly NetworkVariable<ShiftReading> reading = new NetworkVariable<ShiftReading>();
     readonly Dictionary<CoolingNodeKind, Collider> stations = new Dictionary<CoolingNodeKind, Collider>();
-    ShiftRun run;
+    ShiftRun siteRun;
+    ShiftLifecycle lifecycle;
+    ShiftRun run => lifecycle?.Run ?? siteRun;
+    NetworkedDoor shutter;
+    NetworkedGrabbable[] salvage;
+    int localShift;
+    public bool IsActiveShift => lifecycle?.Phase == ShiftPhase.Active;
     ProcGenDemo demo;
     Collider exit;
     ulong hash;
@@ -43,14 +68,17 @@ public sealed partial class FieldShift : NetworkBehaviour
     bool guideKit;
     void ConfigureSession()
     {
-        var manager=FindFirstObjectByType<Unity.Netcode.NetworkManager>();
+        var manager = FindFirstObjectByType<Unity.Netcode.NetworkManager>();
+        var menu = manager.GetComponent<CoopNetworkDebugUI>();
         manager.NetworkConfig.ConnectionApproval=true;
         manager.ConnectionApprovalCallback=(request,response) =>
         {
-            response.Approved=manager.ConnectedClients.Count < 4;
+            bool solo = menu && menu.SoloRequested;
+            response.Approved = request.ClientNetworkId == Unity.Netcode.NetworkManager.ServerClientId ||
+                (!solo && manager.ConnectedClients.Count < 4);
             response.CreatePlayerObject=response.Approved;
             response.Pending=false;
-            if(!response.Approved) response.Reason="Crew is full";
+            if(!response.Approved) response.Reason = solo ? "Solo session" : "Crew is full";
         };
     }
     bool Ready => IsSpawned && reading.Value.Hash == hash && hash != 0;
@@ -66,7 +94,8 @@ public sealed partial class FieldShift : NetworkBehaviour
         demo.SetFacility("1","pump_annex",Site);
         demo.Build();
         hash = Manifest.Hash(demo.Layout);
-        Bind();
+        siteRun = CreateRun();
+        BindStations();
         var r = run.Layout.Rooms[run.Layout.Extraction].Rect;
         var beacon = GameObject.CreatePrimitive(PrimitiveType.Cube);
         beacon.name = "Extraction";
@@ -74,10 +103,18 @@ public sealed partial class FieldShift : NetworkBehaviour
         beacon.transform.localScale = new Vector3(.65f,1.6f,.65f);
         exit = beacon.GetComponent<Collider>();
         Paint(exit, Color.green);
-        foreach(var prop in FindObjectsByType<ContainmentShift.Grab.NetworkedGrabbable>(FindObjectsSortMode.None))
-            Paint(prop.GetComponent<Collider>(), new Color(1,.55f,.12f));
-        foreach(var door in FindObjectsByType<ContainmentShift.Door.NetworkedDoor>(FindObjectsSortMode.None))
-            Paint(door.GetComponentInChildren<Collider>(), new Color(.12f,.5f,.65f));
+        salvage = FindObjectsByType<NetworkedGrabbable>(FindObjectsSortMode.None);
+        foreach (var prop in salvage)
+        {
+            Paint(prop.GetComponent<Collider>(), new Color(1, .55f, .12f));
+            prop.CanGrab = () => IsActiveShift;
+        }
+        shutter = FindFirstObjectByType<NetworkedDoor>();
+        if (shutter)
+        {
+            Paint(shutter.GetComponentInChildren<Collider>(), new Color(.12f, .5f, .65f));
+            shutter.CanToggle = () => IsActiveShift;
+        }
     }
 
     static void Paint(Collider c, Color color)
@@ -87,12 +124,17 @@ public sealed partial class FieldShift : NetworkBehaviour
         c.GetComponent<Renderer>().sharedMaterial = m;
     }
 
-    void Bind()
+    ShiftRun CreateRun()
     {
         if (ShiftRun.TryStart(demo.Layout, ProcGenProfileAsset.LoadDefault(),
-                item => Clear(stations.First(p => run.Stations[p.Key] == item).Value), out run) != CoolingPlanIssue.None)
+                item => Clear(stations.First(pair => run.Stations[pair.Key] == item).Value),
+                out var next) != CoolingPlanIssue.None)
             throw new InvalidOperationException("Unsupported cooling site");
-        if (stations.Count != 0) return;
+        return next;
+    }
+
+    void BindStations()
+    {
         var boxes = demo.GetComponentsInChildren<BoxCollider>();
         foreach (var pair in run.Stations)
         {
@@ -112,7 +154,50 @@ public sealed partial class FieldShift : NetworkBehaviour
         tracked = false;
         guideKit=false;
         elapsed = 0;
-        if (IsServer) { Bind(); Publish(); }
+        localShift = 0;
+        if (!IsServer) return;
+        var menu = NetworkManager.GetComponent<CoopNetworkDebugUI>();
+        var mode = menu && menu.SoloRequested ? ShiftMode.Solo : ShiftMode.Cooperative;
+        lifecycle = new ShiftLifecycle(mode, CreateRun(), FieldShiftTicks());
+        Publish();
+    }
+
+    int FieldShiftTicks()
+    {
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+        if (Environment.GetCommandLineArgs().Contains("-fieldTimeout"))
+            return 20;
+#endif
+        return ShiftLifecycle.DefaultShiftTicks;
+    }
+
+    public override void OnNetworkDespawn()
+    {
+        lifecycle = null;
+        tracked = false;
+        localShift = 0;
+        view = null;
+        base.OnNetworkDespawn();
+    }
+
+    bool BeginShift()
+    {
+        if (!IsServer || (shutter && (shutter.IsOpen || shutter.PoseErrorDegrees() > 1f))) return false;
+        if (!NetworkManager.ConnectedClientsList.All(client => client.PlayerObject &&
+            RoomAt(client.PlayerObject.transform.position) == run.Layout.Entry)) return false;
+        if (!lifecycle.TryBegin(lifecycle.Number)) return false;
+        elapsed = 0;
+        Publish();
+        return true;
+    }
+
+    bool PrepareNextShift()
+    {
+        if (!IsServer || !lifecycle.TryPrepareNext(lifecycle.Number, CreateRun)) return false;
+        if (shutter) shutter.ResetForShift();
+        foreach (var prop in salvage) prop.ResetForShift();
+        Publish();
+        return true;
     }
 
     void Publish()
@@ -120,7 +205,10 @@ public sealed partial class FieldShift : NetworkBehaviour
         var s = run.State;
         reading.Value = new ShiftReading { Hash=hash, Tick=s.Tick, Rev=s.Revision, Heat=s.StoredHeatJ,
             Flow=s.FlowMlPerTick*10, Spill=s.SpilledMl, Alarms=(int)s.Alarms, Route=(int)s.Routing,
-            Kit=s.HasRepairKit, Damage=s.MainDamaged, Power=s.PumpPowered, Complete=run.Outcome.HasValue };
+            Kit=s.HasRepairKit, Damage=s.MainDamaged, Power=s.PumpPowered, Stable=s.HasStableCooling,
+            Phase=lifecycle.Phase, Mode=lifecycle.Mode, Number=lifecycle.Number,
+            RemainingTicks=lifecycle.TicksRemaining, ShiftFlux=lifecycle.ShiftFlux, BankedFlux=lifecycle.BankedFlux,
+            QuotaProgress=lifecycle.QuotaProgress, ShiftsRemaining=lifecycle.ShiftsRemaining, Quota=lifecycle.Quota };
     }
 
     bool Clear(Collider target)
@@ -133,23 +221,23 @@ public sealed partial class FieldShift : NetworkBehaviour
     }
 
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-    void UseRpc(int action, long rev, ulong siteHash, RpcParams info=default)
+    void UseRpc(int action, long rev, ulong siteHash, int shift, RpcParams info=default)
     {
         var sender = info.Receive.SenderClientId;
-        if (!IsServer || hash!=siteHash || run.Outcome.HasValue || rev!=run.State.Revision ||
+        if (!IsServer || hash!=siteHash || !lifecycle.IsActive(shift) || rev!=run.State.Revision ||
             !NetworkManager.ConnectedClients.TryGetValue(sender,out var client) || !client.PlayerObject) return;
         var pos = client.PlayerObject.transform.position;
         eye = pos + Vector3.up*1.6f;
         int here = RoomAt(pos);
         if (here < 0) return;
         bool applied;
-        if (action == Exit) applied = here == run.Layout.Extraction && Clear(exit) && run.TryExtract(here);
+        if (action == Exit) applied = here == run.Layout.Extraction && Clear(exit) && lifecycle.TryExtract(shift, here);
         else
         {
             var intent = (CoolingIntent)action;
             if (!CoolingSimulation.TryGetTargetKind(intent,out var kind) ||
                 !run.Stations.TryGetValue(kind,out var item) || here!=item.Room) return;
-            applied = run.Operate(intent,rev)==CoolingCommandResult.Applied;
+            applied = lifecycle.Operate(shift, intent, rev)==CoolingCommandResult.Applied;
         }
         Debug.Log($"FIELD actor={sender} action={action} rev={rev} applied={applied}");
         if (applied && action==Exit) Publish();
@@ -166,24 +254,42 @@ public sealed partial class FieldShift : NetworkBehaviour
     void Update()
     {
         if (!IsSpawned) return;
-        if (IsServer && !run.Outcome.HasValue)
+        if (IsServer && IsActiveShift)
         {
-            elapsed += Time.deltaTime;
-            while (elapsed>=.1f) { elapsed-=.1f; run.Tick(); Publish(); }
+            const float tickSeconds = 1f / ShiftLifecycle.TicksPerSecond;
+            elapsed += Time.unscaledDeltaTime;
+            while (elapsed >= tickSeconds && IsActiveShift)
+            {
+                elapsed -= tickSeconds;
+                lifecycle.Tick();
+                Publish();
+            }
         }
         var player = NetworkManager.LocalClient?.PlayerObject;
         if (!Ready || !player) return;
-        if (!tracked)
+        var motor = player.GetComponent<CoopPlayerMotor>();
+        if (localShift != reading.Value.Number)
         {
-            view=player.GetComponentInChildren<Camera>(true);
-            if (view) player.transform.rotation=Quaternion.Euler(0,180,0);
-            tracked=true;
+            view = player.GetComponentInChildren<Camera>(true);
+            motor.ReturnToShiftEntry();
+            localShift = reading.Value.Number;
+            tracked = true;
+            guideKit = false;
             Debug.Log($"FIELD ready id={NetworkManager.LocalClientId} hash={hash:X} seed={run.Layout.FacilitySeed:X}");
         }
-        room=RoomAt(player.transform.position);
-        prompt="";
-        if (!view || !player.GetComponent<CoopPlayerMotor>().ControlsCaptured || reading.Value.Complete) return;
-        var kb=Keyboard.current;
+        room = RoomAt(player.transform.position);
+        prompt = "";
+        if (!view || !motor.ControlsCaptured) return;
+        var kb = Keyboard.current;
+        if (reading.Value.Phase != ShiftPhase.Active)
+        {
+            if (IsHost && kb != null && kb.rKey.wasPressedThisFrame)
+            {
+                if (reading.Value.Phase == ShiftPhase.Preparing) BeginShift();
+                else PrepareNextShift();
+            }
+            return;
+        }
         if(kb!=null && kb.kKey.wasPressedThisFrame) guideKit=!guideKit;
         if(reading.Value.Kit || !reading.Value.Damage) guideKit=false;
         if (kb==null || !Physics.Raycast(view.transform.position,view.transform.forward,out var hit,2.6f,~0,QueryTriggerInteraction.Ignore)) return;
@@ -213,7 +319,7 @@ public sealed partial class FieldShift : NetworkBehaviour
             prompt=reading.Value.Kit ? "Kit in team inventory" : "R   Collect team repair kit";
             if(kb.rKey.wasPressedThisFrame) act=(int)CoolingIntent.CollectKit;
         }
-        if(act>=0) UseRpc(act,reading.Value.Rev,hash);
+        if(act>=0) UseRpc(act,reading.Value.Rev,hash,reading.Value.Number);
     }
 
     void OnGUI()
@@ -221,8 +327,26 @@ public sealed partial class FieldShift : NetworkBehaviour
         if (!IsSpawned) return;
         if (!Ready) { GUI.Box(new Rect(310,20,320,40),"Waiting for matching facility hash"); return; }
         var s=reading.Value;
+        var panel = new Rect(Screen.width - 365, 12, 352, 168);
+        GUI.Box(panel, $"PUMP ANNEX  /  SHIFT {s.Number}   ROOM {room}");
+        string quota = s.Mode == ShiftMode.Solo ? "" :
+            $"\nQuota {s.QuotaProgress}/{ShiftLifecycle.ContractQuota}  ·  {s.ShiftsRemaining} shifts left" +
+            (s.Quota == QuotaResult.Pending ? "" : $"  ·  {s.Quota}");
+        if (s.Phase != ShiftPhase.Active)
+        {
+            string status = s.Phase == ShiftPhase.Preparing ? "PREPARATION  /  Entry airlock" :
+                s.Phase == ShiftPhase.Failed ? "SHIFT FAILED  /  Evacuation window expired" :
+                s.Damage ? "EXTRACTED  /  Bypass stabilized" : "EXTRACTED  /  Main repaired";
+            string action = s.Phase == ShiftPhase.Preparing
+                ? (IsHost ? "R  Start when the crew is in the airlock" : "Waiting for host to start")
+                : (IsHost ? "R  Prepare next shift" : "Waiting for host to prepare next shift");
+            GUI.Label(new Rect(panel.x + 12, 38, 330, 134),
+                $"{status}\nEarned {s.ShiftFlux} Flux  ·  Bank {s.BankedFlux}{quota}\n{action}\nEsc  Session menu");
+            return;
+        }
+
         var alarms=(CoolingAlarm)s.Alarms;
-        bool stable=alarms==CoolingAlarm.None;
+        bool stable=s.Stable;
         var kind=!s.Power ? CoolingNodeKind.Breaker : s.Route==(int)CoolantRouting.Closed ||
             (s.Damage && s.Route==(int)CoolantRouting.Main) ? CoolingNodeKind.Valve : CoolingNodeKind.Gauge;
         if(guideKit) { stable=false; kind=CoolingNodeKind.RepairKit; }
@@ -233,13 +357,11 @@ public sealed partial class FieldShift : NetworkBehaviour
             new Vector3(next.Start+next.Width*.5f,1,next.Line);
         string objective=guideKit ? "Yellow kit rack" : stable ? "Green extraction" : kind==CoolingNodeKind.Valve ? "Orange valve / bypass or repair" :
             kind==CoolingNodeKind.Gauge ? "Cyan gauge / cool and reset" : "Purple breaker / restore power";
-        var panel=new Rect(Screen.width-365,12,352,140);
-        GUI.Box(panel,"PUMP ANNEX    /    31       ROOM "+room);
-        GUI.Label(new Rect(panel.x+12,38,330,110),
-            $"{s.Heat} J     {s.Flow} mL/s     {(CoolantRouting)s.Route}\n{alarms}\n"+
-            (s.Complete ? (s.Damage ? "EXTRACTED   /   Bypass" : "EXTRACTED   /   Main repaired")+"\nEsc to disconnect" :
-            $"{objective}   [{goal}]\nK   /   toggle kit route     Team kit {s.Kit}\nE door or salvage     F throw"));
-        if (!view || !view.enabled || s.Complete) return;
+        int seconds = (s.RemainingTicks + ShiftLifecycle.TicksPerSecond - 1) / ShiftLifecycle.TicksPerSecond;
+        GUI.Label(new Rect(panel.x+12,38,330,135),
+            $"{s.Heat} J  ·  {s.Flow} mL/s  ·  {s.Spill} mL spilled\n{alarms}  ·  {seconds / 60}:{seconds % 60:00} remaining\n" +
+            $"{objective}  [{goal}]\nK  Toggle kit route  ·  Team kit {s.Kit}\nE  Door or salvage  ·  F  Throw");
+        if (!view || !view.enabled) return;
         var dir=view.transform.InverseTransformDirection(point-view.transform.position);
         float angle=Mathf.Atan2(dir.x,dir.z)*Mathf.Rad2Deg;
         GUI.Box(new Rect(Screen.width/2-100,45,200,28), (angle < -10 ? "LEFT " : angle>10 ? "RIGHT " : "AHEAD ")+

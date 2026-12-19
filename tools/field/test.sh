@@ -4,15 +4,26 @@ exe=build/Field/Field.x86_64
 chmod +x "$exe"
 mkdir -p field-logs
 play() {
-  local log="$PWD/field-logs/$1.log"
+  local scenario="$1"
+  local log="$PWD/field-logs/$scenario.log"
   shift
   local code=0
   timeout 90 "$exe" -batchmode -nographics -fieldSmoke -logFile "$log" "$@" || code=$?
-  grep -E 'FIELD|Exception|Error|rejected' "$log" | tail -18 | while read -r line; do echo "::notice title=Field::$line"; done || true
-  test "$code" = 0 && grep -Eq 'FIELD (HOST|PEER) PASS' "$log"
+  echo "::group::Field smoke $scenario (exit $code)"
+  grep -E '^(FIELD|.*Exception: FIELD|Error|.*rejected)' "$log" | tail -25 || true
+  echo "::endgroup::"
+  if [[ "$code" -eq 0 ]] && grep -Eq 'FIELD (HOST|PEER) PASS' "$log"; then
+    echo "::notice title=Field smoke::$scenario passed"
+    return 0
+  fi
+  local details
+  details="$(grep -E '^(FIELD|.*Exception: FIELD)' "$log" | tail -6 | paste -sd '|' - || true)"
+  echo "::error title=Field smoke::$scenario exited $code. $details"
+  return 1
 }
-play solo
-play host -four -repair & host=$!
+play solo -solo -restart
+play timeout -fieldTimeout
+play host -four -repair -restart & host=$!
 sleep 4
 peers=()
 play peer1 -peer -cycle & peers+=($!)

@@ -17,6 +17,7 @@ public sealed class CoopNetworkDebugUI : MonoBehaviour
 
     private NetworkManager networkManager;
     private UnityTransport transport;
+    public bool SoloRequested { get; private set; }
 
     private void Awake()
     {
@@ -39,6 +40,15 @@ public sealed class CoopNetworkDebugUI : MonoBehaviour
             waitingAudioListener.enabled = waiting;
     }
 
+    internal bool StartHost(bool solo)
+    {
+        SoloRequested = solo;
+        transport.SetConnectionData(address, (ushort)Mathf.Clamp(port, 1, 65535), solo ? "127.0.0.1" : "0.0.0.0");
+        bool started = networkManager.StartHost();
+        if (!started) Debug.LogError("StartHost failed.");
+        return started;
+    }
+
     private void OnGUI()
     {
         if (networkManager == null) return;
@@ -55,11 +65,12 @@ public sealed class CoopNetworkDebugUI : MonoBehaviour
 
         if (!networkManager.IsListening)
         {
-            if (GUILayout.Button("Start Solo / Host"))
+            if (FindFirstObjectByType<FieldShift>())
             {
-                transport.SetConnectionData(address, (ushort)Mathf.Clamp(port, 1, 65535), "0.0.0.0");
-                if (!networkManager.StartHost()) Debug.LogError("StartHost failed.");
+                if (GUILayout.Button("Start Solo")) StartHost(true);
+                if (GUILayout.Button("Host Crew")) StartHost(false);
             }
+            else if (GUILayout.Button("Start Solo / Host")) StartHost(false);
             if (GUILayout.Button("Join Local Host"))
             {
                 transport.SetConnectionData(address, (ushort)Mathf.Clamp(port, 1, 65535));

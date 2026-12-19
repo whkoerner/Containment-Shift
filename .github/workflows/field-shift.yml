@@ -1,7 +1,7 @@
 name: Field Shift validation
 on:
   push:
-    branches: [astra/field-shift]
+    branches: [astra/field-shift, sol/gameplay-backbone]
     paths: ['Assets/**', '.github/workflows/field-shift.yml', 'tools/field/**']
   workflow_dispatch:
 permissions:
@@ -108,14 +108,19 @@ jobs:
           customImage: unityci/editor:ubuntu-6000.6.7f1-windows-mono-3
           targetPlatform: StandaloneWindows64
           buildMethod: FieldShiftBuild.Windows
+          buildsPath: Builds
           versioning: None
       - name: Verify package layout
         run: |
-          test -s Builds/Windows/ContainmentShift.exe
-          test -s Builds/Windows/UnityPlayer.dll
-          test -d Builds/Windows/ContainmentShift_Data
-          cp tools/field/README.md Builds/Windows/README.md
-          echo "$GITHUB_SHA" > Builds/Windows/commit.txt
+          package=Builds/Windows
+          test -d "$package" || { echo "::error::Missing Windows output directory $package"; exit 1; }
+          sudo chown -R "$(id -u):$(id -g)" "$package"
+          for required_file in ContainmentShift.exe UnityPlayer.dll; do
+            test -s "$package/$required_file" || { echo "::error::Missing Windows file $required_file"; exit 1; }
+          done
+          test -d "$package/ContainmentShift_Data" || { echo "::error::Missing Unity player data"; exit 1; }
+          cp tools/field/README.md "$package/README.md"
+          echo "$GITHUB_SHA" > "$package/commit.txt"
       - uses: actions/upload-artifact@v4
         with:
           name: FieldShift-Windows-development
