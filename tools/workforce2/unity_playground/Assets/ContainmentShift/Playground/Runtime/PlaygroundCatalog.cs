@@ -15,7 +15,8 @@ namespace ContainmentShift.Playground
         public float heightM;
         public GameObject[] lods;      // LOD0 first
         public AnimationClip[] clips;
-        public Material material;
+        public Material material;      // LOD0 material (kept for older catalogs)
+        public Material[] lodMaterials; // one per LOD: each LOD has its own UV layout and maps
     }
 
     public class PlaygroundCatalog : MonoBehaviour

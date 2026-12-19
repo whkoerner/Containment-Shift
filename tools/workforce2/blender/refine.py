@@ -346,6 +346,23 @@ def build_lod_v2(hi, tris, name, size, outdir, attr, rep, sharp_deg, bake=True):
     return d, info
 
 
+def organize_scene(hi, lod0, lods, rep):
+    """Saved .blend opens clean: LOD0 visible; lower LODs and the high-poly source kept (eye icon / outliner) but hidden in viewport AND render,
+    each in a named collection so they can be inspected one at a time. Fixes overlapping LOD surfaces (z-fighting) in the viewport; does NOT change topology."""
+    sc = bpy.context.scene
+    def coll(name, objs, hide):
+        c = bpy.data.collections.get(name) or bpy.data.collections.new(name)
+        if c.name not in sc.collection.children: sc.collection.children.link(c)
+        for ob in objs:
+            for uc in list(ob.users_collection): uc.objects.unlink(ob)
+            c.objects.link(ob); ob.hide_viewport = False; ob.hide_set(hide); ob.hide_render = hide
+        return c
+    coll("LOD0 (visible)", [lod0], False); coll("LODs lower (hidden)", lods, True); coll("Source high-poly (hidden, preserved)", [hi], True)
+    vis = [ob.name for ob in sc.objects if ob.type == "MESH" and ob.visible_get()]
+    rep["blend_state"] = {"visible_meshes": vis, "hidden_lods": [l.name for l in lods], "source": hi.name, "ok": vis == [lod0.name]}
+    return vis
+
+
 def render_previews(objs, outdir, tag):
     sc = bpy.context.scene
     for x in [x for x in bpy.data.objects if x.type in ("CAMERA", "LIGHT")]: bpy.data.objects.remove(x)
@@ -400,7 +417,7 @@ def main():
                        "texture": info0.get("basecolor"), "normal_map": info0.get("normal"), "texture_size": size, "sharp_edges": info0["sharp_edges"]}
         rep["high_poly_reference_triangles"] = tri_count(o)
         for i, r in enumerate(req.get("lod_ratios", [0.5, 0.2]), start=1):
-            lsize = max(512, size >> i)
+            lsize = max(min(size, 512), size >> i)
             l, info = build_lod_v2(o, max(200, int(tri_count(lod0) * r)), "%s_LOD%d" % (tag, i), lsize, str(outdir), attr, rep, sharp, bake=req.get("bake", True))
             lods.append(l); rep.setdefault("lods", []).append(info)
         stamp(rep, "lods")
@@ -449,7 +466,7 @@ def main():
         if rep.get("pipeline") == "v2":
             try: bpy.ops.export_scene.gltf(filepath=str(outdir / (l.name + ".glb")), use_selection=True, export_format="GLB")
             except Exception as e: rep.setdefault("lod_export_errors", []).append("glb " + repr(e)[:200])
-    for l in lods: l.hide_render = True
+    organize_scene(o, lod0, lods, rep)
     stamp(rep, "export")
     rep["previews"] = [os.path.basename(p) for p in render_previews([lod0], str(outdir), tag)]
     blend = str(outdir / (tag + ".blend"))

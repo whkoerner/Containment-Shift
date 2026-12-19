@@ -150,8 +150,10 @@ namespace ContainmentShift.Playground
 
         GameObject Make(PlaygroundAsset a, int lod, Vector3 pos, Quaternion rot)
         {
-            var go = Instantiate(a.lods[Mathf.Clamp(lod, 0, a.lods.Length - 1)], pos, rot);
-            if (a.material) foreach (var r in go.GetComponentsInChildren<Renderer>()) r.sharedMaterial = a.material;
+            int li = Mathf.Clamp(lod, 0, a.lods.Length - 1);
+            var go = Instantiate(a.lods[li], pos, rot);
+            var mat = (a.lodMaterials != null && li < a.lodMaterials.Length) ? a.lodMaterials[li] : (li == 0 ? a.material : null);
+            if (mat) foreach (var r in go.GetComponentsInChildren<Renderer>()) r.sharedMaterial = mat;
             foreach (var sm in go.GetComponentsInChildren<SkinnedMeshRenderer>()) sm.updateWhenOffscreen = offscreenAnim;
             AddBodyCollider(go); if (!collisionOn) foreach (var cl in go.GetComponentsInChildren<Collider>()) cl.enabled = false;
             return go;

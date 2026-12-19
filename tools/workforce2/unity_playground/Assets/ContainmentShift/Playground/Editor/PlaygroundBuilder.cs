@@ -11,7 +11,10 @@ using ContainmentShift.Playground;
 namespace ContainmentShift.PlaygroundEditor
 {
     [Serializable]
-    class ImportSpec { public string id, name, status, warnings, source, basecolor, normal, ao; public float height_m; public string[] models; }
+    class ImportSpec { public string id, name, status, warnings, source, basecolor, normal, ao; public float height_m; public string[] models; public LodMaps[] lod_maps; }
+
+    [Serializable]
+    class LodMaps { public string basecolor, normal, ao, metallic_smoothness; }
 
     [Serializable]
     class BuildReport2 { public string unity, result, scene, exe, built; public string[] assets, warnings; public int clips; }
@@ -125,27 +128,48 @@ namespace ContainmentShift.PlaygroundEditor
                     }
                     lods.Add(go);
                 }
-                pa.lods = lods.ToArray(); pa.clips = clips; pa.material = MakeMaterial(spec, dir);
+                pa.lods = lods.ToArray(); pa.clips = clips;
+                // Each LOD has its OWN UV layout (v2 refine unwraps every LOD), so each LOD gets its own material and maps.
+                var mats = new List<Material>();
+                for (int li = 0; li < pa.lods.Length; li++)
+                {
+                    LodMaps lm = (spec.lod_maps != null && li < spec.lod_maps.Length) ? spec.lod_maps[li] : null;
+                    if (lm == null && li == 0) lm = new LodMaps { basecolor = spec.basecolor, normal = spec.normal, ao = spec.ao };   // legacy import.json
+                    mats.Add(MakeMaterial(spec.id, li, lm, dir));
+                }
+                pa.lodMaterials = mats.ToArray(); pa.material = mats.Count > 0 ? mats[0] : null;
                 if (pa.lods.Length == 0) warnings.Add(spec.id + ": no importable model, asset listed without mesh");
                 list.Add(pa);
             }
             return list;
         }
 
-        static Material MakeMaterial(ImportSpec s, string dir)
+        static Texture2D Tex(string path, bool srgb, bool normal)
+        {
+            var ti = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (ti != null)
+            {
+                bool change = false;
+                if (normal && ti.textureType != TextureImporterType.NormalMap) { ti.textureType = TextureImporterType.NormalMap; change = true; }
+                if (!normal && ti.sRGBTexture != srgb) { ti.sRGBTexture = srgb; change = true; }
+                if (change) ti.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        static Material MakeMaterial(string id, int lod, LodMaps lm, string dir)
         {
             var m = new Material(Shader.Find("Standard")); m.SetFloat("_Glossiness", 0.25f); m.SetFloat("_Metallic", 0f);
-            // Heuristic material only: the packed ORM map is not a Unity Standard-shader input, so roughness/metallic are NOT mapped (reported, not hidden).
-            if (!string.IsNullOrEmpty(s.basecolor) && File.Exists(dir + "/" + s.basecolor)) m.mainTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(dir + "/" + s.basecolor);
-            else warnings.Add(s.id + ": no base colour texture staged");
-            if (!string.IsNullOrEmpty(s.normal) && File.Exists(dir + "/" + s.normal))
-            {
-                var ti = AssetImporter.GetAtPath(dir + "/" + s.normal) as TextureImporter; if (ti != null && ti.textureType != TextureImporterType.NormalMap) { ti.textureType = TextureImporterType.NormalMap; ti.SaveAndReimport(); }
-                m.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>(dir + "/" + s.normal)); m.EnableKeyword("_NORMALMAP");
+            if (lm == null || string.IsNullOrEmpty(lm.basecolor) || !File.Exists(dir + "/" + lm.basecolor)) warnings.Add(id + ": LOD" + lod + " has no own base colour texture (untextured, never borrowed from another LOD)");
+            else m.mainTexture = Tex(dir + "/" + lm.basecolor, true, false);
+            if (lm != null && !string.IsNullOrEmpty(lm.normal) && File.Exists(dir + "/" + lm.normal)) { m.SetTexture("_BumpMap", Tex(dir + "/" + lm.normal, false, true)); m.EnableKeyword("_NORMALMAP"); }
+            if (lm != null && !string.IsNullOrEmpty(lm.ao) && File.Exists(dir + "/" + lm.ao)) m.SetTexture("_OcclusionMap", Tex(dir + "/" + lm.ao, false, false));
+            if (lm != null && !string.IsNullOrEmpty(lm.metallic_smoothness) && File.Exists(dir + "/" + lm.metallic_smoothness))
+            {   // packed from the baked ORM: R = metallic, A = smoothness (1 - roughness). Roughness itself is still a HEURISTIC from refine.py.
+                m.SetTexture("_MetallicGlossMap", Tex(dir + "/" + lm.metallic_smoothness, false, false)); m.EnableKeyword("_METALLICGLOSSMAP"); m.SetFloat("_GlossMapScale", 1f);
             }
-            if (!string.IsNullOrEmpty(s.ao) && File.Exists(dir + "/" + s.ao)) m.SetTexture("_OcclusionMap", AssetDatabase.LoadAssetAtPath<Texture2D>(dir + "/" + s.ao));
             Directory.CreateDirectory(Root + "/Generated");
-            AssetDatabase.CreateAsset(m, Root + "/Generated/mat_" + s.id + ".mat");
+            AssetDatabase.CreateAsset(m, Root + "/Generated/mat_" + id + "_LOD" + lod + ".mat");
             return m;
         }
 
