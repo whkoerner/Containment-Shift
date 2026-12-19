@@ -103,7 +103,7 @@ namespace ContainmentShift.Playground
                 if (Input.GetKeyDown(KeyCode.P)) { paused = !paused; ApplySpeed(); }
                 if (Input.GetKeyDown(KeyCode.Equals)) { speed = Mathf.Min(4f, speed + 0.25f); ApplySpeed(); }
                 if (Input.GetKeyDown(KeyCode.Minus)) { speed = Mathf.Max(0.1f, speed - 0.25f); ApplySpeed(); }
-                if (Input.GetKeyDown(KeyCode.O)) CycleLod(s);
+                if (Input.GetKeyDown(KeyCode.O)) { if (Input.GetKey(KeyCode.LeftShift)) CycleLod(s); else CycleLodAll(s); }
                 foreach (var q in spawned) if (q.hasGraph && q.clip >= 0) { var c = q.asset.clips[q.clip]; if (q.playable.GetTime() > c.length) q.playable.SetTime(0); }
             }
             if (Input.GetKeyDown(KeyCode.E) && Physics.Raycast(cam.transform.position, cam.transform.forward, out var hit, 4f) && hit.rigidbody)
@@ -159,14 +159,28 @@ namespace ContainmentShift.Playground
 
         void Remove(Spawned s) { if (s.hasGraph) s.graph.Destroy(); if (s.go) Destroy(s.go); }
 
+        void SetLod(Spawned s, int lod)
+        {
+            var pos = s.go.transform.position; var rot = s.go.transform.rotation; int clip = s.clip;
+            if (s.hasGraph) { s.graph.Destroy(); s.hasGraph = false; }
+            Destroy(s.go); s.lod = lod; s.go = Make(s.asset, s.lod, pos, rot);
+            if (clip >= 0) PlayClip(s, clip);
+        }
+
         void CycleLod(Spawned s)
         {
             if (s.asset.lods.Length < 2) { Say("Only one LOD staged"); return; }
-            var pos = s.go.transform.position; var rot = s.go.transform.rotation; int clip = s.clip;
-            if (s.hasGraph) { s.graph.Destroy(); s.hasGraph = false; }
-            Destroy(s.go); s.lod = (s.lod + 1) % s.asset.lods.Length; s.go = Make(s.asset, s.lod, pos, rot);
-            if (clip >= 0) PlayClip(s, clip);
-            Say("LOD " + s.lod + " of " + (s.asset.lods.Length - 1) + "  (" + Tris(s.go) + " tris)");
+            SetLod(s, (s.lod + 1) % s.asset.lods.Length);
+            Say("LOD " + s.lod + " of " + (s.asset.lods.Length - 1) + "  (" + Tris(s.go) + " tris) - this one instance only");
+        }
+
+        // O: every spawned instance of the selected asset switches to the next LOD (so the frame-time effect of LODs is measurable); Shift+O: only the newest instance.
+        void CycleLodAll(Spawned last)
+        {
+            if (last.asset.lods.Length < 2) { Say("Only one LOD staged"); return; }
+            int next = (last.lod + 1) % last.asset.lods.Length; int n = 0;
+            foreach (var s in spawned) if (s.asset == last.asset) { SetLod(s, next); n++; }
+            Say("LOD " + next + " of " + (last.asset.lods.Length - 1) + " applied to " + n + " instances  (Shift+O: newest instance only)");
         }
 
         void StepClip(Spawned s, int d)
@@ -266,7 +280,7 @@ namespace ContainmentShift.Playground
                 "\n" + (1000f / Mathf.Max(ms, 0.01f)).ToString("0") + " fps (" + ms.ToString("0.0") + " ms avg, MEASURED)  mem " + (Profiler.GetTotalAllocatedMemoryLong() / 1048576) + " MB  instances " + spawned.Count + "  tris " + tris + "  clip " + clip + (paused ? " (paused)" : "") + " x" + speed.ToString("0.00"), st);
             if (Time.time < toastUntil) GUI.Label(new Rect(10, Screen.height - 36, 900, 30), "<b>" + toast + "</b>", st);
             if (showHelp && !autoshot)
-                GUI.Box(new Rect(Screen.width - 380, 10, 370, 330), "CONTROLS (Tab hides)\nWASD move  Mouse look  Shift sprint  Space jump\nF flashlight   E push objects\n[ ]  choose asset    G spawn    N spawn x10    X remove    C clear\n, .  previous/next animation    P pause    - =  speed\nO  next LOD    L lighting    1-6 areas    R reset position\n1 Inspection studio  2 Industrial corridor  3 Dark chamber\n4 Animation stage    5 Physics area    6 Lab (CS-R0001)\n\n" + catalog.buildInfo + "\nBrowser/Blender views are not Unity validation.");
+                GUI.Box(new Rect(Screen.width - 380, 10, 370, 330), "CONTROLS (Tab hides)\nWASD move  Mouse look  Shift sprint  Space jump\nF flashlight   E push objects\n[ ]  choose asset    G spawn    N spawn x10    X remove    C clear\n, .  previous/next animation    P pause    - =  speed\nO next LOD (all)  Shift+O one    L lighting    1-6 areas    R reset position\n1 Inspection studio  2 Industrial corridor  3 Dark chamber\n4 Animation stage    5 Physics area    6 Lab (CS-R0001)\n\n" + catalog.buildInfo + "\nBrowser/Blender views are not Unity validation.");
         }
     }
 }
