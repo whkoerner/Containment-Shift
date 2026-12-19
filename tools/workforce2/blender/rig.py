@@ -175,6 +175,20 @@ def test_poses(template, lm, finger_names, arms_present=True):
                 P["%s_paw_bend_35_%s" % (e, s)] = {"%s.paw.%s" % (e, s): (35, 0, 0)}
         P["spine_arch_25"] = {"spine": (12, 0, 0), "spine.001": (13, 0, 0)}; P["neck_head_up_30"] = {"neck": (15, 0, 0), "head": (15, 0, 0)}; P["jaw_open_30"] = {"jaw": (30, 0, 0)}
         if lm.get("tail"): P["tail_swish_30"] = {"tail": (0, 30, 0)}
+    for fb in (lm.get("face_added") or []):
+        pass
+    return P
+
+
+def face_poses(added):
+    """Extra deformation tests for facial bones that were actually added (rotations about the bone X axis; magnitudes recorded in the report)."""
+    P = {}
+    for s in "LR":
+        if "eye." + s in added: P["eye_look_20_" + s] = {"eye." + s: (0, 0, 20)}
+        if "eyelid_upper." + s in added: P["eyelid_close_30_" + s] = {"eyelid_upper." + s: (30, 0, 0), "eyelid_lower." + s: (-15, 0, 0)} if "eyelid_lower." + s in added else {"eyelid_upper." + s: (30, 0, 0)}
+    if "tongue.01" in added: P["tongue_curl_40"] = {n: (10, 0, 0) for n in ("tongue.01", "tongue.02", "tongue.03", "tongue.04") if n in added}
+    if "jaw_seg.01" in added: P["jaw_gape_60"] = {"jaw": (35, 0, 0), **{n: (12, 0, 0) for n in ("jaw_seg.01", "jaw_seg.02", "jaw_seg.03") if n in added}}
+    if "throat" in added: P["throat_swell_15"] = {"throat": (15, 0, 0)}
     return P
 
 
@@ -188,6 +202,7 @@ def main():
     fwd = req.get("forward"); opts = {"forward": np.array(fwd, float) if fwd else None, "crotch_z": req.get("crotch_z")}
     warn = rep["warnings"]
     bones, lm = R.TEMPLATES[template](Vw, opts, warn); rep["timings_s"]["skeleton"] = round(time.time() - T0, 1)
+    face_added = R.face_bones(bones, lm, req["face"], warn) if req.get("face") else []; rep["face_bones"] = {"requested": req.get("face"), "added": face_added, "positions": "ESTIMATED from head proportions; not landmark-detected"}
     fingers = {}
     if template == "humanoid":
         for nm, ar in lm["arms"].items(): fingers[nm] = [f["name"] for f in ar.get("fingers", [])]
@@ -202,12 +217,17 @@ def main():
     bpy.context.view_layer.update()
     # ---- deformation tests (on the welded evaluated mesh topology of the LOD0 triangles)
     fn = fingers.get("L") or []
-    poses = test_poses(template, lm, fn)
+    poses = test_poses(template, lm, fn); poses.update(face_poses(face_added))
     if template == "humanoid":
         pass
     Vr = evaluated_V(mo)
     rep["deformation"] = deformation_tests(ao, mo, info, poses, T, Vr, rep, lm, fn); rep["timings_s"]["deformation"] = round(time.time() - T0, 1)
     rep["deformation_summary"] = {"tests": len(rep["deformation"]), "passed": sum(1 for r in rep["deformation"] if r["pass"]), "failed": [r["pose"] for r in rep["deformation"] if not r["pass"]]}
+    if face_added:  # facial bones are accepted only if every facial/jaw measurement passes: bones existing is not a working face
+        fx = [r["pose"] for r in rep["deformation"] if not r["pass"] and any(k in r["pose"] for k in ("jaw", "eye", "eyelid", "tongue", "throat"))]
+        rep["face_bones"]["accepted"] = not fx; rep["face_bones"]["failed_tests"] = fx
+        rep["face_bones"]["status"] = "ACCEPTED: all facial deformation tests passed (measured)" if not fx else "NOT ACCEPTED: facial deformation tests failed %s; do not use these facial bones (positions are estimated and may also have degraded the existing jaw test)" % fx
+        if fx: warn.append("facial rig not accepted: " + ", ".join(fx))
     # ---- previews of the test poses
     if req.get("preview", True): rep["previews"] = previews(ao, mo, info, poses, out, name, lm)
     # ---- save a working .blend for the animation stage

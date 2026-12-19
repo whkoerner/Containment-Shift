@@ -243,6 +243,35 @@ def skeleton_humanoid(V, opts, warn):
     return B, lm
 
 
+def face_bones(bones, lm, spec, warn):
+    """Optional facial/mouth bones appended to a built skeleton. spec: {eyes, eyelids, tongue, expandable_jaw, jaw_segments}. POSITIONS ARE ESTIMATED from head proportions
+    (no eye/teeth landmark detection yet), so each is recorded as estimated; geometry deformation is measured by the deformation tests, never assumed.
+    Returns the names added."""
+    names = {b["name"] for b in bones}; added = []; F = lm["F"]; Lt = lm["Lt"]; UP = np.array([0, 0, 1.0]); pj = lm["jaw_pivot"]; hz0 = lm["head_zmin"]; hh = lm["head_h"]; fmin, fmax = lm["head_fd"]; fr = fmax - fmin
+    if "head" not in names or "jaw" not in names: warn.append("facial bones skipped: no head/jaw in this skeleton"); return added
+    c0 = pj - F * (pj @ F) - Lt * (pj @ Lt)
+    def at(f, lat, z): q = c0 + F * f + Lt * lat; q[2] = z; return q
+    def bone(name, head, tail, parent, bend, group="face"):
+        if name in names: return
+        bones.append(dict(name=name, head=np.asarray(head, float), tail=np.asarray(tail, float), parent=parent, bend=np.asarray(bend, float), swing=None, group=group, deform=True, estimated=True)); names.add(name); added.append(name)
+    if spec.get("eyes") or spec.get("eyelids"):
+        for s, nm in ((1, "L"), (-1, "R")):
+            ez = hz0 + 0.62 * hh; ep = at(fmin + 0.80 * fr, s * 0.17 * fr, ez)
+            if spec.get("eyes"): bone("eye." + nm, ep, ep + F * 0.03 * hh, "head", UP)
+            if spec.get("eyelids"):
+                bone("eyelid_upper." + nm, ep + UP * 0.012 * hh, ep + UP * 0.05 * hh + F * 0.01 * hh, "head", F); bone("eyelid_lower." + nm, ep - UP * 0.012 * hh, ep - UP * 0.04 * hh + F * 0.01 * hh, "head", F)
+    if spec.get("tongue") or spec.get("expandable_jaw"):
+        tz = pj[2] + 0.025 * hh; prev = "jaw"; n = 4; L = 0.30 * fr
+        for i in range(n):
+            bone("tongue.%02d" % (i + 1), at(pj @ F + 0.05 * fr + L * i / n, 0, tz), at(pj @ F + 0.05 * fr + L * (i + 1) / n, 0, tz), prev, UP); prev = "tongue.%02d" % (i + 1) if ("tongue.%02d" % (i + 1)) in names else prev
+    if spec.get("expandable_jaw"):
+        seg = int(spec.get("jaw_segments") or 3); jb = next(b for b in bones if b["name"] == "jaw"); d = jb["tail"] - jb["head"]; prev = "jaw"; p0 = jb["tail"]
+        for i in range(seg):
+            q = p0 + (d / (np.linalg.norm(d) + 1e-9)) * 0.12 * fr; bone("jaw_seg.%02d" % (i + 1), p0, q, prev, -UP); prev = "jaw_seg.%02d" % (i + 1); p0 = q
+        if "neck" in names: bone("throat", pj - UP * 0.08 * hh, pj - UP * 0.30 * hh, "neck", F)
+    return added
+
+
 # ------------------------------------------------------------------ quadruped (creature) landmarks
 def skeleton_quadruped(V, opts, warn):
     """Quadruped/creature template (spine along the longest horizontal axis; four limbs; optional tail; jaw). `forward` must be supplied
