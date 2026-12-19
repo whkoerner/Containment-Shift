@@ -47,14 +47,23 @@ else { if ((Run 'git' @('-C', $repo, 'apply', '--whitespace=nowarn', $patch)) -n
 S 'venv'
 if (-not (Test-Path $py)) { L 'creating venv (python 3.11)'; if ((Run 'uv' @('venv', $venv, '--python', '3.11')) -ne 0) { Fail 'uv venv failed' } }
 S 'torch'
-$have = (& $py -c "import torch;print(torch.__version__)" 2>$null)
-if ($have -notlike '2.7.0*') {
+function TorchInfo { $o = & $py -c "import torch;print(torch.__version__ + '|' + str(torch.version.cuda))" 2>$null; return "$o".Trim() }
+$have = TorchInfo; L "torch currently: '$have'"
+if ($have -notlike '2.7.0*|12.8*') {
     L 'installing torch 2.7.0 cu128'
-    if ((Run 'uv' @('pip', 'install', '--python', $py, 'torch==2.7.0', 'torchvision==0.22.0', 'torchaudio==2.7.0', '--index-url', 'https://download.pytorch.org/whl/cu128')) -ne 0) { Fail 'torch install failed' }
+    if ((Run 'uv' @('pip', 'install', '--python', $py, '--reinstall', 'torch==2.7.0', 'torchvision==0.22.0', 'torchaudio==2.7.0', '--index-url', 'https://download.pytorch.org/whl/cu128')) -ne 0) { Fail 'torch install failed' }
+    L "torch now: '$(TorchInfo)'"
 }
 S 'requirements'
 L 'installing requirements.txt'
-if ((Run 'uv' @('pip', 'install', '--python', $py, '-r', (Join-Path $repo 'requirements.txt'))) -ne 0) { L 'WARNING: requirements install reported errors (see above); continuing to the probe to see what is actually missing' }
+$cons = Join-Path $base 'constraints.txt'; Set-Content -Path $cons -Value @('torch==2.7.0+cu128', 'torchvision==0.22.0+cu128', 'torchaudio==2.7.0+cu128') -Encoding ASCII
+if ((Run 'uv' @('pip', 'install', '--python', $py, '-r', (Join-Path $repo 'requirements.txt'), '-c', $cons)) -ne 0) { L 'WARNING: requirements install reported errors (see above); continuing to the probe to see what is actually missing' }
+$after = TorchInfo; L "torch after requirements: '$after'"
+if ($after -notlike '2.7.0*|12.8*') {
+    L 'requirements replaced torch; restoring cu128 build'
+    if ((Run 'uv' @('pip', 'install', '--python', $py, '--reinstall', 'torch==2.7.0', 'torchvision==0.22.0', 'torchaudio==2.7.0', '--index-url', 'https://download.pytorch.org/whl/cu128')) -ne 0) { Fail 'torch restore failed' }
+    L "torch final: '$(TorchInfo)'"
+}
 S 'models'
 Push-Location $repo
 if (-not (Test-Path (Join-Path $repo 'experiments\articulation_xl_quantization_256_token_4\grpo_1400.ckpt'))) { L 'downloading checkpoints (~GBs) and Qwen3-0.6B config'; if ((Run $py @('download.py', '--model')) -ne 0) { Pop-Location; Fail 'model download failed' } } else { L 'checkpoints already present' }
