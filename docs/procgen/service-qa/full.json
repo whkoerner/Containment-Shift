@@ -1,0 +1,1696 @@
+{
+  "schemaVersion": 1,
+  "generatorVersion": "pg-0.2.0",
+  "catalogVersion": "content-0.1.0",
+  "catalogHash": "0x6CA766AB0A91CD05",
+  "masterSeed": "0x0000000000000001",
+  "seedsPerArchetype": 10000,
+  "caseSeed": null,
+  "profileHash": "444acd19d04d6b3f2bc5108bf85c378d35f2757e80a6f14c90968e9c9cb702aa",
+  "calibrationHash": "2159528a9ccea3058270a31496e3eadf9e8828ff9993f4917765886df813e7b2",
+  "coolingOverlayVersion": 1,
+  "serviceRoutingVersion": 1,
+  "summaries": [
+    {
+      "archetype": "pump_annex",
+      "seeds": 10000,
+      "stats": {
+        "missingEquipment": 2425,
+        "bound": 7575,
+        "solvable": 7575,
+        "dualSolutions": 4107,
+        "planned": 7575,
+        "crossRoom": 7575,
+        "crossFloor": 1257,
+        "alternatePower": 1000,
+        "distinctShapes": 8869,
+        "distinctTypedTopologies": 9993,
+        "multipleExtractionRoutes": 6636,
+        "layoutsWithLoops": 6982,
+        "generationFailures": 0,
+        "fallbacks": 0,
+        "validLayouts": 10000,
+        "determinismFailures": 0,
+        "roundTripFailures": 0,
+        "maxPowerHops": 15,
+        "generationP50Ms": 0.2194,
+        "generationP95Ms": 0.7853,
+        "routingMs": 177.1248000000003,
+        "missingEquipmentCauses": {
+          "missing_breaker": 1261,
+          "missing_breaker_and_pump_controls": 208,
+          "missing_co_located_pump_controls": 956
+        }
+      }
+    },
+    {
+      "archetype": "research_wing",
+      "seeds": 10000,
+      "stats": {
+        "missingEquipment": 10000,
+        "bound": 0,
+        "solvable": 0,
+        "dualSolutions": 0,
+        "planned": 0,
+        "crossRoom": 0,
+        "crossFloor": 0,
+        "alternatePower": 0,
+        "distinctShapes": 10000,
+        "distinctTypedTopologies": 10000,
+        "multipleExtractionRoutes": 8437,
+        "layoutsWithLoops": 9098,
+        "generationFailures": 0,
+        "fallbacks": 0,
+        "validLayouts": 10000,
+        "determinismFailures": 0,
+        "roundTripFailures": 0,
+        "maxPowerHops": 0,
+        "generationP50Ms": 0.4144,
+        "generationP95Ms": 0.7794,
+        "routingMs": 0,
+        "missingEquipmentCauses": {
+          "missing_breaker_and_pump_controls": 1308,
+          "missing_co_located_pump_controls": 8692
+        }
+      }
+    },
+    {
+      "archetype": "deep_plant",
+      "seeds": 10000,
+      "stats": {
+        "missingEquipment": 808,
+        "bound": 9192,
+        "solvable": 9192,
+        "dualSolutions": 7676,
+        "planned": 9192,
+        "crossRoom": 9192,
+        "crossFloor": 3547,
+        "alternatePower": 397,
+        "distinctShapes": 9824,
+        "distinctTypedTopologies": 10000,
+        "multipleExtractionRoutes": 3579,
+        "layoutsWithLoops": 4299,
+        "generationFailures": 0,
+        "fallbacks": 0,
+        "validLayouts": 10000,
+        "determinismFailures": 0,
+        "roundTripFailures": 0,
+        "maxPowerHops": 22,
+        "generationP50Ms": 0.2673,
+        "generationP95Ms": 0.4935,
+        "routingMs": 178.44279999999983,
+        "missingEquipmentCauses": {
+          "missing_breaker": 209,
+          "missing_breaker_and_pump_controls": 26,
+          "missing_co_located_pump_controls": 573
+        }
+      }
+    }
+  ],
+  "failures": [],
+  "samples": [
+    {
+      "archetype": "pump_annex",
+      "index": 0,
+      "seed": "0xC3ED7998B851C838",
+      "manifestHash": "0x152E0F4EE701181D",
+      "category": "single_power",
+      "variant": "BypassExchanger",
+      "routes": [
+        {
+          "link": {
+            "from": "Supply",
+            "to": "Breaker",
+            "kind": "Power"
+          },
+          "from": {
+            "kind": "Supply",
+            "id": "room/8/cell/3/1/supply",
+            "room": 8
+          },
+          "to": {
+            "kind": "Breaker",
+            "id": "room/8/cell/3/1/breaker",
+            "room": 8
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Breaker",
+            "to": "Pump",
+            "kind": "Power"
+          },
+          "from": {
+            "kind": "Breaker",
+            "id": "room/8/cell/3/1/breaker",
+            "room": 8
+          },
+          "to": {
+            "kind": "Pump",
+            "id": "room/1/cell/2/5/pump",
+            "room": 1
+          },
+          "primary": [
+            {
+              "fromRoom": 8,
+              "toRoom": 4,
+              "kind": "Door",
+              "alongZ": false,
+              "line": -17,
+              "start": 0,
+              "width": 2
+            },
+            {
+              "fromRoom": 4,
+              "toRoom": 3,
+              "kind": "Door",
+              "alongZ": true,
+              "line": 8,
+              "start": -16,
+              "width": 2
+            },
+            {
+              "fromRoom": 3,
+              "toRoom": 1,
+              "kind": "Door",
+              "alongZ": false,
+              "line": -10,
+              "start": 13,
+              "width": 2
+            }
+          ],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Reservoir",
+            "to": "Pump",
+            "kind": "Coolant"
+          },
+          "from": {
+            "kind": "Reservoir",
+            "id": "room/1/cell/2/5/reservoir",
+            "room": 1
+          },
+          "to": {
+            "kind": "Pump",
+            "id": "room/1/cell/2/5/pump",
+            "room": 1
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Pump",
+            "to": "Valve",
+            "kind": "Coolant"
+          },
+          "from": {
+            "kind": "Pump",
+            "id": "room/1/cell/2/5/pump",
+            "room": 1
+          },
+          "to": {
+            "kind": "Valve",
+            "id": "room/1/cell/3/14/valve",
+            "room": 1
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Valve",
+            "to": "MainLine",
+            "kind": "Coolant"
+          },
+          "from": {
+            "kind": "Valve",
+            "id": "room/1/cell/3/14/valve",
+            "room": 1
+          },
+          "to": {
+            "kind": "MainLine",
+            "id": "room/1/cell/3/14/main",
+            "room": 1
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Valve",
+            "to": "Bypass",
+            "kind": "Coolant"
+          },
+          "from": {
+            "kind": "Valve",
+            "id": "room/1/cell/3/14/valve",
+            "room": 1
+          },
+          "to": {
+            "kind": "Bypass",
+            "id": "room/1/cell/3/14/bypass",
+            "room": 1
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "MainLine",
+            "to": "Exchanger",
+            "kind": "Coolant"
+          },
+          "from": {
+            "kind": "MainLine",
+            "id": "room/1/cell/3/14/main",
+            "room": 1
+          },
+          "to": {
+            "kind": "Exchanger",
+            "id": "room/1/cell/2/5/exchanger",
+            "room": 1
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Exchanger",
+            "to": "Reservoir",
+            "kind": "Coolant"
+          },
+          "from": {
+            "kind": "Exchanger",
+            "id": "room/1/cell/2/5/exchanger",
+            "room": 1
+          },
+          "to": {
+            "kind": "Reservoir",
+            "id": "room/1/cell/2/5/reservoir",
+            "room": 1
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Pump",
+            "to": "Gauge",
+            "kind": "Reading"
+          },
+          "from": {
+            "kind": "Pump",
+            "id": "room/1/cell/2/5/pump",
+            "room": 1
+          },
+          "to": {
+            "kind": "Gauge",
+            "id": "room/1/cell/0/8/gauge",
+            "room": 1
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Bypass",
+            "to": "Reservoir",
+            "kind": "Coolant"
+          },
+          "from": {
+            "kind": "Bypass",
+            "id": "room/1/cell/3/14/bypass",
+            "room": 1
+          },
+          "to": {
+            "kind": "Reservoir",
+            "id": "room/1/cell/2/5/reservoir",
+            "room": 1
+          },
+          "primary": [],
+          "alternate": []
+        }
+      ]
+    },
+    {
+      "archetype": "pump_annex",
+      "index": 1,
+      "seed": "0xD8D59A7A46E96BDF",
+      "manifestHash": "0x2125772E2E4CE8ED",
+      "category": "cross_floor_power",
+      "variant": "SingleExchanger",
+      "routes": [
+        {
+          "link": {
+            "from": "Supply",
+            "to": "Breaker",
+            "kind": "Power"
+          },
+          "from": {
+            "kind": "Supply",
+            "id": "room/17/cell/3/0/supply",
+            "room": 17
+          },
+          "to": {
+            "kind": "Breaker",
+            "id": "room/17/cell/3/0/breaker",
+            "room": 17
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Breaker",
+            "to": "Pump",
+            "kind": "Power"
+          },
+          "from": {
+            "kind": "Breaker",
+            "id": "room/17/cell/3/0/breaker",
+            "room": 17
+          },
+          "to": {
+            "kind": "Pump",
+            "id": "room/2/cell/8/2/pump",
+            "room": 2
+          },
+          "primary": [
+            {
+              "fromRoom": 17,
+              "toRoom": 11,
+              "kind": "Door",
+              "alongZ": false,
+              "line": 17,
+              "start": 8,
+              "width": 2
+            },
+            {
+              "fromRoom": 11,
+              "toRoom": 10,
+              "kind": "Door",
+              "alongZ": true,
+              "line": 12,
+              "start": 18,
+              "width": 2
+            },
+            {
+              "fromRoom": 10,
+              "toRoom": 9,
+              "kind": "Door",
+              "alongZ": false,
+              "line": 21,
+              "start": 13,
+              "width": 2
+            },
+            {
+              "fromRoom": 9,
+              "toRoom": 8,
+              "kind": "Door",
+              "alongZ": false,
+              "line": 24,
+              "start": 13,
+              "width": 2
+            },
+            {
+              "fromRoom": 8,
+              "toRoom": 4,
+              "kind": "Stair",
+              "alongZ": false,
+              "line": 0,
+              "start": 0,
+              "width": 0
+            },
+            {
+              "fromRoom": 4,
+              "toRoom": 3,
+              "kind": "Door",
+              "alongZ": false,
+              "line": 24,
+              "start": 13,
+              "width": 2
+            },
+            {
+              "fromRoom": 3,
+              "toRoom": 2,
+              "kind": "Door",
+              "alongZ": true,
+              "line": 8,
+              "start": 15,
+              "width": 2
+            }
+          ],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Reservoir",
+            "to": "Pump",
+            "kind": "Coolant"
+          },
+          "from": {
+            "kind": "Reservoir",
+            "id": "room/2/cell/8/2/reservoir",
+            "room": 2
+          },
+          "to": {
+            "kind": "Pump",
+            "id": "room/2/cell/8/2/pump",
+            "room": 2
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Pump",
+            "to": "Valve",
+            "kind": "Coolant"
+          },
+          "from": {
+            "kind": "Pump",
+            "id": "room/2/cell/8/2/pump",
+            "room": 2
+          },
+          "to": {
+            "kind": "Valve",
+            "id": "room/2/cell/2/0/valve",
+            "room": 2
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Valve",
+            "to": "MainLine",
+            "kind": "Coolant"
+          },
+          "from": {
+            "kind": "Valve",
+            "id": "room/2/cell/2/0/valve",
+            "room": 2
+          },
+          "to": {
+            "kind": "MainLine",
+            "id": "room/2/cell/2/0/main",
+            "room": 2
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Valve",
+            "to": "Bypass",
+            "kind": "Coolant"
+          },
+          "from": {
+            "kind": "Valve",
+            "id": "room/2/cell/2/0/valve",
+            "room": 2
+          },
+          "to": {
+            "kind": "Bypass",
+            "id": "room/2/cell/2/0/bypass",
+            "room": 2
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "MainLine",
+            "to": "Exchanger",
+            "kind": "Coolant"
+          },
+          "from": {
+            "kind": "MainLine",
+            "id": "room/2/cell/2/0/main",
+            "room": 2
+          },
+          "to": {
+            "kind": "Exchanger",
+            "id": "room/2/cell/8/2/exchanger",
+            "room": 2
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Exchanger",
+            "to": "Reservoir",
+            "kind": "Coolant"
+          },
+          "from": {
+            "kind": "Exchanger",
+            "id": "room/2/cell/8/2/exchanger",
+            "room": 2
+          },
+          "to": {
+            "kind": "Reservoir",
+            "id": "room/2/cell/8/2/reservoir",
+            "room": 2
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Pump",
+            "to": "Gauge",
+            "kind": "Reading"
+          },
+          "from": {
+            "kind": "Pump",
+            "id": "room/2/cell/8/2/pump",
+            "room": 2
+          },
+          "to": {
+            "kind": "Gauge",
+            "id": "room/2/cell/9/0/gauge",
+            "room": 2
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Bypass",
+            "to": "Exchanger",
+            "kind": "Coolant"
+          },
+          "from": {
+            "kind": "Bypass",
+            "id": "room/2/cell/2/0/bypass",
+            "room": 2
+          },
+          "to": {
+            "kind": "Exchanger",
+            "id": "room/2/cell/8/2/exchanger",
+            "room": 2
+          },
+          "primary": [],
+          "alternate": []
+        }
+      ]
+    },
+    {
+      "archetype": "pump_annex",
+      "index": 3,
+      "seed": "0x27D05EF9AC3EF76F",
+      "manifestHash": "0x59ED383626FD770A",
+      "category": "alternate_power",
+      "variant": "BypassExchanger",
+      "routes": [
+        {
+          "link": {
+            "from": "Supply",
+            "to": "Breaker",
+            "kind": "Power"
+          },
+          "from": {
+            "kind": "Supply",
+            "id": "room/3/cell/1/0/supply",
+            "room": 3
+          },
+          "to": {
+            "kind": "Breaker",
+            "id": "room/3/cell/1/0/breaker",
+            "room": 3
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Breaker",
+            "to": "Pump",
+            "kind": "Power"
+          },
+          "from": {
+            "kind": "Breaker",
+            "id": "room/3/cell/1/0/breaker",
+            "room": 3
+          },
+          "to": {
+            "kind": "Pump",
+            "id": "room/11/cell/6/2/pump",
+            "room": 11
+          },
+          "primary": [
+            {
+              "fromRoom": 3,
+              "toRoom": 2,
+              "kind": "Door",
+              "alongZ": true,
+              "line": -4,
+              "start": -7,
+              "width": 2
+            },
+            {
+              "fromRoom": 2,
+              "toRoom": 11,
+              "kind": "Door",
+              "alongZ": false,
+              "line": 3,
+              "start": -12,
+              "width": 2
+            }
+          ],
+          "alternate": [
+            {
+              "fromRoom": 3,
+              "toRoom": 0,
+              "kind": "Door",
+              "alongZ": false,
+              "line": -3,
+              "start": -1,
+              "width": 2
+            },
+            {
+              "fromRoom": 0,
+              "toRoom": 1,
+              "kind": "Door",
+              "alongZ": false,
+              "line": 3,
+              "start": -3,
+              "width": 2
+            },
+            {
+              "fromRoom": 1,
+              "toRoom": 11,
+              "kind": "Door",
+              "alongZ": true,
+              "line": -8,
+              "start": 7,
+              "width": 3
+            }
+          ]
+        },
+        {
+          "link": {
+            "from": "Reservoir",
+            "to": "Pump",
+            "kind": "Coolant"
+          },
+          "from": {
+            "kind": "Reservoir",
+            "id": "room/11/cell/6/2/reservoir",
+            "room": 11
+          },
+          "to": {
+            "kind": "Pump",
+            "id": "room/11/cell/6/2/pump",
+            "room": 11
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Pump",
+            "to": "Valve",
+            "kind": "Coolant"
+          },
+          "from": {
+            "kind": "Pump",
+            "id": "room/11/cell/6/2/pump",
+            "room": 11
+          },
+          "to": {
+            "kind": "Valve",
+            "id": "room/11/cell/3/0/valve",
+            "room": 11
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Valve",
+            "to": "MainLine",
+            "kind": "Coolant"
+          },
+          "from": {
+            "kind": "Valve",
+            "id": "room/11/cell/3/0/valve",
+            "room": 11
+          },
+          "to": {
+            "kind": "MainLine",
+            "id": "room/11/cell/3/0/main",
+            "room": 11
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Valve",
+            "to": "Bypass",
+            "kind": "Coolant"
+          },
+          "from": {
+            "kind": "Valve",
+            "id": "room/11/cell/3/0/valve",
+            "room": 11
+          },
+          "to": {
+            "kind": "Bypass",
+            "id": "room/11/cell/3/0/bypass",
+            "room": 11
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "MainLine",
+            "to": "Exchanger",
+            "kind": "Coolant"
+          },
+          "from": {
+            "kind": "MainLine",
+            "id": "room/11/cell/3/0/main",
+            "room": 11
+          },
+          "to": {
+            "kind": "Exchanger",
+            "id": "room/11/cell/6/2/exchanger",
+            "room": 11
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Exchanger",
+            "to": "Reservoir",
+            "kind": "Coolant"
+          },
+          "from": {
+            "kind": "Exchanger",
+            "id": "room/11/cell/6/2/exchanger",
+            "room": 11
+          },
+          "to": {
+            "kind": "Reservoir",
+            "id": "room/11/cell/6/2/reservoir",
+            "room": 11
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Pump",
+            "to": "Gauge",
+            "kind": "Reading"
+          },
+          "from": {
+            "kind": "Pump",
+            "id": "room/11/cell/6/2/pump",
+            "room": 11
+          },
+          "to": {
+            "kind": "Gauge",
+            "id": "room/11/cell/2/15/gauge",
+            "room": 11
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Bypass",
+            "to": "Reservoir",
+            "kind": "Coolant"
+          },
+          "from": {
+            "kind": "Bypass",
+            "id": "room/11/cell/3/0/bypass",
+            "room": 11
+          },
+          "to": {
+            "kind": "Reservoir",
+            "id": "room/11/cell/6/2/reservoir",
+            "room": 11
+          },
+          "primary": [],
+          "alternate": []
+        }
+      ]
+    },
+    {
+      "archetype": "pump_annex",
+      "index": 6,
+      "seed": "0xDF32F389B57B679E",
+      "manifestHash": "0x9A28DD4D5445BE3B",
+      "category": "missing_breaker"
+    },
+    {
+      "archetype": "pump_annex",
+      "index": 36,
+      "seed": "0xFBD347587119A5C1",
+      "manifestHash": "0xBED980655F0745EF",
+      "category": "missing_co_located_pump_controls"
+    },
+    {
+      "archetype": "pump_annex",
+      "index": 305,
+      "seed": "0x3FD9ACE23F0D8647",
+      "manifestHash": "0xA5770E8CA2C90158",
+      "category": "missing_breaker_and_pump_controls"
+    },
+    {
+      "archetype": "research_wing",
+      "index": 0,
+      "seed": "0xC3ED7998B851C838",
+      "manifestHash": "0x235124867AC21891",
+      "category": "missing_co_located_pump_controls"
+    },
+    {
+      "archetype": "research_wing",
+      "index": 23,
+      "seed": "0xD0CB27679EEA8936",
+      "manifestHash": "0xA4F74A2632C4D4FE",
+      "category": "missing_breaker_and_pump_controls"
+    },
+    {
+      "archetype": "deep_plant",
+      "index": 0,
+      "seed": "0xC3ED7998B851C838",
+      "manifestHash": "0xA925BE763F4A2514",
+      "category": "single_power",
+      "variant": "BypassExchanger",
+      "routes": [
+        {
+          "link": {
+            "from": "Supply",
+            "to": "Breaker",
+            "kind": "Power"
+          },
+          "from": {
+            "kind": "Supply",
+            "id": "room/2/cell/3/0/supply",
+            "room": 2
+          },
+          "to": {
+            "kind": "Breaker",
+            "id": "room/2/cell/3/0/breaker",
+            "room": 2
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Breaker",
+            "to": "Pump",
+            "kind": "Power"
+          },
+          "from": {
+            "kind": "Breaker",
+            "id": "room/2/cell/3/0/breaker",
+            "room": 2
+          },
+          "to": {
+            "kind": "Pump",
+            "id": "room/4/cell/6/3/pump",
+            "room": 4
+          },
+          "primary": [
+            {
+              "fromRoom": 2,
+              "toRoom": 3,
+              "kind": "Door",
+              "alongZ": false,
+              "line": 0,
+              "start": 10,
+              "width": 2
+            },
+            {
+              "fromRoom": 3,
+              "toRoom": 4,
+              "kind": "Door",
+              "alongZ": false,
+              "line": -3,
+              "start": 10,
+              "width": 2
+            }
+          ],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Reservoir",
+            "to": "Pump",
+            "kind": "Coolant"
+          },
+          "from": {
+            "kind": "Reservoir",
+            "id": "room/4/cell/6/3/reservoir",
+            "room": 4
+          },
+          "to": {
+            "kind": "Pump",
+            "id": "room/4/cell/6/3/pump",
+            "room": 4
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Pump",
+            "to": "Valve",
+            "kind": "Coolant"
+          },
+          "from": {
+            "kind": "Pump",
+            "id": "room/4/cell/6/3/pump",
+            "room": 4
+          },
+          "to": {
+            "kind": "Valve",
+            "id": "room/4/cell/0/6/valve",
+            "room": 4
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Valve",
+            "to": "MainLine",
+            "kind": "Coolant"
+          },
+          "from": {
+            "kind": "Valve",
+            "id": "room/4/cell/0/6/valve",
+            "room": 4
+          },
+          "to": {
+            "kind": "MainLine",
+            "id": "room/4/cell/0/6/main",
+            "room": 4
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Valve",
+            "to": "Bypass",
+            "kind": "Coolant"
+          },
+          "from": {
+            "kind": "Valve",
+            "id": "room/4/cell/0/6/valve",
+            "room": 4
+          },
+          "to": {
+            "kind": "Bypass",
+            "id": "room/4/cell/0/6/bypass",
+            "room": 4
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "MainLine",
+            "to": "Exchanger",
+            "kind": "Coolant"
+          },
+          "from": {
+            "kind": "MainLine",
+            "id": "room/4/cell/0/6/main",
+            "room": 4
+          },
+          "to": {
+            "kind": "Exchanger",
+            "id": "room/4/cell/6/3/exchanger",
+            "room": 4
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Exchanger",
+            "to": "Reservoir",
+            "kind": "Coolant"
+          },
+          "from": {
+            "kind": "Exchanger",
+            "id": "room/4/cell/6/3/exchanger",
+            "room": 4
+          },
+          "to": {
+            "kind": "Reservoir",
+            "id": "room/4/cell/6/3/reservoir",
+            "room": 4
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Pump",
+            "to": "Gauge",
+            "kind": "Reading"
+          },
+          "from": {
+            "kind": "Pump",
+            "id": "room/4/cell/6/3/pump",
+            "room": 4
+          },
+          "to": {
+            "kind": "Gauge",
+            "id": "room/4/cell/0/2/gauge",
+            "room": 4
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Bypass",
+            "to": "Reservoir",
+            "kind": "Coolant"
+          },
+          "from": {
+            "kind": "Bypass",
+            "id": "room/4/cell/0/6/bypass",
+            "room": 4
+          },
+          "to": {
+            "kind": "Reservoir",
+            "id": "room/4/cell/6/3/reservoir",
+            "room": 4
+          },
+          "primary": [],
+          "alternate": []
+        }
+      ]
+    },
+    {
+      "archetype": "deep_plant",
+      "index": 1,
+      "seed": "0xD8D59A7A46E96BDF",
+      "manifestHash": "0xBF56BC0A1F665BFA",
+      "category": "alternate_power",
+      "variant": "SingleExchanger",
+      "routes": [
+        {
+          "link": {
+            "from": "Supply",
+            "to": "Breaker",
+            "kind": "Power"
+          },
+          "from": {
+            "kind": "Supply",
+            "id": "room/2/cell/0/2/supply",
+            "room": 2
+          },
+          "to": {
+            "kind": "Breaker",
+            "id": "room/2/cell/0/2/breaker",
+            "room": 2
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Breaker",
+            "to": "Pump",
+            "kind": "Power"
+          },
+          "from": {
+            "kind": "Breaker",
+            "id": "room/2/cell/0/2/breaker",
+            "room": 2
+          },
+          "to": {
+            "kind": "Pump",
+            "id": "room/1/cell/6/2/pump",
+            "room": 1
+          },
+          "primary": [
+            {
+              "fromRoom": 2,
+              "toRoom": 1,
+              "kind": "Door",
+              "alongZ": false,
+              "line": -5,
+              "start": 14,
+              "width": 2
+            }
+          ],
+          "alternate": [
+            {
+              "fromRoom": 2,
+              "toRoom": 10,
+              "kind": "Door",
+              "alongZ": true,
+              "line": 17,
+              "start": -9,
+              "width": 2
+            },
+            {
+              "fromRoom": 10,
+              "toRoom": 11,
+              "kind": "Door",
+              "alongZ": true,
+              "line": 22,
+              "start": -8,
+              "width": 2
+            },
+            {
+              "fromRoom": 11,
+              "toRoom": 9,
+              "kind": "Door",
+              "alongZ": false,
+              "line": -5,
+              "start": 25,
+              "width": 2
+            },
+            {
+              "fromRoom": 9,
+              "toRoom": 8,
+              "kind": "Door",
+              "alongZ": true,
+              "line": 24,
+              "start": -3,
+              "width": 2
+            },
+            {
+              "fromRoom": 8,
+              "toRoom": 1,
+              "kind": "Door",
+              "alongZ": true,
+              "line": 20,
+              "start": -3,
+              "width": 2
+            }
+          ]
+        },
+        {
+          "link": {
+            "from": "Reservoir",
+            "to": "Pump",
+            "kind": "Coolant"
+          },
+          "from": {
+            "kind": "Reservoir",
+            "id": "room/1/cell/6/2/reservoir",
+            "room": 1
+          },
+          "to": {
+            "kind": "Pump",
+            "id": "room/1/cell/6/2/pump",
+            "room": 1
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Pump",
+            "to": "Valve",
+            "kind": "Coolant"
+          },
+          "from": {
+            "kind": "Pump",
+            "id": "room/1/cell/6/2/pump",
+            "room": 1
+          },
+          "to": {
+            "kind": "Valve",
+            "id": "room/1/cell/15/4/valve",
+            "room": 1
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Valve",
+            "to": "MainLine",
+            "kind": "Coolant"
+          },
+          "from": {
+            "kind": "Valve",
+            "id": "room/1/cell/15/4/valve",
+            "room": 1
+          },
+          "to": {
+            "kind": "MainLine",
+            "id": "room/1/cell/15/4/main",
+            "room": 1
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Valve",
+            "to": "Bypass",
+            "kind": "Coolant"
+          },
+          "from": {
+            "kind": "Valve",
+            "id": "room/1/cell/15/4/valve",
+            "room": 1
+          },
+          "to": {
+            "kind": "Bypass",
+            "id": "room/1/cell/15/4/bypass",
+            "room": 1
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "MainLine",
+            "to": "Exchanger",
+            "kind": "Coolant"
+          },
+          "from": {
+            "kind": "MainLine",
+            "id": "room/1/cell/15/4/main",
+            "room": 1
+          },
+          "to": {
+            "kind": "Exchanger",
+            "id": "room/1/cell/6/2/exchanger",
+            "room": 1
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Exchanger",
+            "to": "Reservoir",
+            "kind": "Coolant"
+          },
+          "from": {
+            "kind": "Exchanger",
+            "id": "room/1/cell/6/2/exchanger",
+            "room": 1
+          },
+          "to": {
+            "kind": "Reservoir",
+            "id": "room/1/cell/6/2/reservoir",
+            "room": 1
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Pump",
+            "to": "Gauge",
+            "kind": "Reading"
+          },
+          "from": {
+            "kind": "Pump",
+            "id": "room/1/cell/6/2/pump",
+            "room": 1
+          },
+          "to": {
+            "kind": "Gauge",
+            "id": "room/1/cell/15/1/gauge",
+            "room": 1
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Bypass",
+            "to": "Exchanger",
+            "kind": "Coolant"
+          },
+          "from": {
+            "kind": "Bypass",
+            "id": "room/1/cell/15/4/bypass",
+            "room": 1
+          },
+          "to": {
+            "kind": "Exchanger",
+            "id": "room/1/cell/6/2/exchanger",
+            "room": 1
+          },
+          "primary": [],
+          "alternate": []
+        }
+      ]
+    },
+    {
+      "archetype": "deep_plant",
+      "index": 2,
+      "seed": "0x2E70CCD0B331F288",
+      "manifestHash": "0x12DDBE4E7FD497AD",
+      "category": "cross_floor_power",
+      "variant": "SingleExchanger",
+      "routes": [
+        {
+          "link": {
+            "from": "Supply",
+            "to": "Breaker",
+            "kind": "Power"
+          },
+          "from": {
+            "kind": "Supply",
+            "id": "room/15/cell/0/1/supply",
+            "room": 15
+          },
+          "to": {
+            "kind": "Breaker",
+            "id": "room/15/cell/0/1/breaker",
+            "room": 15
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Breaker",
+            "to": "Pump",
+            "kind": "Power"
+          },
+          "from": {
+            "kind": "Breaker",
+            "id": "room/15/cell/0/1/breaker",
+            "room": 15
+          },
+          "to": {
+            "kind": "Pump",
+            "id": "room/5/cell/5/6/pump",
+            "room": 5
+          },
+          "primary": [
+            {
+              "fromRoom": 15,
+              "toRoom": 14,
+              "kind": "Door",
+              "alongZ": false,
+              "line": -16,
+              "start": -4,
+              "width": 2
+            },
+            {
+              "fromRoom": 14,
+              "toRoom": 13,
+              "kind": "Door",
+              "alongZ": false,
+              "line": -13,
+              "start": -4,
+              "width": 2
+            },
+            {
+              "fromRoom": 13,
+              "toRoom": 10,
+              "kind": "Stair",
+              "alongZ": false,
+              "line": 0,
+              "start": 0,
+              "width": 0
+            },
+            {
+              "fromRoom": 10,
+              "toRoom": 9,
+              "kind": "Door",
+              "alongZ": false,
+              "line": -7,
+              "start": -4,
+              "width": 2
+            },
+            {
+              "fromRoom": 9,
+              "toRoom": 8,
+              "kind": "Door",
+              "alongZ": true,
+              "line": -7,
+              "start": 0,
+              "width": 2
+            },
+            {
+              "fromRoom": 8,
+              "toRoom": 7,
+              "kind": "Door",
+              "alongZ": false,
+              "line": -6,
+              "start": -11,
+              "width": 2
+            },
+            {
+              "fromRoom": 7,
+              "toRoom": 3,
+              "kind": "Stair",
+              "alongZ": false,
+              "line": 0,
+              "start": 0,
+              "width": 0
+            },
+            {
+              "fromRoom": 3,
+              "toRoom": 2,
+              "kind": "Door",
+              "alongZ": false,
+              "line": -6,
+              "start": -11,
+              "width": 2
+            },
+            {
+              "fromRoom": 2,
+              "toRoom": 1,
+              "kind": "Door",
+              "alongZ": false,
+              "line": 0,
+              "start": -11,
+              "width": 2
+            },
+            {
+              "fromRoom": 1,
+              "toRoom": 0,
+              "kind": "Door",
+              "alongZ": true,
+              "line": -5,
+              "start": 2,
+              "width": 2
+            },
+            {
+              "fromRoom": 0,
+              "toRoom": 4,
+              "kind": "Door",
+              "alongZ": false,
+              "line": -4,
+              "start": -2,
+              "width": 2
+            },
+            {
+              "fromRoom": 4,
+              "toRoom": 5,
+              "kind": "Door",
+              "alongZ": false,
+              "line": -14,
+              "start": -3,
+              "width": 3
+            }
+          ],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Reservoir",
+            "to": "Pump",
+            "kind": "Coolant"
+          },
+          "from": {
+            "kind": "Reservoir",
+            "id": "room/5/cell/5/6/reservoir",
+            "room": 5
+          },
+          "to": {
+            "kind": "Pump",
+            "id": "room/5/cell/5/6/pump",
+            "room": 5
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Pump",
+            "to": "Valve",
+            "kind": "Coolant"
+          },
+          "from": {
+            "kind": "Pump",
+            "id": "room/5/cell/5/6/pump",
+            "room": 5
+          },
+          "to": {
+            "kind": "Valve",
+            "id": "room/5/cell/9/1/valve",
+            "room": 5
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Valve",
+            "to": "MainLine",
+            "kind": "Coolant"
+          },
+          "from": {
+            "kind": "Valve",
+            "id": "room/5/cell/9/1/valve",
+            "room": 5
+          },
+          "to": {
+            "kind": "MainLine",
+            "id": "room/5/cell/9/1/main",
+            "room": 5
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Valve",
+            "to": "Bypass",
+            "kind": "Coolant"
+          },
+          "from": {
+            "kind": "Valve",
+            "id": "room/5/cell/9/1/valve",
+            "room": 5
+          },
+          "to": {
+            "kind": "Bypass",
+            "id": "room/5/cell/9/1/bypass",
+            "room": 5
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "MainLine",
+            "to": "Exchanger",
+            "kind": "Coolant"
+          },
+          "from": {
+            "kind": "MainLine",
+            "id": "room/5/cell/9/1/main",
+            "room": 5
+          },
+          "to": {
+            "kind": "Exchanger",
+            "id": "room/5/cell/5/6/exchanger",
+            "room": 5
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Exchanger",
+            "to": "Reservoir",
+            "kind": "Coolant"
+          },
+          "from": {
+            "kind": "Exchanger",
+            "id": "room/5/cell/5/6/exchanger",
+            "room": 5
+          },
+          "to": {
+            "kind": "Reservoir",
+            "id": "room/5/cell/5/6/reservoir",
+            "room": 5
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Pump",
+            "to": "Gauge",
+            "kind": "Reading"
+          },
+          "from": {
+            "kind": "Pump",
+            "id": "room/5/cell/5/6/pump",
+            "room": 5
+          },
+          "to": {
+            "kind": "Gauge",
+            "id": "room/5/cell/5/0/gauge",
+            "room": 5
+          },
+          "primary": [],
+          "alternate": []
+        },
+        {
+          "link": {
+            "from": "Bypass",
+            "to": "Exchanger",
+            "kind": "Coolant"
+          },
+          "from": {
+            "kind": "Bypass",
+            "id": "room/5/cell/9/1/bypass",
+            "room": 5
+          },
+          "to": {
+            "kind": "Exchanger",
+            "id": "room/5/cell/5/6/exchanger",
+            "room": 5
+          },
+          "primary": [],
+          "alternate": []
+        }
+      ]
+    },
+    {
+      "archetype": "deep_plant",
+      "index": 21,
+      "seed": "0xDC14CAFE27AEA8D1",
+      "manifestHash": "0x2F8850136CA2E091",
+      "category": "missing_co_located_pump_controls"
+    },
+    {
+      "archetype": "deep_plant",
+      "index": 148,
+      "seed": "0xCEFE90AFDD6F66B3",
+      "manifestHash": "0x7F88DF8FE1861C7E",
+      "category": "missing_breaker"
+    },
+    {
+      "archetype": "deep_plant",
+      "index": 1025,
+      "seed": "0xA3D0A8C77C5EC5A9",
+      "manifestHash": "0xC3F3C382263B43AC",
+      "category": "missing_breaker_and_pump_controls"
+    }
+  ],
+  "visuals": [
+    "full-pump_annex.svg",
+    "full-deep_plant.svg"
+  ]
+}

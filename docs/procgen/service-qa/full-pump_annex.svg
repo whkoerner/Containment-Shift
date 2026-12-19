@@ -1,0 +1,57 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 105 71' role='img' font-family='sans-serif'>
+<title>pump_annex 0x27D05EF9AC3EF76F service path</title>
+<rect width='105' height='71' fill='#111827'/>
+<text x='2' y='4' fill='#f8fafc' font-size='2.2'>pump_annex · 0x27D05EF9AC3EF76F</text>
+<text x='2' y='8' fill='#cbd5e1' font-size='1.5'>Breaker (B) to pump (P) · primary yellow · alternate cyan · room graph</text>
+<text x='4' y='13' fill='#cbd5e1' font-size='1.7'>Floor 0</text>
+<rect x='21' y='44' width='8' height='6' fill='#263449' stroke='#64748b' stroke-width='.2'/>
+<rect x='17' y='50' width='8' height='8' fill='#263449' stroke='#64748b' stroke-width='.2'/>
+<rect x='12' y='38' width='9' height='12' fill='#263449' stroke='#64748b' stroke-width='.2'/>
+<rect x='21' y='39' width='7' height='5' fill='#263449' stroke='#64748b' stroke-width='.2'/>
+<rect x='21' y='31' width='9' height='8' fill='#263449' stroke='#64748b' stroke-width='.2'/>
+<rect x='11' y='23' width='10' height='13' fill='#263449' stroke='#64748b' stroke-width='.2'/>
+<rect x='21' y='22' width='7' height='9' fill='#263449' stroke='#64748b' stroke-width='.2'/>
+<rect x='29' y='45' width='4' height='6' fill='#263449' stroke='#64748b' stroke-width='.2'/>
+<rect x='31' y='35' width='3' height='10' fill='#263449' stroke='#64748b' stroke-width='.2'/>
+<rect x='30' y='32' width='3' height='3' fill='#263449' stroke='#64748b' stroke-width='.2'/>
+<rect x='29' y='51' width='5' height='4' fill='#263449' stroke='#64748b' stroke-width='.2'/>
+<rect x='4' y='50' width='13' height='16' fill='#263449' stroke='#64748b' stroke-width='.2'/>
+<rect x='10' y='17' width='8' height='6' fill='#263449' stroke='#64748b' stroke-width='.2'/>
+<rect x='18' y='16' width='5' height='6' fill='#263449' stroke='#64748b' stroke-width='.2'/>
+<line x1='25' y1='47' x2='21' y2='54' stroke='#64748b' stroke-width='0.24'/>
+<line x1='21' y1='54' x2='16.5' y2='44' stroke='#64748b' stroke-width='0.24'/>
+<line x1='16.5' y1='44' x2='24.5' y2='41.5' stroke='#64748b' stroke-width='0.24'/>
+<line x1='24.5' y1='41.5' x2='25.5' y2='35' stroke='#64748b' stroke-width='0.24'/>
+<line x1='25.5' y1='35' x2='16' y2='29.5' stroke='#64748b' stroke-width='0.24'/>
+<line x1='16' y1='29.5' x2='24.5' y2='26.5' stroke='#64748b' stroke-width='0.24'/>
+<line x1='25' y1='47' x2='31' y2='48' stroke='#64748b' stroke-width='0.24'/>
+<line x1='31' y1='48' x2='32.5' y2='40' stroke='#64748b' stroke-width='0.24'/>
+<line x1='32.5' y1='40' x2='31.5' y2='33.5' stroke='#64748b' stroke-width='0.24'/>
+<line x1='31' y1='48' x2='31.5' y2='53' stroke='#64748b' stroke-width='0.24'/>
+<line x1='16.5' y1='44' x2='10.5' y2='58' stroke='#64748b' stroke-width='0.24'/>
+<line x1='16' y1='29.5' x2='14' y2='20' stroke='#64748b' stroke-width='0.24'/>
+<line x1='14' y1='20' x2='20.5' y2='19' stroke='#64748b' stroke-width='0.24'/>
+<line x1='25' y1='47' x2='16.5' y2='44' stroke='#64748b' stroke-width='0.24'/>
+<line x1='25' y1='47' x2='24.5' y2='41.5' stroke='#64748b' stroke-width='0.24'/>
+<line x1='21' y1='54' x2='10.5' y2='58' stroke='#64748b' stroke-width='0.24'/>
+<line x1='25.5' y1='35' x2='24.5' y2='26.5' stroke='#64748b' stroke-width='0.24'/>
+<line x1='24.5' y1='41.5' x2='16.5' y2='44' stroke='#fde047' stroke-width='0.6'/>
+<line x1='16.5' y1='44' x2='10.5' y2='58' stroke='#fde047' stroke-width='0.6'/>
+<line x1='24.5' y1='41.5' x2='25' y2='47' stroke='#67e8f9' stroke-width='0.55'/>
+<line x1='25' y1='47' x2='21' y2='54' stroke='#67e8f9' stroke-width='0.55'/>
+<line x1='21' y1='54' x2='10.5' y2='58' stroke='#67e8f9' stroke-width='0.55'/>
+<text x='25' y='47.55' text-anchor='middle' fill='#f8fafc' stroke='#111827' stroke-width='.28' paint-order='stroke' font-size='1.35'><title>entry_lobby</title>0</text>
+<text x='21' y='54.55' text-anchor='middle' fill='#f8fafc' stroke='#111827' stroke-width='.28' paint-order='stroke' font-size='1.35'><title>control_room</title>1</text>
+<text x='16.5' y='44.55' text-anchor='middle' fill='#f8fafc' stroke='#111827' stroke-width='.28' paint-order='stroke' font-size='1.35'><title>boiler_room</title>2</text>
+<text x='24.5' y='42.05' text-anchor='middle' fill='#f8fafc' stroke='#111827' stroke-width='.28' paint-order='stroke' font-size='1.35'><title>electrical</title>B</text>
+<text x='25.5' y='35.55' text-anchor='middle' fill='#f8fafc' stroke='#111827' stroke-width='.28' paint-order='stroke' font-size='1.35'><title>control_room</title>4</text>
+<text x='16' y='30.05' text-anchor='middle' fill='#f8fafc' stroke='#111827' stroke-width='.28' paint-order='stroke' font-size='1.35'><title>pump_hall</title>5</text>
+<text x='24.5' y='27.05' text-anchor='middle' fill='#f8fafc' stroke='#111827' stroke-width='.28' paint-order='stroke' font-size='1.35'><title>extraction_bay</title>6</text>
+<text x='31' y='48.55' text-anchor='middle' fill='#f8fafc' stroke='#111827' stroke-width='.28' paint-order='stroke' font-size='1.35'><title>electrical</title>7</text>
+<text x='32.5' y='40.55' text-anchor='middle' fill='#f8fafc' stroke='#111827' stroke-width='.28' paint-order='stroke' font-size='1.35'><title>corridor</title>8</text>
+<text x='31.5' y='34.05' text-anchor='middle' fill='#f8fafc' stroke='#111827' stroke-width='.28' paint-order='stroke' font-size='1.35'><title>maintenance_closet</title>9</text>
+<text x='31.5' y='53.55' text-anchor='middle' fill='#f8fafc' stroke='#111827' stroke-width='.28' paint-order='stroke' font-size='1.35'><title>office</title>10</text>
+<text x='10.5' y='58.55' text-anchor='middle' fill='#f8fafc' stroke='#111827' stroke-width='.28' paint-order='stroke' font-size='1.35'><title>pump_hall</title>P</text>
+<text x='14' y='20.55' text-anchor='middle' fill='#f8fafc' stroke='#111827' stroke-width='.28' paint-order='stroke' font-size='1.35'><title>office</title>12</text>
+<text x='20.5' y='19.55' text-anchor='middle' fill='#f8fafc' stroke='#111827' stroke-width='.28' paint-order='stroke' font-size='1.35'><title>office</title>13</text>
+</svg>
