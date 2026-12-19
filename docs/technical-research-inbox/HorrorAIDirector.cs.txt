@@ -1,0 +1,196 @@
+// Owner-supplied experimental reference; uncompiled and untested.
+using System.Collections.Generic;
+using UnityEngine;
+using Unity.Netcode;
+
+public class HorrorAIDirector : NetworkBehaviour
+{
+    [System.Serializable]
+    public class EntitySpawnEntry
+    {
+        public string entityName;
+        public NetworkObject prefab;
+        public int powerCost = 2;
+        public int maxActiveCount = 2;
+        [HideInInspector] public List<NetworkObject> activeInstances = new List<NetworkObject>();
+    }
+
+    public enum DirectorPhase { CalmBuildUp, TensionPeak, ReliefCooldown }
+
+    [Header("Entity Roster")]
+    public List<EntitySpawnEntry> entityRoster = new List<EntitySpawnEntry>();
+    public Transform[] ventAndDarkSpawnPoints;
+    public LayerMask obstacleMask;
+
+    [Header("Pacing & Budget")]
+    public DirectorPhase currentPhase = DirectorPhase.CalmBuildUp;
+    public float maxThreatBudget = 6f;
+    public float budgetRegenRate = 0.25f;
+    public float spawnCheckInterval = 6f;
+    public float minPlayerSpawnDistance = 14f;
+    public float maxPlayerSpawnDistance = 42f;
+
+    [Header("Dynamic Escalation")]
+    public int collectedLootValue = 0;
+    public float lootDifficultyMultiplier = 0.005f;
+
+    private float _currentBudget = 1f;
+    private float _spawnTimer;
+    private float _phaseTimer;
+
+    public override void OnNetworkSpawn()
+    {
+        if (!IsServer) enabled = false;
+    }
+
+    void Update()
+    {
+        if (!IsServer) return;
+
+        CleanupDespawnedEntities();
+        UpdateDirectorPhase();
+
+        // Scale max budget as the squad collects more loot
+        float effectiveMaxBudget = maxThreatBudget + (collectedLootValue * lootDifficultyMultiplier);
+
+        if (currentPhase != DirectorPhase.ReliefCooldown)
+        {
+            _currentBudget = Mathf.Min(effectiveMaxBudget, _currentBudget + budgetRegenRate * Time.deltaTime);
+        }
+
+        _spawnTimer -= Time.deltaTime;
+        if (_spawnTimer <= 0f)
+        {
+            TrySpendBudgetToSpawn();
+            _spawnTimer = spawnCheckInterval;
+        }
+    }
+
+    void UpdateDirectorPhase()
+    {
+        _phaseTimer -= Time.deltaTime;
+        if (_phaseTimer > 0f) return;
+
+        // Alternate between building dread, peak attacks, and breathing room
+        switch (currentPhase)
+        {
+            case DirectorPhase.CalmBuildUp:
+                currentPhase = DirectorPhase.TensionPeak;
+                _phaseTimer = Random.Range(35f, 55f);
+                break;
+
+            case DirectorPhase.TensionPeak:
+                currentPhase = DirectorPhase.ReliefCooldown;
+                _phaseTimer = Random.Range(25f, 40f);
+                break;
+
+            case DirectorPhase.ReliefCooldown:
+                currentPhase = DirectorPhase.CalmBuildUp;
+                _phaseTimer = Random.Range(30f, 50f);
+                break;
+        }
+    }
+
+    void TrySpendBudgetToSpawn()
+    {
+        // Filter entities we can afford and haven't hit their cap
+        List<EntitySpawnEntry> affordable = new List<EntitySpawnEntry>();
+        foreach (var entry in entityRoster)
+        {
+            if (entry.powerCost <= _currentBudget && entry.activeInstances.Count < entry.maxActiveCount)
+                affordable.Add(entry);
+        }
+
+        if (affordable.Count == 0) return;
+
+        Transform validSpawn = FindUnseenValidSpawnPoint();
+        if (validSpawn == null) return;
+
+        EntitySpawnEntry chosen = affordable[Random.Range(0, affordable.Count)];
+        NetworkObject spawned = Instantiate(chosen.prefab, validSpawn.position, validSpawn.rotation);
+        spawned.Spawn(true);
+
+        chosen.activeInstances.Add(spawned);
+        _currentBudget -= chosen.powerCost;
+
+        // If this is your Spider-Cat with VentCeilingAmbush, tuck it straight into the vent
+        if (spawned.TryGetComponent(out VentCeilingAmbush ambush))
+        {
+            ambush.ceilingHideSpot = validSpawn;
+            ambush.EnterVentAmbush();
+        }
+    }
+
+    Transform FindUnseenValidSpawnPoint()
+    {
+        List<Transform> candidates = new List<Transform>();
+
+        foreach (Transform point in ventAndDarkSpawnPoints)
+        {
+            if (point == null) continue;
+
+            bool tooClose = false;
+            bool withinMaxRange = false;
+            bool visibleToPlayer = false;
+
+            foreach (Camera cam in MultiplayerGazeEntity.ActivePlayerCameras)
+            {
+                if (cam == null) continue;
+
+                float dist = Vector3.Distance(point.position, cam.transform.position);
+                if (dist < minPlayerSpawnDistance) { tooClose = true; break; }
+                if (dist <= maxPlayerSpawnDistance) withinMaxRange = true;
+
+                // Check if a player is currently looking directly at this spawn point
+                Vector3 dir = (point.position - cam.transform.position).normalized;
+                if (Vector3.Angle(cam.transform.forward, dir) < 60f)
+                {
+                    if (!Physics.Raycast(cam.transform.position, dir, dist, obstacleMask))
+                    {
+                        visibleToPlayer = true;
+                        break;
+                    }
+                }
+            }
+
+            if (!tooClose && withinMaxRange && !visibleToPlayer)
+                candidates.Add(point);
+        }
+
+        if (candidates.Count == 0) return null;
+        return candidates[Random.Range(0, candidates.Count)];
+    }
+
+    void CleanupDespawnedEntities()
+    {
+        foreach (var entry in entityRoster)
+            entry.activeInstances.RemoveAll(obj => obj == null || !obj.IsSpawned);
+    }
+
+    // Call this from your loot system whenever players pick up valuable items
+    public void AddLootTension(int value)
+    {
+        collectedLootValue += value;
+        _currentBudget += value * 0.01f;
+    }
+}
+
+/*
+Owner design notes:
+- Inspired by Lethal Company and Left 4 Dead pacing.
+- NetworkObject scene director; roster costs e.g. Mimic 1, Sound Hunter 2, Spider-Cat 3.
+- Calm buildup, tension peak, relief cooldown; loot/time escalation.
+- Unseen spawn candidates 14–42m from squad, vent ambush placement.
+- Local hallucinations during buildup, separate from authoritative physical entities.
+
+Review notes (not tested):
+- Initial phase timer is zero, so buildup is skipped on first update.
+- Spawn attempts still occur during relief; phase-specific spawn policy needed.
+- Budget is spendable currency, not a cap on concurrent active threat; add global active-power limit.
+- Loot increments can bypass cap and repeat on pickup/drop; use authoritative deduplicated loot progression and bounded escalation.
+- Choose entity-compatible spawn metadata, clearance, occupancy, reachability and procedural room/vent connectivity; current code treats all points alike.
+- Validate actual player registry and replicated view poses on dedicated server; point cone check cannot guarantee whole entity unseen.
+- Initialize spawn configuration before activation/network spawn where appropriate; avoid duplicate ambush initialization.
+- Validate roster costs, prefab registration, timers, cleanup, late join and server lifecycle.
+- Test seeded pacing, split squads, no valid spawn, relief windows, performance and difficulty bounds.
+*/
