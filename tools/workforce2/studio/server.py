@@ -1064,7 +1064,10 @@ def unity_status():
     """Real state only: reads what the Unity launchers wrote. Nothing here is guessed."""
     ws_ = pathlib.Path(os.path.expanduser("~")) / "Desktop" / "Containment Shift"; rep = WF / "reports" / "unity"; out = {"workspace": str(ws_), "workspace_exists": ws_.exists(), "builds": [], "playground": None, "status_files": {}}
     for f in sorted(rep.glob("*-status.json")) if rep.exists() else []:
-        try: j = json.loads(f.read_text(encoding="utf-8-sig")); out["status_files"][f.stem] = {k: j.get(k) for k in ("result", "branch", "commit", "started", "finished", "steps", "build")}
+        try:
+            j = json.loads(f.read_text(encoding="utf-8-sig")); out["status_files"][f.stem] = {k: j.get(k) for k in ("result", "branch", "commit", "started", "finished", "steps", "build")}
+            lt = str(j.get("log_tail") or ""); errs = [l.strip()[:300] for l in lt.replace("\\n", "\n").splitlines() if re.search(r"error CS\d+|Script Compilation Error|Build failed|BuildPlayerWindow", l)]
+            if errs: out["status_files"][f.stem]["compile_errors"] = list(dict.fromkeys(errs))[:12]; out["status_files"][f.stem]["log"] = j.get("log")
         except Exception as e: out["status_files"][f.stem] = {"error": repr(e)}
     for d in sorted((ws_ / "Builds").glob("*"), reverse=True) if (ws_ / "Builds").exists() else []:
         bj = d / "build.json"; m = {}
@@ -1256,6 +1259,9 @@ def post_routes(path, b):
     if path == "/api/studio/restart":
         pid = spawn_logged(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", str(WF / "Restart-Studio.ps1")], "studio-spawn-restart.log")
         return {"started": True, "pid": pid, "note": "Studio restarts in a few seconds (production worker, Blender, ComfyUI and Ollama are not touched). Reload this page."}
+    if path == "/api/unity/benchmark":
+        pid = spawn_logged(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", str(WF / "Run-PlaygroundBench.ps1"), "-Inner"], "studio-spawn-bench.log")
+        return {"started": True, "pid": pid, "note": "Benchmark running (about 10 minutes, a playground window is visible). Results: reports/unity/bench/<stamp>/bench.csv and bench.json; status in /api/unity."}
     if path == "/api/unity/build_game":
         pid = spawn_logged(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", str(WF / "Unity-Build.ps1"), "-Name", b.get("name", "baseline"), "-Branch", b.get("branch", "fix/annex-session-controls"), "-Inner"], "studio-spawn-game.log")
         return {"started": True, "pid": pid}

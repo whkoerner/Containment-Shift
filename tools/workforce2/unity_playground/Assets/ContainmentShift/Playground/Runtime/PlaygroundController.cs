@@ -53,7 +53,9 @@ namespace ContainmentShift.Playground
             flashlight = cam.GetComponentInChildren<Light>(true);
             string[] args = Environment.GetCommandLineArgs();
             int i = Array.IndexOf(args, "-cs-autoshot");
-            if (i >= 0 && i + 1 < args.Length) { autoshot = true; shotDir = args[i + 1].Trim('"'); showHelp = false; StartCoroutine(AutoShots()); }
+            int bi = Array.IndexOf(args, "-cs-bench");
+            if (bi >= 0 && bi + 1 < args.Length) { bench = true; autoshot = false; shotDir = args[bi + 1].Trim('"'); showHelp = false; StartCoroutine(Bench()); }
+            else if (i >= 0 && i + 1 < args.Length) { autoshot = true; shotDir = args[i + 1].Trim('"'); showHelp = false; StartCoroutine(AutoShots()); }
             else { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; }
             Teleport(0); ApplyLighting();
         }
@@ -88,7 +90,8 @@ namespace ContainmentShift.Playground
             ring[ringI++ % ring.Length] = Time.unscaledDeltaTime * 1000f; if (ringN < ring.Length) ringN++;
             UpdateLodAndAnim();
             if (Time.unscaledTime > statsAt) { statsAt = Time.unscaledTime + 0.5f; RefreshStats(); }
-            if (autoshot) return;
+            if (benchSampling) SampleFrame();
+            if (autoshot || bench) return;
             if (Input.GetKeyDown(KeyCode.Tab)) { showHelp = !showHelp; }
             float mx = Input.GetAxis("Mouse X"), my = Input.GetAxis("Mouse Y");
             yaw += mx * 2f; pitch = Mathf.Clamp(pitch - my * 2f, -85f, 85f);
@@ -228,6 +231,7 @@ namespace ContainmentShift.Playground
         {
             int tris = 0, anim = 0, culled = 0; var lods = new int[4];
             foreach (var s in spawned) { if (!s.go) continue; if (s.culled) { culled++; continue; } tris += s.tris; lods[Mathf.Min(s.lod, 3)]++; if (s.hasGraph && animOn) anim++; }
+            lastTris = tris; lastAnim = anim; lastCulled = culled; for (int li = 0; li < 4; li++) lastLods[li] = lods[li];
             lodLine = "LOD0 " + lods[0] + "  LOD1 " + lods[1] + "  LOD2 " + lods[2] + "  LOD3 " + lods[3] + "  culled " + culled + "  mode " + lodMode + (lodMode == LodMode.Manual ? " (LOD" + manualLod + ")" : "");
             var tmp = new float[ringN]; Array.Copy(ring, tmp, ringN); Array.Sort(tmp);
             float p50 = ringN > 0 ? tmp[ringN / 2] : 0, p95 = ringN > 0 ? tmp[Mathf.Min(ringN - 1, (int)(ringN * 0.95f))] : 0, p99 = ringN > 0 ? tmp[Mathf.Min(ringN - 1, (int)(ringN * 0.99f))] : 0;
@@ -327,6 +331,100 @@ namespace ContainmentShift.Playground
             Application.Quit();
         }
 
+        // ---------------- repeatable benchmark (-cs-bench <dir>): fixed camera, grid of instances, warm-up then a timed window, every number MEASURED in this player ----------------
+        class BenchCfg { public string name; public int lod; public bool anim, shadows, collision, offscreen; public int light; public BenchCfg(string n, int l, bool a, bool s, bool c, bool o, int li = 0) { name = n; lod = l; anim = a; shadows = s; collision = c; offscreen = o; light = li; } }
+        [Serializable] class BenchRow
+        {
+            public string config, quality, clip; public int count, lodForced, frames, rendered_tris, animated, culled, lod0, lod1, lod2, lod3, light; public bool anim, shadows, collision, offscreen;
+            public float avg_fps, avg_ms, p50_ms, p95_ms, p99_ms, max_ms, cpu_ms, gpu_ms, draw_calls, mem_mb, gfx_driver_mb; public string note;
+        }
+        [Serializable] class BenchOut { public string version, build_info, unity, gpu, cpu, os; public int ram_mb, vram_mb, width, height; public float measure_seconds, warmup_seconds; public string asset; public List<BenchRow> rows = new List<BenchRow>(); }
+        bool bench, benchSampling;
+        readonly List<float> bFrame = new List<float>(), bCpu = new List<float>(), bGpu = new List<float>(); double bDraw; int bDrawN;
+        int lastTris, lastAnim, lastCulled; readonly int[] lastLods = new int[4];
+
+        void SampleFrame()
+        {
+            bFrame.Add(Time.unscaledDeltaTime * 1000f);
+            try { FrameTimingManager.CaptureFrameTimings(); var ft = new FrameTiming[1]; if (FrameTimingManager.GetLatestTimings(1, ft) > 0) { bCpu.Add((float)ft[0].cpuFrameTime); bGpu.Add((float)ft[0].gpuFrameTime); } } catch (Exception) { }
+            if (drawCalls.Valid) { bDraw += drawCalls.LastValue; bDrawN++; }
+        }
+        static float Pct(List<float> l, float p) { if (l.Count == 0) return 0; var a = l.ToArray(); Array.Sort(a); return a[Mathf.Min(a.Length - 1, (int)(a.Length * p))]; }
+        static float Mean(List<float> l) { if (l.Count == 0) return 0; float s = 0; foreach (var x in l) s += x; return s / l.Count; }
+        static float Max(List<float> l) { float m = 0; foreach (var x in l) if (x > m) m = x; return m; }
+
+        void ClearAll() { foreach (var s in spawned) Remove(s); spawned.Clear(); }
+
+        void SpawnGrid(PlaygroundAsset a, int count, Vector3 origin, int clipIdx)
+        {
+            int cols = Mathf.Min(count, 40); Quaternion face = Quaternion.LookRotation(Vector3.back, Vector3.up);
+            for (int k = 0; k < count; k++)
+            {
+                int col = k % cols, row = k / cols;
+                var p = origin + new Vector3((col - (cols - 1) * 0.5f) * 1.1f, 0f, 8f + row * 1.1f);
+                var s = new Spawned { asset = a };
+                s.lod = lodMode == LodMode.Manual ? Mathf.Min(manualLod, a.lods.Length - 1) : LodAt(a, Vector3.Distance(cam.transform.position, p), 0);
+                s.go = Make(a, s.lod, p, face); s.tris = Tris(s.go); spawned.Add(s);
+                if (a.clips != null && a.clips.Length > 0) { PlayClip(s, clipIdx, false); if (s.hasGraph) s.playable.SetTime((k * 0.137) % Mathf.Max(0.1f, a.clips[clipIdx].length)); }
+            }
+        }
+
+        System.Collections.IEnumerator Bench()
+        {
+            yield return new WaitForSeconds(1f);
+            int ai = 0;
+            for (int i = 0; i < catalog.assets.Length; i++) { var q = catalog.assets[i]; if (q.lods != null && q.lods.Length >= 3 && q.clips != null && q.clips.Length > 0) { ai = i; break; } }
+            sel = ai; var a = catalog.assets[ai]; int walk = 0;
+            for (int i = 0; i < a.clips.Length; i++) if (a.clips[i].name.ToLower().Contains("walk")) { walk = i; break; }
+            Teleport(3); var origin = catalog.areaSpawns[3].position;
+            cc.enabled = false; transform.position = origin + new Vector3(0, 1.2f, 0); cc.enabled = true;
+            cam.transform.rotation = Quaternion.LookRotation((origin + new Vector3(0, 0.8f, 22f)) - cam.transform.position);
+            var counts = new[] { 1, 10, 25, 50, 100, 200, 400, 800 };
+            var cfgs = new List<BenchCfg> {
+                new BenchCfg("auto-LOD", -1, true, true, true, true), new BenchCfg("forced-LOD0", 0, true, true, true, true), new BenchCfg("forced-LOD1", 1, true, true, true, true),
+                new BenchCfg("forced-LOD2", 2, true, true, true, true), new BenchCfg("forced-LOD3", 3, true, true, true, true),
+                new BenchCfg("LOD0-no-animation", 0, false, true, true, true), new BenchCfg("LOD3-no-animation", 3, false, true, true, true),
+                new BenchCfg("auto-no-shadows", -1, true, false, true, true), new BenchCfg("auto-no-collision", -1, true, true, false, true),
+                new BenchCfg("auto-offscreen-anim-off", -1, true, true, true, false), new BenchCfg("auto-dark-lighting", -1, true, true, true, true, 2) };
+            var outp = new BenchOut { version = Version, build_info = catalog.buildInfo, unity = Application.unityVersion, gpu = SystemInfo.graphicsDeviceName, cpu = SystemInfo.processorType, os = SystemInfo.operatingSystem, ram_mb = SystemInfo.systemMemorySize, vram_mb = SystemInfo.graphicsMemorySize, width = Screen.width, height = Screen.height, measure_seconds = 3f, warmup_seconds = 1.5f, asset = a.id };
+            int q0 = QualitySettings.GetQualityLevel(); var skip = new Dictionary<string, int>();
+            var jobs = new List<KeyValuePair<BenchCfg, int>>(); var qualJobs = new List<int>();
+            foreach (var c in cfgs) foreach (var n in counts) jobs.Add(new KeyValuePair<BenchCfg, int>(c, n));
+            int total = jobs.Count + Mathf.Min(QualitySettings.names.Length, 4) * 2, done = 0;
+            for (int j = 0; j < jobs.Count + Mathf.Min(QualitySettings.names.Length, 4) * 2; j++)
+            {
+                BenchCfg c; int n; string qname = QualitySettings.names[q0];
+                if (j < jobs.Count) { c = jobs[j].Key; n = jobs[j].Value; if (skip.ContainsKey(c.name) && n > skip[c.name]) { var r0 = new BenchRow { config = c.name, quality = qname, count = n, note = "skipped: smaller count already below 4 fps" }; outp.rows.Add(r0); continue; } }
+                else { int qi = (j - jobs.Count) / 2; c = cfgs[0]; n = ((j - jobs.Count) % 2 == 0) ? 100 : 400; QualitySettings.SetQualityLevel(qi, true); qname = QualitySettings.names[qi]; }
+                ClearAll(); yield return null;
+                lodMode = c.lod < 0 ? LodMode.Auto : LodMode.Manual; manualLod = Mathf.Max(0, c.lod); animOn = c.anim; shadowsOn = c.shadows; QualitySettings.shadows = c.shadows ? ShadowQuality.All : ShadowQuality.Disable;
+                collisionOn = c.collision; offscreenAnim = c.offscreen; lighting = c.light; ApplyLighting();
+                SpawnGrid(a, n, origin, walk);
+                yield return new WaitForSeconds(1.5f);
+                bFrame.Clear(); bCpu.Clear(); bGpu.Clear(); bDraw = 0; bDrawN = 0; benchSampling = true;
+                float t0 = Time.realtimeSinceStartup; while (Time.realtimeSinceStartup - t0 < 3f) yield return null;
+                benchSampling = false; RefreshStats();
+                float mean = Mean(bFrame);
+                var row = new BenchRow
+                {
+                    config = c.name, quality = qname, clip = a.clips[walk].name, count = n, lodForced = c.lod, frames = bFrame.Count, anim = c.anim, shadows = c.shadows, collision = c.collision, offscreen = c.offscreen, light = c.light,
+                    avg_ms = mean, avg_fps = mean > 0 ? 1000f / mean : 0, p50_ms = Pct(bFrame, 0.5f), p95_ms = Pct(bFrame, 0.95f), p99_ms = Pct(bFrame, 0.99f), max_ms = Max(bFrame), cpu_ms = Mean(bCpu), gpu_ms = Mean(bGpu),
+                    draw_calls = bDrawN > 0 ? (float)(bDraw / bDrawN) : -1f, rendered_tris = lastTris, animated = lastAnim, culled = lastCulled, lod0 = lastLods[0], lod1 = lastLods[1], lod2 = lastLods[2], lod3 = lastLods[3],
+                    mem_mb = Profiler.GetTotalAllocatedMemoryLong() / 1048576f, gfx_driver_mb = Profiler.GetAllocatedMemoryForGraphicsDriver() / 1048576f,
+                    note = (bCpu.Count == 0 ? "CPU/GPU frame timing unavailable" : "")
+                };
+                outp.rows.Add(row); done++;
+                if (mean > 250f && j < jobs.Count) skip[c.name] = n; // resource limit: do not go to larger counts for a config that is already below 4 fps
+            }
+            QualitySettings.SetQualityLevel(q0, true); ClearAll();
+            Directory.CreateDirectory(shotDir);
+            File.WriteAllText(Path.Combine(shotDir, "bench.json"), JsonUtility.ToJson(outp, true));
+            var sb = new System.Text.StringBuilder("config,quality,count,forced_lod,anim,shadows,collision,offscreen_anim,light,frames,avg_fps,avg_ms,p50_ms,p95_ms,p99_ms,max_ms,cpu_ms,gpu_ms,draw_calls,rendered_tris,animated,culled,lod0,lod1,lod2,lod3,mem_mb,gfx_driver_mb,note\n");
+            foreach (var r in outp.rows) sb.Append(r.config + "," + r.quality + "," + r.count + "," + r.lodForced + "," + r.anim + "," + r.shadows + "," + r.collision + "," + r.offscreen + "," + r.light + "," + r.frames + "," + r.avg_fps.ToString("0.0") + "," + r.avg_ms.ToString("0.00") + "," + r.p50_ms.ToString("0.00") + "," + r.p95_ms.ToString("0.00") + "," + r.p99_ms.ToString("0.00") + "," + r.max_ms.ToString("0.0") + "," + r.cpu_ms.ToString("0.00") + "," + r.gpu_ms.ToString("0.00") + "," + r.draw_calls.ToString("0") + "," + r.rendered_tris + "," + r.animated + "," + r.culled + "," + r.lod0 + "," + r.lod1 + "," + r.lod2 + "," + r.lod3 + "," + r.mem_mb.ToString("0") + "," + r.gfx_driver_mb.ToString("0") + "," + r.note + "\n");
+            File.WriteAllText(Path.Combine(shotDir, "bench.csv"), sb.ToString());
+            Application.Quit();
+        }
+
         static string Safe(string n) { foreach (char ch in Path.GetInvalidFileNameChars()) n = n.Replace(ch, '_'); return n; }
 
         static Texture2D ScreenToTexture()
@@ -349,9 +447,9 @@ namespace ContainmentShift.Playground
             GUI.Label(new Rect(10, 26, 900, 160), "<b>" + catalog.areaNames[area] + "</b> | lighting " + LightNames[lighting] + " | selected: " + a + warn +
                 "\n" + (1000f / Mathf.Max(ms, 0.01f)).ToString("0") + " fps (" + ms.ToString("0.0") + " ms avg, MEASURED)  mem " + (Profiler.GetTotalAllocatedMemoryLong() / 1048576) + " MB  instances " + spawned.Count + "  clip " + clip + (paused ? " (paused)" : "") + " x" + speed.ToString("0.00") + "\n" + statsLine + "\n" + lodLine + "\n" + timingLine, st);
             var vs = new GUIStyle(GUI.skin.label) { fontSize = 16, alignment = TextAnchor.UpperCenter, fontStyle = FontStyle.Bold }; vs.normal.textColor = new Color(1f, 0.9f, 0.2f);
-            GUI.Label(new Rect(Screen.width / 2 - 300, 4, 600, 24), "BUILD " + Version + "  |  " + (catalog.buildInfo ?? "").Split('\n')[0], vs);
+            GUI.Label(new Rect(Screen.width / 2 - 450, 4, 900, 24), "BUILD " + Version + "  |  " + (catalog.buildInfo ?? "").Split('\n')[0], vs);
             if (Time.time < toastUntil) GUI.Label(new Rect(10, Screen.height - 36, 900, 30), "<b>" + toast + "</b>", st);
-            if (showHelp && !autoshot)
+            if (showHelp && !autoshot && !bench)
                 GUI.Box(new Rect(Screen.width - 380, 30, 370, 380), "CONTROLS (Tab hides)\nWASD move  Mouse look  Shift sprint  Space jump\nF flashlight   E push objects\n[ ]  choose asset    G spawn    N spawn x10    X remove    C clear\n, .  previous/next animation    P pause    - =  speed\nO force LOD (all)  Shift+O one  M auto LOD\nH shadows  K animation  B offscreen anim  J collision\nL lighting    1-6 areas    R reset position\n1 Inspection studio  2 Industrial corridor  3 Dark chamber\n4 Animation stage    5 Physics area    6 Lab (CS-R0001)\n\n" + catalog.buildInfo + "\nBrowser/Blender views are not Unity validation.");
         }
     }
