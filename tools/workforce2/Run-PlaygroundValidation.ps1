@@ -5,6 +5,12 @@ $root = Split-Path -Parent $MyInvocation.MyCommand.Path; $log = Join-Path $root 
 function Log($m) { $l = "$(Get-Date -Format s) $m"; Write-Host $l; Add-Content $log $l }
 $py = (Get-Command python).Source; $cl = Join-Path $root 'app\studio_client.py'
 Log "=== playground validation start"
+$v = Get-Content (Join-Path $root 'VERSION.json') -Raw | ConvertFrom-Json; $s = Get-Content (Join-Path $root 'reports\studio-startup.json') -Raw | ConvertFrom-Json
+if ($s.version.commit -ne $v.commit) {
+  Log "running Studio $($s.version.commit) != installed $($v.commit): restarting Studio first"; & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'Restart-Studio.ps1')
+  for ($i = 0; $i -lt 40; $i++) { Start-Sleep 2; try { $n = Get-Content (Join-Path $root 'reports\studio-startup.json') -Raw | ConvertFrom-Json; if ($n.pid -ne $s.pid) { $c = New-Object Net.Sockets.TcpClient; $c.Connect('127.0.0.1', 8765); $c.Close(); break } } catch {} }
+  Log "Studio now pid $($n.pid) running $($n.version.commit)"
+}
 $req = Join-Path $root 'reports\playground-stage-request.json'
 if (Test-Path $req) {
   foreach ($e in (Get-Content $req -Raw | ConvertFrom-Json)) {
