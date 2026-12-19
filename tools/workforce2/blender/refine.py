@@ -182,7 +182,8 @@ def color_attr_name(o):
 _VENDOR = pathlib.Path(__file__).resolve().parent.parent / "vendor" / ("py%d%d" % sys.version_info[:2])
 if _VENDOR.exists() and str(_VENDOR) not in sys.path: sys.path.insert(0, str(_VENDOR))
 try:
-    import fast_simplification as _fs   # MIT (pyvista/fast-simplification 0.2.0): quadric error metric decimation
+    if os.environ.get("CS_DISABLE_VENDOR") == "1": raise ImportError("vendor disabled by CS_DISABLE_VENDOR=1 (fallback test)")
+    import fast_simplification as _fs   # MIT (pyvista/fast-simplification 0.2.0): quadric error metric decimation. Install: Install-Vendor.ps1 / vendor.lock.json
 except Exception:
     _fs = None
 DECIMATOR = "quadric(fast-simplification)" if _fs else "blender_collapse"

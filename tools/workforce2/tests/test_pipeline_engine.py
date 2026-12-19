@@ -92,3 +92,37 @@ def test_pose_failure_is_bounded(monkeypatch):
         s["outputs"] = {"reference": "x", "raw_glb": "x", "dir": "d", "non_manifold_edges_lod0": 0, "lod_tris": [1]}
     monkeypatch.setattr(pipeline, "run_stage", fake); j = pipeline.run(jd, {})
     assert j.j["state"] == "failed" and j.j["upstream_resets"] == 2 and j.j["verdict"]["gameplay_ready"] is False
+
+
+def test_reprocess_reuses_source_and_never_regenerates(monkeypatch, tmp_path):
+    src = tmp_path / "gen.glb"; src.write_bytes(b"glTF")
+    d = pipeline.submit_reprocess(tmp_path, src, "reprocess a fluffy cat creature", overrides={"category": "major_creature", "asset_id": "CS-0010"})
+    calls = []
+    def fake(job, cfg, s):
+        calls.append(s["name"])
+        if s["name"] == "refine":
+            assert job.stage("generate3d")["outputs"]["raw_glb"] == str(src)
+            s["outputs"] = {"dir": "d", "non_manifold_edges_lod0": 0, "lod_tris": [1], "defects": [{"kind": "uv_coverage_low", "lod": "LOD1", "meaning": "m"}]}
+        else: s["outputs"] = {}
+    monkeypatch.setattr(pipeline, "run_stage", fake)
+    j = pipeline.run(d, {})
+    assert "concept" not in calls and "generate3d" not in calls and "refine" in calls   # expensive stages reused, not re-run
+    assert j.j["reprocess_of"]["source_glb"] == str(src)
+    v = j.j["verdict"]; assert not v["technical_qa_passed"] and any("uv_coverage_low" in b for b in v["blockers"])
+
+
+def test_reprocess_rejects_missing_or_non_glb(tmp_path):
+    import pytest
+    with pytest.raises(ValueError): pipeline.submit_reprocess(tmp_path, tmp_path / "nope.glb", "x" * 20)
+    bad = tmp_path / "a.obj"; bad.write_text("v 0 0 0")
+    with pytest.raises(ValueError): pipeline.submit_reprocess(tmp_path, bad, "x" * 20)
+
+
+def test_gate_blocks_stalled_decimation_and_low_uv_but_only_notes_noisy_shading():
+    class J: pass
+    j = J(); j.j = {"interpretation": {}, "stages": [{"name": "refine", "status": "done", "outputs": {"dir": "d", "non_manifold_edges_lod0": 0, "defects": [
+        {"kind": "decimation_stalled", "lod": "LOD0", "meaning": "a"}, {"kind": "uv_coverage_low", "lod": "LOD1", "meaning": "b"}, {"kind": "noisy_surface_shading", "lod": "LOD2", "action": "c"}]}}, {"name": "gate", "status": "pending"}]}
+    pipeline.gate(j); v = j.j["verdict"]
+    assert not v["technical_qa_passed"]
+    assert sum("decimation_stalled" in b for b in v["blockers"]) == 1 and sum("uv_coverage_low" in b for b in v["blockers"]) == 1
+    assert not any("noisy_surface_shading" in b for b in v["blockers"]) and any("noisy_surface_shading" in n for n in v["notes"])

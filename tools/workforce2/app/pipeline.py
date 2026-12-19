@@ -60,6 +60,23 @@ def submit(workspace, brief, images=(), overrides=None, profile="automatic"):
     (d / "job.json").write_text(json.dumps(j, indent=1)); return d
 
 
+def submit_reprocess(workspace, source_glb, brief, overrides=None, images=(), profile="automatic"):
+    """A pipeline job that REUSES an existing generated mesh: concept and generate3d are recorded as reused (never re-run), so only refine and the
+    later stages execute. This is how a downstream defect is repaired without paying for (or changing) the expensive source geometry."""
+    src = pathlib.Path(source_glb)
+    if src.suffix.lower() != ".glb" or not src.is_file(): raise ValueError("source must be an existing .glb file: %s" % src)
+    ov = {"workflow": "prop", "rig_template": None}; ov.update(overrides or {})
+    if ov["workflow"] not in ("prop", "character"): raise ValueError("reprocessing supports the prop and character workflows")
+    d = submit(workspace, brief, images, overrides=ov, profile=profile); job = Job(d); now = time.strftime("%Y-%m-%dT%H:%M:%S")
+    job.j["reprocess_of"] = {"source_glb": str(src), "source_bytes": src.stat().st_size, "note": "existing generated mesh reused; concept/3D generation not re-run"}
+    for s in job.j["stages"]:
+        if s["name"] == "concept" and not job.j["reference_images"]:
+            s.update(status="done", outputs={"reference": None, "source": "not needed: existing generated mesh reused"}, finished=now); s["history"].append({"reused": True})
+        if s["name"] == "generate3d":
+            s.update(status="done", outputs={"raw_glb": str(src), "reused": True}, finished=now); s["history"].append({"reused": str(src)})
+    job.save(); return d
+
+
 def sh(job, name, cmd, timeout):
     t = time.time(); o = subprocess.run([str(c) for c in cmd], capture_output=True, text=True, timeout=timeout); job.tool(name, cmd, o.returncode, time.time() - t); return o
 

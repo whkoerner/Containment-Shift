@@ -171,6 +171,15 @@ class T(unittest.TestCase):
         st, r = call("/api/open", {"kind": "mesh", "path": "/etc/passwd"}); self.assertNotEqual(st, 200)
 
 
+    def test_9_reprocess_source_api(self):
+        src = pathlib.Path(cfg["workspace"]) / "output" / "X-1" / "gen.glb"; src.parent.mkdir(parents=True, exist_ok=True); src.write_bytes(b"glTF")
+        st, r = call("/api/jobs/reprocess_source", {"source_glb": str(src), "category": "major_creature", "asset_id": "X-1", "decimator": "fallback"})
+        self.assertEqual(st, 200, r); self.assertTrue(r["forced_fallback_decimator"])
+        self.assertIn(["generate3d", "done"], r["stages"]); self.assertIn(["concept", "done"], r["stages"]); self.assertIn(["refine", "pending"], r["stages"])
+        outside = TMP / "outside.glb"; outside.write_bytes(b"glTF")
+        self.assertEqual(call("/api/jobs/reprocess_source", {"source_glb": str(outside)})[0], 400)   # never outside the production workspace
+        self.assertEqual(call("/api/jobs/reprocess_source", {"source_glb": str(src)}, token=False)[0], 401)
+
     def test_8_equipment_brief_through_api_to_library(self):
         """Studio API: a written flashlight request is interpreted as equipment, the job (run in-process with the Blender shim) registers an awaiting_review entry that /api/gallery lists;
         a category override that does not fit is refused; unsupported features are named. (SANDBOX API test - not the installed UI.)"""

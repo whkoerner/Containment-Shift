@@ -57,6 +57,11 @@ def numpy_in_blender():
     o = subprocess.run([cfg["blender_exe"], "--background", "--factory-startup", "--python-expr", "import numpy,mathutils;print('NP',numpy.__version__)"], capture_output=True, text=True, timeout=120)
     m = re.search(r"NP (\S+)", o.stdout); return bool(m), "numpy %s inside Blender (rigging needs it)" % (m.group(1) if m else "missing")
 check("Blender python has numpy", numpy_in_blender)
+def quadric_decimator():
+    out = WF / "reports" / "vendor-check.json"
+    subprocess.run([cfg["blender_exe"], "--background", "--factory-startup", "--python", str(WF / "blender" / "vendor_check.py"), "--", str(out)], capture_output=True, text=True, timeout=300)
+    r = json.loads(out.read_text(encoding="utf-8")); return bool(r.get("ok")), {k: r.get(k) for k in ("decimator", "source_tris", "result_tris", "target_tris", "seconds", "error")}
+check("quadric decimator loads in Blender (vendor.lock.json; fix: 44 - Install Blender vendor packages.cmd)", quadric_decimator)
 def ollama():
     v = http_json(cfg["ollama_url"] + "/api/version")["version"]; tags = [m["name"] for m in http_json(cfg["ollama_url"] + "/api/tags")["models"]]
     need = {cfg["models"]["planner"], cfg["models"]["vision"]}; return need <= set(tags), {"version": v, "required": sorted(need), "present": tags}

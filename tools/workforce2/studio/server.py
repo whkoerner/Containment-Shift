@@ -1520,6 +1520,22 @@ def post_routes(path, b):
         flags = 0x00000008 if os.name == "nt" else 0
         subprocess.Popen([sys.executable, str(WF / "app" / "pipeline.py"), "run", str(d)], cwd=str(WF), creationflags=flags, stdout=open(d / "engine.log", "w"), stderr=subprocess.STDOUT)
         j = json.loads((d / "job.json").read_text(encoding="utf-8")); return {"job_id": j["job_id"], "interpretation": j["interpretation"], "stages": [x["name"] for x in j["stages"]], "dir": str(d)}
+    if path == "/api/jobs/reprocess_source":
+        # Re-run refine -> gate on an EXISTING generated mesh inside the production workspace (no concept/3D regeneration). decimator=fallback forces
+        # Blender COLLAPSE (CS_DISABLE_VENDOR=1) so the fallback path and its decimation_stalled blocker can be exercised on demand.
+        import pipeline
+        okd, why = amgr().can_start_production()
+        if not okd: raise ValueError(why)
+        ws = pathlib.Path(cfg()["workspace"]).resolve(); src = pathlib.Path(b.get("source_glb") or "").resolve()
+        if ws not in src.parents: raise ValueError("source_glb must be inside the production workspace %s" % ws)
+        brief = (b.get("brief") or "Reprocess of %s" % src.name).strip()
+        ov = {"asset_id": safe_name(b.get("asset_id") or src.stem), "category": b.get("category") or "medium_prop", "workflow": b.get("workflow") or "prop", "rig_template": b.get("rig_template")}
+        if b.get("height_m"): ov["height_m"] = float(b["height_m"])
+        d = pipeline.submit_reprocess(cfg()["workspace"], src, brief, overrides=ov, profile=b.get("profile") or "automatic")
+        env = dict(os.environ); fb = b.get("decimator") == "fallback"
+        if fb: env["CS_DISABLE_VENDOR"] = "1"
+        subprocess.Popen([sys.executable, str(WF / "app" / "pipeline.py"), "run", str(d)], cwd=str(WF), env=env, creationflags=(0x00000008 if os.name == "nt" else 0), stdout=open(d / "engine.log", "w"), stderr=subprocess.STDOUT)
+        j = json.loads((d / "job.json").read_text(encoding="utf-8")); return {"job_id": j["job_id"], "dir": str(d), "reprocess_of": j["reprocess_of"], "forced_fallback_decimator": fb, "stages": [[x["name"], x["status"]] for x in j["stages"]]}
     if path == "/api/unity/send_to_playground":
         import unity_bridge
         p_ = pathlib.Path(b["path"]); kind = b.get("kind", "candidate")
