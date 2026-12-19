@@ -179,11 +179,30 @@ def color_attr_name(o):
     return ca[0].name if len(ca) else None
 
 
+_VENDOR = pathlib.Path(__file__).resolve().parent.parent / "vendor" / ("py%d%d" % sys.version_info[:2])
+if _VENDOR.exists() and str(_VENDOR) not in sys.path: sys.path.insert(0, str(_VENDOR))
+try:
+    import fast_simplification as _fs   # MIT (pyvista/fast-simplification 0.2.0): quadric error metric decimation
+except Exception:
+    _fs = None
+DECIMATOR = "quadric(fast-simplification)" if _fs else "blender_collapse"
+
+
 def decimate(o, target_tris, name):
+    """Quadric-error decimation when available. Measured on CS-0010 (fluffy cat, 200k tris -> 18k): Blender COLLAPSE stalled at 22.8k and
+    destroyed legs/face; quadric reached 18k exactly and kept ears, face, legs and paws. Collapse remains the recorded fallback."""
     n = tri_count(o)
     d = o.copy(); d.data = o.data.copy(); d.name = name; bpy.context.scene.collection.objects.link(d)
     if n <= target_tris: return d
-    # triangulate first so the ratio is in triangles, then collapse
+    if _fs is not None:
+        import numpy as np
+        me = o.data; me.calc_loop_triangles()
+        V = np.array([v.co[:] for v in me.vertices], np.float32); F = np.array([t.vertices[:] for t in me.loop_triangles], np.int64)
+        V2, F2 = _fs.simplify(V, F, target_reduction=max(0.0, 1.0 - target_tris / max(len(F), 1)), agg=7)
+        nm = bpy.data.meshes.new(name); nm.from_pydata(V2.tolist(), [], F2.tolist()); nm.update()
+        for p in nm.polygons: p.use_smooth = True
+        old = d.data; d.data = nm; bpy.data.meshes.remove(old)
+        return d
     m = d.modifiers.new("tri", "TRIANGULATE"); m.quad_method = "BEAUTY"
     bpy.context.view_layer.objects.active = d; bpy.ops.object.modifier_apply(modifier=m.name)
     m = d.modifiers.new("dec", "DECIMATE"); m.decimate_type = "COLLAPSE"; m.ratio = max(0.001, target_tris / max(tri_count(d), 1)); m.use_collapse_triangulate = True
@@ -330,12 +349,47 @@ def bake_maps(high, low, attr, size, outdir, name, rep, margin_px):
     return pb, pn
 
 
+def uv_coverage(o):
+    """Fraction of the 0..1 UV square covered by faces (sum of UV polygon areas; overlaps counted twice)."""
+    me = o.data
+    if not me.uv_layers: return 0.0
+    uv = me.uv_layers.active.data; tot = 0.0
+    for p in me.polygons:
+        pts = [uv[i].uv for i in p.loop_indices]
+        tot += 0.5 * abs(sum(pts[k][0] * pts[(k + 1) % len(pts)][1] - pts[(k + 1) % len(pts)][0] * pts[k][1] for k in range(len(pts))))
+    return tot
+
+
+SHARP_EDGE_MAX_SHARE = 0.15   # above this the "hard edges" are surface noise, not design edges
+UV_COVERAGE_MIN = 0.20        # below this most of the texture is wasted (blurry result)
+DECIMATION_TOLERANCE = 1.25   # achieved triangles may exceed the target by at most 25%
+
+
+def lod_guards(d, info, rep):
+    """Fail-closed checks that make silent LOD/shading/UV failures visible (they were previously shipped unnoticed, e.g. CS-0010)."""
+    defects = rep.setdefault("defects", [])
+    if info["triangles"] > DECIMATION_TOLERANCE * info["target_triangles"]:
+        defects.append({"lod": info["name"], "kind": "decimation_stalled", "achieved": info["triangles"], "target": info["target_triangles"],
+                        "meaning": "Blender collapse decimation could not reduce this source (folded/noisy surface); this LOD is NOT lighter than requested."})
+    ne = max(len(d.data.edges), 1); share = info["sharp_edges"] / ne; info["sharp_edge_share"] = round(share, 3)
+    if share > SHARP_EDGE_MAX_SHARE:
+        for e in d.data.edges: e.use_edge_sharp = False
+        for f in d.data.polygons: f.use_smooth = True
+        info["sharp_edges"] = 0
+        defects.append({"lod": info["name"], "kind": "noisy_surface_shading", "sharp_edge_share": round(share, 3),
+                        "action": "angle-based hard edges discarded, smooth shading used (prevents faceted triangle pattern); surface noise itself remains"})
+    cov = uv_coverage(d); info["uv_coverage"] = round(cov, 3)
+    if cov < UV_COVERAGE_MIN:
+        defects.append({"lod": info["name"], "kind": "uv_coverage_low", "uv_coverage": round(cov, 3), "meaning": "most texture pixels are unused: low effective texel density"})
+
+
 def build_lod_v2(hi, tris, name, size, outdir, attr, rep, sharp_deg, bake=True):
     """One LOD, decimated straight from the clean high-poly (not from an already UV-split lower LOD), unwrapped, shaded by angle, baked."""
     d = decimate(hi, tris, name); d.data.materials.clear()
     unwrap_low(d)
     nsharp = shade_by_angle(d, sharp_deg)
-    info = {"name": name, "triangles": tri_count(d), "sharp_edges": nsharp, "texture_size": size}
+    info = {"name": name, "triangles": tri_count(d), "target_triangles": int(tris), "sharp_edges": nsharp, "texture_size": size}
+    lod_guards(d, info, rep)
     if bake and attr:
         try:
             pb, pn = bake_maps(hi, d, attr, size, outdir, name, rep, margin_px=max(4, size // 128))
@@ -386,7 +440,7 @@ def render_previews(objs, outdir, tag):
 
 def main():
     a = sys.argv[sys.argv.index("--") + 1:]; req = json.load(open(a[0])); outdir = pathlib.Path(a[1]); outdir.mkdir(parents=True, exist_ok=True)
-    tag = req.get("out_name", "asset"); rep = {"source": req["source_glb"], "tag": tag}
+    tag = req.get("out_name", "asset"); rep = {"source": req["source_glb"], "tag": tag, "decimator": DECIMATOR}
     exp = req.get("expected_dims")
     if exp is not None and not (len(exp) == 3 and all(isinstance(v, (int, float)) and 0.02 <= v <= 30 for v in exp)): raise ValueError("expected_dims invalid")
     max_tris = int(req.get("max_tris", 30000)); size = int(req.get("texture_size", 2048))
@@ -476,9 +530,10 @@ def main():
     json.dump(rep, open(outdir / "refine_report.json", "w"), indent=1)
 
 
-try:
-    main()
-except Exception as e:
-    import traceback
-    p = pathlib.Path(sys.argv[sys.argv.index("--") + 2]) if "--" in sys.argv else pathlib.Path(".")
-    p.mkdir(parents=True, exist_ok=True); json.dump({"error": repr(e), "trace": traceback.format_exc()[-3000:]}, open(p / "refine_report.json", "w"), indent=1); raise
+if __name__ == "__main__":
+  try:
+      main()
+  except Exception as e:
+      import traceback
+      p = pathlib.Path(sys.argv[sys.argv.index("--") + 2]) if "--" in sys.argv else pathlib.Path(".")
+      p.mkdir(parents=True, exist_ok=True); json.dump({"error": repr(e), "trace": traceback.format_exc()[-3000:]}, open(p / "refine_report.json", "w"), indent=1); raise

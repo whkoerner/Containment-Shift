@@ -137,7 +137,7 @@ def run_stage(job, cfg, s):
                "texture_size": bud["texture"][0] if isinstance(bud["texture"][0], int) else 2048, "pipeline": "v2"}
         if h: req["expected_dims"] = [h * 0.5, h * 0.215, h]
         (out / "refine_request.json").write_text(json.dumps(req)); rc, lg = blender(job, cfg, "refine.py", [out / "refine_request.json", out / "r"], cfg["blender_timeout_s"] * 3)
-        rep = json.loads((out / "r" / "refine_report.json").read_text()); s["outputs"] = {"dir": str(out / "r"), "lod_tris": [rep["lod0"]["triangles"]] + [x["triangles"] for x in rep.get("lods", [])], "non_manifold_edges_lod0": rep["lod0"]["integrity"]["non_manifold_edges"], "options": opts}; return
+        rep = json.loads((out / "r" / "refine_report.json").read_text()); s["outputs"] = {"dir": str(out / "r"), "lod_tris": [rep["lod0"]["triangles"]] + [x["triangles"] for x in rep.get("lods", [])], "non_manifold_edges_lod0": rep["lod0"]["integrity"]["non_manifold_edges"], "options": opts, "defects": rep.get("defects", []), "blend_state": rep.get("blend_state")}; return
     if n == "rig":
         if not it.get("rig_template"): s["status"] = "skipped"; return
         import character_stage, worker
@@ -197,6 +197,9 @@ def gate(job):
     if rf and rf["status"] == "done" and evidence_ok(rf):
         o = rf["outputs"]
         if o["non_manifold_edges_lod0"]: notes.append("LOD0 has %d non-manifold edge(s)" % o["non_manifold_edges_lod0"])
+        for d in o.get("defects", []):
+            msg = "%s on %s: %s" % (d["kind"], d["lod"], d.get("meaning") or d.get("action") or "")
+            (blockers if d["kind"] in ("decimation_stalled", "uv_coverage_low") else notes).append("needs repair - " + msg if d["kind"] != "noisy_surface_shading" else msg)
     rg = st.get("rig")
     if rg and rg["status"] == "done" and evidence_ok(rg):
         o = rg["outputs"]
