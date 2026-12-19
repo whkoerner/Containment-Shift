@@ -1,0 +1,149 @@
+// Owner-supplied experimental reference; uncompiled and untested.
+using UnityEngine;
+using Unity.Netcode;
+
+public class RagdollAnkleDragger : NetworkBehaviour
+{
+    [Header("Drag Anchor")]
+    public Transform grabAnchor;
+    public float maxDragDistance = 0.35f;
+    public float jointSpring = 1800f;
+    public float jointDamper = 90f;
+
+    [Header("Player Input (Leave unchecked on AI Monsters)")]
+    public bool isPlayerControlled = true;
+    public Transform playerCamera;
+    public float interactRange = 2.8f;
+    public LayerMask ragdollLayer;
+
+    private ConfigurableJoint _activeJoint;
+    private MultiplayerPlayerRagdoll _draggedRagdoll;
+    private Rigidbody _grabAnchorRb;
+
+    void Awake()
+    {
+        if (grabAnchor != null)
+        {
+            _grabAnchorRb = grabAnchor.GetComponent<Rigidbody>();
+            if (_grabAnchorRb == null)
+            {
+                _grabAnchorRb = grabAnchor.gameObject.AddComponent<Rigidbody>();
+                _grabAnchorRb.isKinematic = true;
+            }
+        }
+    }
+
+    void Update()
+    {
+        if (!isPlayerControlled || !IsOwner) return;
+        if (Input.GetKeyDown(KeyCode.E))
+        {
+            if (_draggedRagdoll != null)
+            {
+                ReleaseRagdollServerRpc();
+            }
+            else if (Physics.Raycast(playerCamera.position, playerCamera.forward, out RaycastHit hit, interactRange, ragdollLayer))
+            {
+                var ragdoll = hit.collider.GetComponentInParent<MultiplayerPlayerRagdoll>();
+                if (ragdoll != null && ragdoll.isDead.Value)
+                {
+                    bool useLeftAnkle = ragdoll.GetClosestAnkleIsLeft(hit.point);
+                    GrabRagdollServerRpc(ragdoll.NetworkObject, useLeftAnkle);
+                }
+            }
+        }
+    }
+
+    public void MonsterGrabAnkleOnServer(MultiplayerPlayerRagdoll targetRagdoll, bool useLeftAnkle = true)
+    {
+        if (!IsServer || targetRagdoll == null || !targetRagdoll.isDead.Value) return;
+        if (_draggedRagdoll != null) ReleaseLocalJoint();
+        AttachJointClientRpc(targetRagdoll.NetworkObject, useLeftAnkle);
+    }
+
+    public void MonsterReleaseAnkleOnServer()
+    {
+        if (!IsServer) return;
+        ReleaseRagdollClientRpc();
+    }
+
+    [ServerRpc]
+    void GrabRagdollServerRpc(NetworkObjectReference ragdollRef, bool useLeftAnkle)
+    {
+        if (ragdollRef.TryGet(out NetworkObject netObj))
+        {
+            var ragdoll = netObj.GetComponent<MultiplayerPlayerRagdoll>();
+            if (ragdoll != null && ragdoll.isDead.Value && !ragdoll.isBeingDragged.Value)
+            {
+                ragdoll.isBeingDragged.Value = true;
+                AttachJointClientRpc(ragdollRef, useLeftAnkle);
+            }
+        }
+    }
+
+    [ServerRpc]
+    void ReleaseRagdollServerRpc()
+    {
+        ReleaseRagdollClientRpc();
+    }
+
+    [ClientRpc]
+    void AttachJointClientRpc(NetworkObjectReference ragdollRef, bool useLeftAnkle)
+    {
+        if (!ragdollRef.TryGet(out NetworkObject netObj)) return;
+        _draggedRagdoll = netObj.GetComponent<MultiplayerPlayerRagdoll>();
+        if (_draggedRagdoll == null) return;
+        Rigidbody ankleRb = useLeftAnkle ? _draggedRagdoll.leftAnkleRb : _draggedRagdoll.rightAnkleRb;
+        if (ankleRb == null || _grabAnchorRb == null) return;
+        _activeJoint = ankleRb.gameObject.AddComponent<ConfigurableJoint>();
+        _activeJoint.connectedBody = _grabAnchorRb;
+        _activeJoint.autoConfigureConnectedAnchor = false;
+        _activeJoint.anchor = Vector3.zero;
+        _activeJoint.connectedAnchor = Vector3.zero;
+        _activeJoint.xMotion = ConfigurableJointMotion.Limited;
+        _activeJoint.yMotion = ConfigurableJointMotion.Limited;
+        _activeJoint.zMotion = ConfigurableJointMotion.Limited;
+        SoftJointLimit limit = new SoftJointLimit { limit = maxDragDistance };
+        _activeJoint.linearLimit = limit;
+        SoftJointLimitSpring spring = new SoftJointLimitSpring { spring = jointSpring, damper = jointDamper };
+        _activeJoint.linearLimitSpring = spring;
+    }
+
+    [ClientRpc]
+    void ReleaseRagdollClientRpc()
+    {
+        if (IsServer && _draggedRagdoll != null)
+            _draggedRagdoll.isBeingDragged.Value = false;
+        ReleaseLocalJoint();
+    }
+
+    void ReleaseLocalJoint()
+    {
+        if (_activeJoint != null)
+        {
+            Destroy(_activeJoint);
+            _activeJoint = null;
+        }
+        _draggedRagdoll = null;
+    }
+}
+
+/*
+Companion additions to MultiplayerPlayerRagdoll:
+[Header("Ankle Dragging")]
+public Rigidbody leftAnkleRb;
+public Rigidbody rightAnkleRb;
+public NetworkVariable<bool> isBeingDragged = new NetworkVariable<bool>(false);
+
+public bool GetClosestAnkleIsLeft(Vector3 hitPoint)
+{
+    if (leftAnkleRb == null || rightAnkleRb == null) return true;
+    float distLeft = Vector3.Distance(hitPoint, leftAnkleRb.position);
+    float distRight = Vector3.Distance(hitPoint, rightAnkleRb.position);
+    return distLeft <= distRight;
+}
+
+Owner notes: remove old kinematic carry FixedUpdate when using joints; monster grabs after authoritative death and retreats toward nest/vent; stun releases victim for teammate rescue. Candidate jitter remedies: disable joint preprocessing or increase damper to 120. Test rather than assume.
+
+Review notes (not tested): create and release authoritative joints on server, not solely ClientRpc; dedicated server does not execute client playback. Replicate dragger identity and ankle selection for late join. Validate sender, reach, line of sight, alive/dead state, reservation and release ownership. Monster grab must use same atomic reservation as player grab. Clean up on revive, disconnect, stun, joint break and despawn. Explicitly configure angular motion, anchor physics updates, collision and force limits. Reuse existing grab contract; avoid unrestricted kill RPC. Test stairs, doors, contested rescue, dedicated server and performance. Code logic preserved with inline comments condensed.
+*/
