@@ -17,7 +17,9 @@ public sealed partial class FieldShift
         Application.runInBackground = true;
         var manager = Unity.Netcode.NetworkManager.Singleton;
         bool join = args.Contains("-peer");
-        if (!(join ? manager.StartClient() : manager.StartHost())) { Application.Quit(1); yield break; }
+        bool solo = args.Contains("-solo");
+        bool started = join ? manager.StartClient() : manager.GetComponent<CoopNetworkDebugUI>().StartHost(solo);
+        if (!started) { Application.Quit(1); yield break; }
         yield return new WaitUntil(() => Ready && tracked);
         if (join)
         {
@@ -37,10 +39,19 @@ public sealed partial class FieldShift
             yield return new WaitForSecondsRealtime(.3f);
             var hostAvatar=FindObjectsByType<CoopPlayerMotor>(FindObjectsSortMode.None).FirstOrDefault(m=>m.OwnerClientId==0);
             if (reading.Value.Damage || reading.Value.Alarms!=0 || reading.Value.Kit ||
+                reading.Value.ShiftFlux < 150 || reading.Value.BankedFlux != reading.Value.ShiftFlux ||
+                reading.Value.QuotaProgress != reading.Value.ShiftFlux || reading.Value.ShiftsRemaining != 2 ||
                 !FindFirstObjectByType<NetworkedDoor>().IsOpen ||
                 !hostAvatar ||
                 RoomAt(hostAvatar.transform.position)!=run.Layout.Extraction)
             { Debug.LogError("FIELD replica mismatch"); Application.Quit(9); yield break; }
+            long banked = reading.Value.BankedFlux;
+            yield return new WaitUntil(() => localShift == 2 && reading.Value.Phase == ShiftPhase.Active);
+            var own = manager.LocalClient.PlayerObject;
+            if (reading.Value.BankedFlux != banked || reading.Value.ShiftFlux != 0 ||
+                RoomAt(own.transform.position) != run.Layout.Entry ||
+                FindFirstObjectByType<NetworkedDoor>().IsOpen)
+            { Debug.LogError("FIELD peer restart mismatch"); Application.Quit(16); yield break; }
             Debug.Log("FIELD PEER PASS " + reading.Value.Rev);
             yield return new WaitForSecondsRealtime(1);
             Application.Quit(0);
@@ -52,6 +63,8 @@ public sealed partial class FieldShift
             yield return new WaitForSecondsRealtime(.6f);
         }
         yield return new WaitUntil(BeginShift);
+        if (reading.Value.Mode != (solo ? ShiftMode.Solo : ShiftMode.Cooperative))
+        { Application.Quit(17); yield break; }
         if (args.Contains("-fieldTimeout"))
         {
             yield return new WaitUntil(() => reading.Value.Phase == ShiftPhase.Failed);
@@ -141,13 +154,17 @@ public sealed partial class FieldShift
             yield return new WaitUntil(() => localShift == previousShift + 1);
             if (reading.Value.Phase != ShiftPhase.Preparing || reading.Value.BankedFlux != banked ||
                 !reading.Value.Damage || reading.Value.Kit || door.IsOpen || prop.IsHeld ||
-                RoomAt(cc.transform.position) != run.Layout.Entry || !BeginShift())
+                RoomAt(cc.transform.position) != run.Layout.Entry)
             { Application.Quit(14); yield break; }
+            if (args.Contains("-four") && manager.ConnectedClients.Count != 4)
+            { Application.Quit(18); yield break; }
+            yield return new WaitUntil(BeginShift);
             Walk(-1,-3);
             UseRpc(Exit, reading.Value.Rev, hash, previousShift);
             if (reading.Value.Phase != ShiftPhase.Active || reading.Value.BankedFlux != banked)
             { Application.Quit(15); yield break; }
             Debug.Log("FIELD restarted with bank and fresh machinery");
+            if (args.Contains("-four")) yield return new WaitForSecondsRealtime(2);
         }
         Debug.Log("FIELD HOST PASS repair="+repair);
         Application.Quit(0);

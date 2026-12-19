@@ -23,6 +23,7 @@ public sealed class CoopPlayerMotor : NetworkBehaviour
     private float verticalVelocity;
     private float pitch;
     public bool ControlsCaptured { get; private set; }
+    private Vector3 SpawnPosition => new Vector3((OwnerClientId % 4) * 2.5f - 3.75f, 0f, 0f);
 
     private void Awake()
     {
@@ -60,7 +61,7 @@ public sealed class CoopPlayerMotor : NetworkBehaviour
         }
 
         // Spread players apart in the test arena (prototype spawn positions).
-        transform.position = new Vector3((OwnerClientId % 4) * 2.5f - 3.75f, 0f, 0f);
+        transform.position = SpawnPosition;
         controller.enabled = true;
         if (playerCamera != null) playerCamera.enabled = true;
         if (playerAudioListener != null) playerAudioListener.enabled = true;
@@ -73,8 +74,7 @@ public sealed class CoopPlayerMotor : NetworkBehaviour
     {
         if (!IsSpawned || !IsOwner || !controller.enabled) return;
         controller.enabled = false;
-        var entry = new Vector3((OwnerClientId % 4) * 2.5f - 3.75f, 0f, 0f);
-        GetComponent<OwnerNetworkTransform>().Teleport(entry, Quaternion.Euler(0, 180, 0), transform.localScale);
+        GetComponent<OwnerNetworkTransform>().Teleport(SpawnPosition, Quaternion.Euler(0, 180, 0), transform.localScale);
         verticalVelocity = 0;
         pitch = 0;
         if (cameraPivot) cameraPivot.localRotation = Quaternion.identity;

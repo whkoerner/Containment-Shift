@@ -40,11 +40,13 @@ public sealed class CoopNetworkDebugUI : MonoBehaviour
             waitingAudioListener.enabled = waiting;
     }
 
-    private void StartHost(bool solo)
+    internal bool StartHost(bool solo)
     {
         SoloRequested = solo;
         transport.SetConnectionData(address, (ushort)Mathf.Clamp(port, 1, 65535), solo ? "127.0.0.1" : "0.0.0.0");
-        if (!networkManager.StartHost()) Debug.LogError("StartHost failed.");
+        bool started = networkManager.StartHost();
+        if (!started) Debug.LogError("StartHost failed.");
+        return started;
     }
 
     private void OnGUI()

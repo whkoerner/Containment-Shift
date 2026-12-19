@@ -31,7 +31,15 @@ public struct ShiftReading : INetworkSerializable, IEquatable<ShiftReading>
         s.SerializeValue(ref Number); s.SerializeValue(ref RemainingTicks); s.SerializeValue(ref ShiftFlux);
         s.SerializeValue(ref QuotaProgress); s.SerializeValue(ref ShiftsRemaining); s.SerializeValue(ref BankedFlux);
     }
-    public bool Equals(ShiftReading b) => Hash == b.Hash && Number == b.Number && Tick == b.Tick && Rev == b.Rev && Phase == b.Phase;
+    public bool Equals(ShiftReading other) =>
+        Hash == other.Hash && Rev == other.Rev && Tick == other.Tick &&
+        Heat == other.Heat && Flow == other.Flow && Spill == other.Spill &&
+        Alarms == other.Alarms && Route == other.Route && Kit == other.Kit &&
+        Damage == other.Damage && Power == other.Power && Stable == other.Stable &&
+        Phase == other.Phase && Mode == other.Mode && Quota == other.Quota &&
+        Number == other.Number && RemainingTicks == other.RemainingTicks &&
+        ShiftFlux == other.ShiftFlux && QuotaProgress == other.QuotaProgress &&
+        ShiftsRemaining == other.ShiftsRemaining && BankedFlux == other.BankedFlux;
 }
 
 // Fixed site so that all peers use the same in-scene network IDs. No client supplies a target position.
@@ -174,7 +182,8 @@ public sealed partial class FieldShift : NetworkBehaviour
 
     bool BeginShift()
     {
-        if (!IsServer || !NetworkManager.ConnectedClientsList.All(client => client.PlayerObject &&
+        if (!IsServer || (shutter && (shutter.IsOpen || shutter.PoseErrorDegrees() > 1f))) return false;
+        if (!NetworkManager.ConnectedClientsList.All(client => client.PlayerObject &&
             RoomAt(client.PlayerObject.transform.position) == run.Layout.Entry)) return false;
         if (!lifecycle.TryBegin(lifecycle.Number)) return false;
         elapsed = 0;
