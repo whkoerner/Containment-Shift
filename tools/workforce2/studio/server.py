@@ -848,7 +848,7 @@ def extract(rev_dir):
     if not ok: raise RuntimeError("private Ollama is not running: %s" % msg)
     model = cfg()["models"]["vision"] if imgs else cfg()["models"].get("planner") or cfg()["models"]["vision"]; t = time.time()
     common = ("Extract ONLY what is stated or shown; NEVER invent requirements. Use null or [] when something is not given. Copy readable written text verbatim into visible_text. "
-              "Report dimensions in metres only if written (dimension_notes: where they came from; convert cm/mm/feet/inches). List every contradiction under conflicts and do NOT resolve it; "
+              "Report dimensions in metres only if written (dimension_notes: where they came from; convert cm/mm/feet/inches). Axes: x = width (left-right), y = depth/length (front-back), z = HEIGHT (up); a stated height always goes in z, a stated length in y. List every contradiction under conflicts and do NOT resolve it; "
               "list ambiguities under unclear. multiple_distinct_assets: true ONLY if several DIFFERENT designs are described. "
               "concept_name is the name of the asset itself (e.g. 'THE BELLOWS'), NEVER the game title, studio logo or document header (not 'CONTAINMENT SHIFT', not 'ASSET PRODUCTION PACKAGE'). "
               "asset_category is what the asset is (e.g. 'Creature (Hostile)', 'Industrial machinery', 'Modular room'), taken from a Category/Type field when written. "
