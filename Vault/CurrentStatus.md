@@ -167,3 +167,7 @@ Profile contract published on `sol/procgen-profile-cooling` at `6fd98ef5a9ca9166
 ## December 18 · Astra field checkpoint
 
 See [[Handoffs/Astra-Field]] for drafts #20 and #21, 35 passing .NET tests, the open Unity traversal failure and the #19 interrupted-QA reproduction. Claude retains asset production.
+
+## December 18 · Sol procedural generation and infrastructure QA
+
+P01-M04-T03 follow-on. Source candidate [`a7e5e75`](https://github.com/whkoerner/Containment-Shift/commit/a7e5e75a1edb7c878916e1b1b605de066f8fdeb9), based on Sol's generated sockets at `e003c8c`. Plain .NET 8 Release passed 35/35. Across 30,000 layouts all baseline manifests matched and all 16,767 coolant-capable facilities had a service path. Of those, 1,397 had an alternate avoiding the primary room crossings. Research Wing had no eligible coolant mission in 10,000 samples. See [[Handoffs/Sol-Service-Routing]] for reproducible cases, ownership, and the next Unity/asset gate.

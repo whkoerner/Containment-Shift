@@ -58,3 +58,7 @@ See [[ProcGenProfile]] for the Sol-owned schema and verified defaults. The first
 Version 1 binds the pump, valve, gauge, breaker and optional rack to stable room/cell port IDs. The coolant variant draws from `infrastructure/cooling-v1`; the owner profile hash is compatibility metadata and does not salt the seed. The existing 3,000 golden CSPG 1 hashes passed on `94258b0`. Equipment-ineligible layouts return an explicit status. See [[Handoffs/2026-12-17-sol-cooling-recovery]].
 
 The 1,000-seed pump_annex sweep found 764 valid cooling mission bindings, including 405 with two verified paths. 236 reported missing equipment. The host can pick a different supported mission for those layouts. The Unity bench validates both routes on the authored fixture in [run 50222692757](https://github.com/whkoerner/Containment-Shift/actions/runs/50222692757).
+
+## Service crossing plans and QA
+
+Service routing v1 projects the existing typed coolant links onto candidate door and stair crossings, with a second electrical path where it can avoid the selected primary's room crossings. The versioned, engine-free sweep exports exact failure seeds, facility and mission metrics, and SVG samples. Service paths are graph-level candidates. Unity service geometry and live collision clearance still need validation. [[Handoffs/Sol-Service-Routing]]
