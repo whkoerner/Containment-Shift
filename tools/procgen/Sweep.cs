@@ -12,6 +12,8 @@ public static class Sweep
 {
     public static int Main(string[] args)
     {
+        if (args.Length > 0 && (args[0] == "--world-demo" || args[0] == "--world-benchmark"))
+            return WorldGenDemo.Run(args);
         bool replay = args.Length > 0 && args[0] == "--case";
         int count = 1000;
         if ((replay && args.Length != 4) || (!replay && (args.Length > 5 ||

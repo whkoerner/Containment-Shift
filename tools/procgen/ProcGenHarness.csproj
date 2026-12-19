@@ -10,7 +10,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Assets/ContainmentShift/ProcGen/Core/*.cs" />
-    <Compile Include="Sweep.cs;ServiceQaReport.cs" />
+    <Compile Include="Sweep.cs;ServiceQaReport.cs;WorldGenDemo.cs" />
     <EmbeddedResource Include="../../Assets/ContainmentShift/ProcGen/Unity/Resources/ProcGen/CS_ProcGen_Profile_v1.json" LogicalName="ProcGenOwnerProfile" />
   </ItemGroup>
 </Project>
