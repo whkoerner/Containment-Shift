@@ -13,10 +13,18 @@ def main():
     ap = argparse.ArgumentParser(); sp = ap.add_subparsers(dest="cmd"); sp.add_parser("health"); s = sp.add_parser("submit")
     st = sp.add_parser("stage"); st.add_argument("--path", required=True); st.add_argument("--id", required=True); st.add_argument("--kind", default="candidate"); st.add_argument("--name"); st.add_argument("--status", default="experimental")
     bp = sp.add_parser("build-playground"); bp.add_argument("--wait", type=int, default=900)
+    rp = sp.add_parser("reprocess"); rp.add_argument("--source", required=True); rp.add_argument("--asset-id", required=True); rp.add_argument("--category", default="medium_prop"); rp.add_argument("--wait", type=int, default=2400)
     s.add_argument("--brief", required=True); s.add_argument("--asset-id"); s.add_argument("--profile", default="automatic"); s.add_argument("--wait", type=int, default=0)
     a = ap.parse_args(); ev = {"client": "studio_client.py", "api": BASE, "started": time.strftime("%Y-%m-%dT%H:%M:%S")}
     if a.cmd == "stage":
         r = call("/api/unity/send_to_playground", {"path": a.path, "id": a.id, "kind": a.kind, "name": a.name or a.id, "status": a.status}); print(json.dumps([x["id"] for x in r["staged_assets"]])); return
+    if a.cmd == "reprocess":   # POST /api/jobs/reprocess_source, wait for the engine; prints one JSON line with the job dir and verdict
+        r = call("/api/jobs/reprocess_source", {"source_glb": a.source, "asset_id": a.asset_id, "category": a.category}); jid = r["job_id"]; t0 = time.time(); j = None
+        while time.time() - t0 < a.wait:
+            j = next((x for x in call("/api/pipeline_jobs")["jobs"] if x.get("job_id") == jid), None)
+            if j and j["state"] in ("completed", "failed"): break
+            time.sleep(10)
+        print(json.dumps({"job_id": jid, "dir": r["dir"], "state": (j or {}).get("state"), "verdict": (j or {}).get("verdict")})); return
     if a.cmd == "build-playground":
         sf = WF / "reports" / "unity" / "playground-shots-status.json"; before = sf.stat().st_mtime if sf.exists() else 0
         print(json.dumps(call("/api/unity/build_playground", {}))); t0 = time.time()

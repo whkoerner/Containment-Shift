@@ -302,6 +302,34 @@ def shade_by_angle(o, sharp_deg):
     bm.to_mesh(o.data); bm.free(); o.data.update(); return n
 
 
+AO_ATTR = "CS_AO"
+
+
+def bake_high_ao(high, rep, samples=32):
+    """Ambient occlusion of the SOURCE surface, baked once into a colour attribute on the high poly with every other mesh hidden from rendering.
+    Fixes LOD-dependent darkening (measured 2026-12-19, CS-0010 AO mean 102/64/54/41 for LOD0..3; repro sphere 0.79/0.40/0.24): baking AO
+    selected-to-active let the low poly itself and earlier LODs occlude the rays, and coarser LODs (further from the shell) went black.
+    Each LOD then receives AO the same way it receives base colour: an EMIT transfer from the high poly (bounded ray distance)."""
+    if AO_ATTR in high.data.color_attributes:
+        rep.setdefault("ao_source", {"method": "high-poly vertex AO (others hidden), EMIT-transferred per LOD", "reused": True}); return AO_ATTR
+    sc = bpy.context.scene; t = time.time(); saved = {}
+    for o in sc.objects:
+        if o.type == "MESH" and o != high: saved[o.name] = o.hide_render; o.hide_render = True
+    ca = high.data.color_attributes.new(AO_ATTR, "FLOAT_COLOR", "POINT"); prev_active = high.data.color_attributes.active_color
+    high.data.color_attributes.active_color = ca
+    b = sc.render.bake; old = (b.use_selected_to_active, b.target, sc.cycles.samples)
+    try:
+        b.use_selected_to_active = False; b.target = "VERTEX_COLORS"; sc.cycles.samples = samples
+        bpy.ops.object.select_all(action="DESELECT"); high.select_set(True); bpy.context.view_layer.objects.active = high
+        bpy.ops.object.bake(type="AO")
+    finally:
+        b.use_selected_to_active, b.target, sc.cycles.samples = old
+        for n, h in saved.items(): sc.objects[n].hide_render = h
+        if prev_active is not None: high.data.color_attributes.active_color = prev_active
+    rep["ao_source"] = {"method": "high-poly vertex AO (others hidden), EMIT-transferred per LOD", "samples": samples, "seconds": round(time.time() - t, 1)}
+    return AO_ATTR
+
+
 def bake_maps(high, low, attr, size, outdir, name, rep, margin_px):
     """Bake base colour (from the generator's vertex colours) and a tangent-space normal map (from the high-poly surface) onto `low`."""
     sc = bpy.context.scene
@@ -332,7 +360,11 @@ def bake_maps(high, low, attr, size, outdir, name, rep, margin_px):
         try:
             t = time.time(); ao = bpy.data.images.new(name + "_ao", size, size, alpha=False); ao.colorspace_settings.name = "Non-Color"
             ta = lnt.nodes.new("ShaderNodeTexImage"); ta.image = ao; lnt.nodes.active = ta
-            sc.cycles.samples = 16; b.max_ray_distance = 0.0; bpy.ops.object.bake(type="AO"); times["ao"] = round(time.time() - t, 1)
+            ao_attr = bake_high_ao(high, rep)   # once per source; LODs never occlude it
+            ao_node = nt.nodes.new("ShaderNodeAttribute"); ao_node.attribute_name = ao_attr; nt.links.new(ao_node.outputs["Color"], em.inputs["Color"])
+            bpy.ops.object.select_all(action="DESELECT"); high.select_set(True); low.select_set(True); bpy.context.view_layer.objects.active = low
+            bpy.ops.object.bake(type="EMIT"); times["ao"] = round(time.time() - t, 1)
+            if attr: nt.links.new(at.outputs["Color"], em.inputs["Color"])   # restore the base-colour source of the high-poly emit material
             pa = os.path.join(outdir, name + "_ao.png"); ao.filepath_raw = pa; ao.file_format = "PNG"; ao.save()
             import numpy as _np
             A = _np.array(ao.pixels[:], dtype=_np.float32).reshape(size, size, 4)[..., 0]

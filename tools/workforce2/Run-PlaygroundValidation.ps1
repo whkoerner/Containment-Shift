@@ -14,7 +14,12 @@ if ($s.version.commit -ne $v.commit) {
 $req = Join-Path $root 'reports\playground-stage-request.json'
 if (Test-Path $req) {
   foreach ($e in (Get-Content $req -Raw | ConvertFrom-Json)) {
-    $args_ = @($cl, 'stage', '--path', $e.path, '--id', $e.id, '--kind', $(if ($e.kind) { $e.kind } else { 'candidate' }))
+    $path_ = $e.path
+    if ($e.reprocess_source) {   # reprocess an existing generated mesh through the Studio first, then stage its refine output
+      $o = & $py $cl reprocess --source $e.reprocess_source --asset-id $e.id --category $(if ($e.category) { $e.category } else { 'medium_prop' }) 2>&1 | Select-Object -Last 1
+      Log "reprocess $($e.id): $o"; $path_ = Join-Path (($o | ConvertFrom-Json).dir) 'refine\r'
+    }
+    $args_ = @($cl, 'stage', '--path', $path_, '--id', $e.id, '--kind', $(if ($e.kind) { $e.kind } else { 'candidate' }))
     if ($e.name) { $args_ += @('--name', $e.name) }
     & $py @args_ 2>&1 | ForEach-Object { Log "stage $($e.id): $_" }
   }
