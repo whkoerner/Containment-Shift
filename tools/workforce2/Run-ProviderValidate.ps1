@@ -2,7 +2,7 @@
 # 3 GPU, 4 example inference, 6a validate, 5 Marionette inference, 6b validate). Stops at the first real failure with a classified blocker;
 # bounded automatic recovery at most once per failure signature (ledger: providers\state\<name>\recovery.json).
 # Report: reports\providers\<name>\<stamp>\validation.json   Latest state: providers\state\<name>\state.json
-param([string]$Provider = 'skintokens', [string]$UpTo = '6b', [switch]$Inner)
+param([string]$Provider = 'skintokens', [string]$UpTo = '8', [switch]$Inner)
 $ErrorActionPreference = 'Continue'
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $spec = Get-Content -Raw (Join-Path $root "providers\$Provider\provider.json") | ConvertFrom-Json
@@ -29,6 +29,8 @@ $env:NO_PROXY = '127.0.0.1,localhost'; $env:no_proxy = '127.0.0.1,localhost'; $e
 $mar = Join-Path $root 'benchmarks\meshes\marionette_A_optimized.glb'
 $args_ = @((Join-Path $root 'providers\validate.py'), '--provider', $Provider, '--repo', $repo, '--uv', $uv, '--out', $out, '--upto', $UpTo)
 if (Test-Path $mar) { $args_ += @('--marionette', $mar) }
+$base = Join-Path $root 'providers\baselines\marionette_A_studio_deform.json'
+if (Test-Path $base) { $args_ += @('--baseline', $base) }
 & $py @args_ 2>&1 | ForEach-Object { L "$_" }
 L "finished. Report: $out\validation.json"
 if (-not $Inner) { Read-Host 'Press Enter to close' }

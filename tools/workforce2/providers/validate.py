@@ -20,6 +20,7 @@ def run_gate(args, gid, mesh=None, ref=None):
     n = gid.rstrip("ab"); cmd = [sys.executable, str(HERE / "gates.py"), "--provider", args.provider, "--repo", args.repo, "--gate", n, "--out", args.out]
     if mesh: cmd += ["--mesh", str(mesh)]
     if ref: cmd += ["--ref", str(ref)]
+    if getattr(args, "baseline", None) and n == "7": cmd += ["--baseline", args.baseline]
     if args.cpu_shim: cmd.append("--cpu-shim")
     env = dict(os.environ); env["NO_PROXY"] = env["no_proxy"] = "127.0.0.1,localhost"; env["PYTHONWARNINGS"] = "ignore"
     t0 = time.time(); log = pathlib.Path(args.out) / ("gate%s.log" % gid)
@@ -72,7 +73,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--provider", required=True); ap.add_argument("--repo", required=True); ap.add_argument("--uv", default="uv")
     ap.add_argument("--out"); ap.add_argument("--upto", default="6b"); ap.add_argument("--cpu-shim", action="store_true")
-    ap.add_argument("--example"); ap.add_argument("--marionette"); ap.add_argument("--state-dir")
+    ap.add_argument("--example"); ap.add_argument("--marionette"); ap.add_argument("--state-dir"); ap.add_argument("--baseline", help="deform.json of the existing Studio rig for gate 7")
     args = ap.parse_args(); spec = json.loads((HERE / args.provider / "provider.json").read_text(encoding="utf-8"))
     args.repo = str(pathlib.Path(args.repo).resolve())
     args.out = args.out or str(HERE.parent / "reports" / "providers" / args.provider / time.strftime("%Y%m%d-%H%M%S")); pathlib.Path(args.out).mkdir(parents=True, exist_ok=True)
@@ -81,7 +82,7 @@ def main():
     example = pathlib.Path(args.example or (pathlib.Path(args.repo) / "examples" / "giraffe.glb")); mar = pathlib.Path(args.marionette) if args.marionette else None
     rep = {"provider": args.provider, "started": time.strftime("%Y-%m-%dT%H:%M:%S"), "sandbox_cpu_shim": args.cpu_shim, "host": platform.platform(),
            "upstream_commit": spec["upstream"]["commit"], "gates": {}, "recoveries": []}
-    plan = {"1": None, "2": None, "3": None, "4": (example, None), "6a": None, "5": (mar, None), "6b": None}
+    plan = {"1": None, "2": None, "3": None, "4": (example, None), "6a": None, "5": (mar, None), "6b": None, "7": None, "8": None}
     order = [g for g in registry.GATE_ORDER if g in plan]; order = order[:order.index(args.upto) + 1]
 
     def save():
@@ -97,6 +98,8 @@ def main():
             mesh = mar
         if gid == "6a": mesh = pathlib.Path(args.out) / (example.stem + ".rigged.glb"); ref = example
         if gid == "6b": mesh = pathlib.Path(args.out) / (mar.stem + ".rigged.glb"); ref = mar
+        if gid == "7": mesh = pathlib.Path(args.out) / (mar.stem + ".rigged.glb"); ref = mar
+        if gid == "8": mesh = mar; ref = pathlib.Path(args.out) / (mar.stem + ".rigged.glb")
         say("GATE %s  %s ..." % (gid, registry.GATE_NAMES[gid]))
         res = run_gate(args, gid, mesh, ref); tries = 0
         while res["status"] == "fail":

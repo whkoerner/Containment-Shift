@@ -5,7 +5,9 @@ closest surface point on the provider mesh (BVH), barycentric-interpolate the pr
 (4) move the provider armature into original space, bind the original mesh (UVs, materials, normals untouched), export.
 Everything measured is written to the report; nothing is approved here (approval is a separate gate)."""
 import sys, json, numpy as np
-import bpy
+import bpy, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import semantic
 from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
 
@@ -75,6 +77,15 @@ for o in R:
 ar.parent = None
 ar.matrix_world = T @ ar.matrix_world
 bpy.context.view_layer.update(); ar.select_set(True); bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+sem = semantic.identify({b.name: {"parent": b.parent.name if b.parent else None, "head": tuple(ar.matrix_world @ b.head_local), "tail": tuple(ar.matrix_world @ b.tail_local)} for b in ar.data.bones})
+rep["semantic"] = {k: sem[k] for k in ("confidence", "side_confidence", "notes", "unity_humanoid", "unity_humanoid_missing")}; rep["bone_names"] = sem["names"]
+rename = os.environ.get("CS_SEMANTIC_NAMES", "1") == "1" and sem["confidence"] >= 0.6   # low confidence keeps provider names (never guess)
+if rename:
+    bpy.ops.object.mode_set(mode="EDIT") if bpy.context.object and bpy.context.object.mode != "EDIT" else None
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for b in ar.data.bones: b.name = sem["names"][b.name]
+    bones = [sem["names"][n] for n in bones]; W0 = W0   # column order unchanged
+rep["renamed"] = bool(rename)
 for g in list(mo.vertex_groups): mo.vertex_groups.remove(g)
 vg = [mo.vertex_groups.new(name=n) for n in bones]
 for j, n in enumerate(bones):

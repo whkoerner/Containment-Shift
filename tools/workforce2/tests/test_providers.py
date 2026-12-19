@@ -3,6 +3,7 @@ import sys, json, pathlib, hashlib, tempfile, unittest
 WF = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(WF / "providers"))
 import diagnose, registry  # noqa: E402
+import selector  # noqa: E402
 
 REAL = {  # error text actually seen on the laptop or in the sandbox -> expected class
     "ModuleNotFoundError: No module named 'src'": "missing_package",
@@ -80,6 +81,25 @@ class T(unittest.TestCase):
                 txt = (man.parent / j["patch"]["file"]).read_text(encoding="utf-8")
                 for f in j["patch"]["files"]: self.assertIn("a/" + f, txt)
             self.assertTrue(j["license"]["commercial_use"], man)
+
+
+
+
+class TSel(unittest.TestCase):
+    S = selector
+    caps = {"skintokens": {"anatomies": ["humanoid", "quadruped"], "supports": ["tail"], "vram_mb": 4700}}
+    ok = {"skintokens": {"level": "inference_validated"}}; hw = {"gpu_free_mb": 9000, "gpu_busy": False}
+    def sel(self, req, states=None, hist=None, hw=None):
+        return self.S.select({"anatomy": "humanoid", "needs": [], "profile": "balanced", **req}, self.ok if states is None else states, hist or {}, hw or self.hw, self.caps)
+    def test_provider_first_studio_last(self): r = self.sel({}); self.assertEqual(r["order"], ["skintokens", "studio"])
+    def test_unvalidated_provider_excluded_and_explained(self):
+        r = self.sel({}, states={"skintokens": {"level": "installed"}}); self.assertEqual(r["order"], ["studio"]); self.assertIn("installed", r["excluded"][0]["why"])
+    def test_fingers_excluded(self): r = self.sel({"needs": ["fingers"]}); self.assertEqual(r["order"], ["studio"]); self.assertIn("fingers", r["excluded"][0]["why"])
+    def test_gpu_busy_or_low(self):
+        self.assertEqual(self.sel({}, hw={"gpu_free_mb": 3000, "gpu_busy": False})["order"], ["studio"]); self.assertEqual(self.sel({}, hw={"gpu_free_mb": 9000, "gpu_busy": True})["order"], ["studio"])
+    def test_anatomy_unsupported(self): self.assertEqual(self.sel({"anatomy": "other"})["order"], ["studio"])
+    def test_history_changes_score(self):
+        a = self.sel({}, hist={"skintokens": {"humanoid": {"runs": 5, "fail_rate": 0.9}}})["candidates"][0]["score"]; b = self.sel({})["candidates"][0]["score"]; self.assertLess(a, b)
 
 
 if __name__ == "__main__":

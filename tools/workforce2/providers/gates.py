@@ -130,14 +130,81 @@ def gate6(spec, repo, args):
     out("pass", **d)
 
 
+def joint_positions(path):
+    """world joint positions from the inverse bind matrices (robust to node rotations); returns (N,3) and per-vertex JOINTS_0/WEIGHTS_0"""
+    import numpy as np
+    j, acc = read_glb(path); sk = j["skins"][0]; ibm = acc(sk["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1)
+    P = np.array([np.linalg.inv(m)[:3, 3] for m in ibm]); pr = j["meshes"][0]["primitives"][0]["attributes"]
+    return P, acc(pr["JOINTS_0"]).astype(int), acc(pr["WEIGHTS_0"]), acc(pr["POSITION"])
+
+
+def compare_rigs(a, b, h_rel_mean=0.015, h_rel_max=0.05, agree_min=0.9):
+    """repeatability: two inferences of the same input. Joints matched by nearest position (order may differ run to run)."""
+    import numpy as np
+    Pa, Ja, Wa, Va = joint_positions(a); Pb, Jb, Wb, Vb = joint_positions(b); H = float((Va.max(0) - Va.min(0)).max()); d = {"joints": [len(Pa), len(Pb)], "vertices": [len(Va), len(Vb)]}
+    if len(Pa) != len(Pb) or len(Va) != len(Vb): d["identical_structure"] = False; return d
+    from scipy.optimize import linear_sum_assignment
+    D = np.linalg.norm(Pa[:, None] - Pb[None], axis=2); ri, m = linear_sum_assignment(D); dm = D[ri, m] / H   # optimal one-to-one joint matching
+    d.update({"identical_structure": True, "joint_pos_err_rel_mean": round(float(dm.mean()), 5), "joint_pos_err_rel_max": round(float(dm.max()), 5)})
+    # dominant bone per vertex, mapped through the joint matching (vertices compared by position order; identical meshes -> same order)
+    da = np.take_along_axis(Ja, Wa.argmax(1)[:, None], 1)[:, 0]; db = np.take_along_axis(Jb, Wb.argmax(1)[:, None], 1)[:, 0]
+    d["dominant_bone_agreement"] = round(float((m[da] == db).mean()), 4)
+    d["pass"] = bool(d["joint_pos_err_rel_mean"] <= h_rel_mean and d["joint_pos_err_rel_max"] <= h_rel_max and d["dominant_bone_agreement"] >= agree_min)
+    return d
+
+
+def gate7(spec, repo, args):
+    """Transfer the provider rig to the ORIGINAL mesh and run the shared deformation test. args.mesh = provider output, args.ref = original mesh,
+    args.baseline = optional deform json of the existing Studio rig (pass requires not worse than it); without a baseline the absolute ceiling is 25% failed poses."""
+    out_dir = pathlib.Path(args.out); tr = out_dir / "transferred.glb"; rj = out_dir / "transfer.json"; dj = out_dir / "deform.json"; d = {}
+    for name, cmd in (("transfer", [sys.executable, str(HERE / "transfer.py"), "--", args.ref, args.mesh, str(tr), str(rj)]),
+                      ("deform", [sys.executable, str(HERE / "deform_test.py"), "--", str(tr), str(dj), "--core-angle", "30"])):
+        p = subprocess.run(cmd, capture_output=True, text=True)
+        if p.returncode != 0: out("fail", error="gate7 %s failed:\n%s" % (name, (p.stdout + p.stderr)[-2500:]), **d)
+    t = json.loads(rj.read_text()); r = json.loads(dj.read_text()); fail_rate = r["failed"] / max(1, r["poses"])
+    d.update({"transferred": str(tr), "scale": t["scale"], "orig_vertices": t["orig_vertices"], "unweighted_vertices": t["original_vertices_without_weights"],
+              "correspondence_rel_height": t["correspondence_dist_rel_height"], "uv_layers": t["uv_layers"], "materials": t["materials"], "semantic_confidence": t["semantic"]["confidence"],
+              "unity_humanoid_valid": t["semantic"]["unity_humanoid"] is not None, "deform_poses": r["poses"], "deform_failed": r["failed"], "deform_by_region": r["by_region"]})
+    errs = []
+    if t["original_vertices_without_weights"]: errs.append("vertices without weights")
+    if t["correspondence_dist_rel_height"]["max"] > 0.005: errs.append("weak surface correspondence %s" % t["correspondence_dist_rel_height"])
+    if not t["uv_layers"] or not t["materials"]: errs.append("UV/material lost")
+    if args.baseline:
+        b = json.loads(pathlib.Path(args.baseline).read_text()); d["baseline_fail_rate"] = round(b["failed"] / max(1, b["poses"]), 3); lim = d["baseline_fail_rate"]
+        d["comparison_note"] = "baseline has %d poses/%d bones, provider %d poses; indicative" % (b["poses"], b["bones_tested"], r["poses"])
+    else: lim = 0.25
+    d["fail_rate"] = round(fail_rate, 3)
+    if fail_rate > lim: errs.append("deformation fail rate %.3f exceeds %.3f" % (fail_rate, lim))
+    if errs: out("fail", error="invalid_output: " + "; ".join(errs), **d)
+    out("pass", **d)
+
+
+def gate8(spec, repo, args):
+    """Repeatability: a second inference of the same mesh into <out>/repeat, compared with the first (args.ref = first output)."""
+    rep_dir = pathlib.Path(args.out) / "repeat"; rep_dir.mkdir(exist_ok=True); a2 = argparse.Namespace(**vars(args)); a2.out = str(rep_dir); got = {}
+    def cap(status, **kw): got.update(kw, status=status); raise _Stop()
+    sys.path.insert(0, str(HERE / args.provider)); hooks = importlib.import_module("hooks")
+    try: hooks.gate_inference(spec, repo, a2, cap)
+    except _Stop: pass
+    if got.get("status") != "pass": out("fail", error=got.get("error", "second inference failed"), second=got)
+    c = compare_rigs(args.ref, got["output"]); c["second_run_wall_s"] = got.get("wall_s")
+    if not c.get("pass"): out("fail", error="invalid_output: not repeatable: %s" % json.dumps(c), **c)
+    out("pass", **c)
+
+
+class _Stop(Exception): pass
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--provider", required=True); ap.add_argument("--repo", required=True); ap.add_argument("--gate", type=int, required=True)
-    ap.add_argument("--out", required=True); ap.add_argument("--mesh"); ap.add_argument("--ref"); ap.add_argument("--cpu-shim", action="store_true")
+    ap.add_argument("--out", required=True); ap.add_argument("--mesh"); ap.add_argument("--ref"); ap.add_argument("--baseline"); ap.add_argument("--cpu-shim", action="store_true")
     args = ap.parse_args(); repo = pathlib.Path(args.repo).resolve(); spec = json.loads((HERE / args.provider / "provider.json").read_text(encoding="utf-8"))
     pathlib.Path(args.out).mkdir(parents=True, exist_ok=True)
     if args.gate == 1: return gate1(spec, repo, args)
     if args.gate == 6: return gate6(spec, repo, args)
+    if args.gate == 7: return gate7(spec, repo, args)
+    if args.gate == 8: return gate8(spec, repo, args)
     sys.path.insert(0, str(HERE / args.provider)); hooks = importlib.import_module("hooks")
     return {2: hooks.gate2, 3: hooks.gate3, 4: hooks.gate_inference, 5: hooks.gate_inference}[args.gate](spec, repo, args, out)
 
