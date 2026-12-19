@@ -185,7 +185,7 @@ class T(unittest.TestCase):
         finally: server.subprocess.Popen = real
         j = pipeline.run(r["dir"], cfg); self.assertEqual(j.j["state"], "completed"); self.assertTrue(j.j["verdict"]["technical_qa_passed"])
         st3, g = call("/api/gallery"); items = g if isinstance(g, list) else g.get("items", g); self.assertTrue(any(i["record"].get("family") == "flashlight" and i["candidates"][0]["valid"] for i in items), "flashlight must appear in the library")
-        self.assertTrue(any("glass" in n and "unsupported" in n for n in j.j["verdict"]["notes"]))
+        self.assertFalse(any("glass" in n and "unsupported" in n for n in j.j["verdict"]["notes"]), "glass lens is supported now")
 
 if __name__ == "__main__":
     unittest.main(verbosity=2, failfast=True)
