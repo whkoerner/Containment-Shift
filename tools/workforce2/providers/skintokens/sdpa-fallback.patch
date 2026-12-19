@@ -1,0 +1,54 @@
+diff --git a/src/model/skin_vae_model.py b/src/model/skin_vae_model.py
+index a2b4e88..ac388a1 100755
+--- a/src/model/skin_vae_model.py
++++ b/src/model/skin_vae_model.py
+@@ -18,10 +18,18 @@ from .skin_vae.autoencoders import SkinFSQCVAEModel
+ try:
+     from flash_attn_interface import flash_attn_func # type: ignore
+ except Exception as e:
+-    from flash_attn.flash_attn_interface import flash_attn_func as _flash_attn_func
+-    def flash_attn_func(*args, **kwargs):
+-        res = _flash_attn_func(*args, **kwargs)
+-        return res, None
++    try:
++        from flash_attn.flash_attn_interface import flash_attn_func as _flash_attn_func
++        def flash_attn_func(*args, **kwargs):
++            res = _flash_attn_func(*args, **kwargs)
++            return res, None
++    except Exception:  # Studio patch: no flash-attn wheel on Windows -> PyTorch SDPA, same maths. q,k,v: (B, L, H, D); returns (out, None)
++        import torch.nn.functional as _F
++        def flash_attn_func(q, k, v, *args, causal=False, **kwargs):
++            q_, k_, v_ = q.transpose(1, 2), k.transpose(1, 2), v.transpose(1, 2)
++            if q_.shape[1] != k_.shape[1]:
++                rep = q_.shape[1] // k_.shape[1]; k_ = k_.repeat_interleave(rep, dim=1); v_ = v_.repeat_interleave(rep, dim=1)
++            return _F.scaled_dot_product_attention(q_, k_, v_, is_causal=causal).transpose(1, 2), None
+ 
+ class Perceiver(nn.Module):
+     def __init__(self, channels, out_tokens, num_heads=8):
+diff --git a/src/model/tokenrig.py b/src/model/tokenrig.py
+index ab35e3f..6f7a3b7 100755
+--- a/src/model/tokenrig.py
++++ b/src/model/tokenrig.py
+@@ -25,10 +25,18 @@ from ..tokenizer.parse import get_tokenizer
+ try:
+     from flash_attn_interface import flash_attn_func # type: ignore
+ except Exception as e:
+-    from flash_attn.flash_attn_interface import flash_attn_func as _flash_attn_func
+-    def flash_attn_func(*args, **kwargs):
+-        res = _flash_attn_func(*args, **kwargs)
+-        return res, None
++    try:
++        from flash_attn.flash_attn_interface import flash_attn_func as _flash_attn_func
++        def flash_attn_func(*args, **kwargs):
++            res = _flash_attn_func(*args, **kwargs)
++            return res, None
++    except Exception:  # Studio patch: no flash-attn wheel on Windows -> PyTorch SDPA, same maths. q,k,v: (B, L, H, D); returns (out, None)
++        import torch.nn.functional as _F
++        def flash_attn_func(q, k, v, *args, causal=False, **kwargs):
++            q_, k_, v_ = q.transpose(1, 2), k.transpose(1, 2), v.transpose(1, 2)
++            if q_.shape[1] != k_.shape[1]:
++                rep = q_.shape[1] // k_.shape[1]; k_ = k_.repeat_interleave(rep, dim=1); v_ = v_.repeat_interleave(rep, dim=1)
++            return _F.scaled_dot_product_attention(q_, k_, v_, is_causal=causal).transpose(1, 2), None
+ 
+ class VocabSwitchingLogitsProcessor(LogitsProcessor):
+     def __init__(self, tokenizer: Tokenizer, switch_token_id, eos_token_id, tokens_per_skin, init):

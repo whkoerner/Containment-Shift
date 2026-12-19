@@ -1235,6 +1235,17 @@ def spawn_logged(args, logname):
     return p.pid
 
 
+def provider_status(name):
+    """What the installer wrote (status JSON + log tail). Nothing is inferred."""
+    if name not in ("skintokens",): raise ValueError("unknown provider")
+    rep = WF / "reports"; out = {"provider": name, "status": None, "log_tail": []}
+    try: out["status"] = json.loads((rep / ("%s-status.json" % name)).read_text(encoding="utf-8-sig"))
+    except Exception: pass
+    try: out["log_tail"] = (rep / ("%s-install.txt" % name)).read_text(encoding="utf-8", errors="replace").splitlines()[-25:]
+    except Exception: pass
+    return out
+
+
 def unity_status():
     """Real state only: reads what the Unity launchers wrote. Nothing here is guessed."""
     ws_ = pathlib.Path(os.path.expanduser("~")) / "Desktop" / "Containment Shift"; rep = WF / "reports" / "unity"; out = {"workspace": str(ws_), "workspace_exists": ws_.exists(), "builds": [], "playground": None, "status_files": {}}
@@ -1398,7 +1409,7 @@ class H(BaseHTTPRequestHandler):
                       ".txt": "text/plain; charset=utf-8", ".log": "text/plain; charset=utf-8", ".glb": "model/gltf-binary"}.get(p.suffix.lower(), "application/octet-stream")
                 return self._send(200, p.read_bytes(), ct)
             routes = {"/api/state": lambda: {"worker": worker_state(), "counts": db().counts(), "config": cfg()},
-                      "/api/tasks": lambda: tasks_view(), "/api/concepts": all_concepts, "/api/monitor": monitor, "/api/progress": progress_view, "/api/optimization_reports": opt_reports, "/api/pipeline_jobs": pipeline_jobs, "/api/unity": unity_status, "/api/shotwait": lambda: (time.sleep(min(float(q.get("s", 8)), 15)), {"ok": True})[1], "/api/live": live,
+                      "/api/tasks": lambda: tasks_view(), "/api/concepts": all_concepts, "/api/monitor": monitor, "/api/progress": progress_view, "/api/optimization_reports": opt_reports, "/api/pipeline_jobs": pipeline_jobs, "/api/unity": unity_status, "/api/providers/status": lambda: provider_status(q.get("provider", "skintokens")), "/api/shotwait": lambda: (time.sleep(min(float(q.get("s", 8)), 15)), {"ok": True})[1], "/api/live": live,
                       "/api/log": lambda: log_tail(int(q.get("n", 60))), "/api/gallery": gallery, "/api/supervisor": supervisor_info, "/api/setup": setup_check,
                       "/api/settings": lambda: {"config": cfg(), "bounds": BOUNDS, "limit_bounds": LIMIT_BOUNDS, "models": model_list()},
                       "/api/inbox": lambda: inbox_view(q.get("batch")), "/api/concept": lambda: concept_view(q["rev_dir"]),
@@ -1507,6 +1518,12 @@ def post_routes(path, b):
         cmd = "& '%s' -Name playground -Playground -Kind playground -Inner; & '%s' -Inner" % (WF / "Unity-Build.ps1", WF / "Run-PlaygroundShots.ps1")
         pid = spawn_logged(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-Command", cmd], "studio-spawn-playground.log")
         return {"started": True, "pid": pid, "note": "Unity imports the staged assets, rebuilds the playground player (the previous build is kept if this fails), then runs the unattended screenshot check. About 3 minutes; status in /api/unity and reports/unity/playground-status.json."}
+    if path == "/api/providers/install":  # fixed allow-list of install scripts; nothing here executes caller-supplied code
+        prov = {"skintokens": "Install-SkinTokens.ps1"}
+        if b.get("provider") not in prov: raise ValueError("unknown provider (allowed: %s)" % ", ".join(prov))
+        if b.get("confirm") is not True: raise ValueError("confirm the install (large download, isolated environment, MIT-licensed)")
+        pid = spawn_logged(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", str(WF / prov[b["provider"]])], "studio-spawn-provider-%s.log" % b["provider"])
+        return {"started": True, "pid": pid, "log": "reports/%s-install.txt" % b["provider"], "status": "/api/providers/status?provider=%s" % b["provider"]}
     if path == "/api/studio/restart":
         pid = spawn_logged(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", str(WF / "Restart-Studio.ps1")], "studio-spawn-restart.log")
         return {"started": True, "pid": pid, "note": "Studio restarts in a few seconds (production worker, Blender, ComfyUI and Ollama are not touched). Reload this page."}
