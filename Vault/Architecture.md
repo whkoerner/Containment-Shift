@@ -47,3 +47,6 @@ The Unity 6000.6.7f1 Linux bench and 32 EditMode tests are verified in [run 5022
 ## Pump Annex shift lifecycle candidate
 
 On [[Handoffs/Sol-Gameplay-Backbone]], the existing field scene owns one host-side `ShiftLifecycle`, which drives one `ShiftRun` at a time. The network snapshot carries phase, shift number, coolant readout, timeout, Flux settlement and cooperative quota. Commands include the observed shift number and cooling revision, and the existing manifest, reach and room checks remain in the field adapter. Solo and cooperative hosting use the same scene and engineering rules. Settlement lives in memory for the life of the NGO session.
+
+## Career and run progression (design only)
+[[CareerCasinoRoguelike]] extends the existing host-side shift settlement with a versioned career/run ledger, casino transaction, one-time retry/injury state, vehicle entitlement and town transition. Resolve provisional Flux vs Shuntmarks before durable saves. Separate content RNG from casino outcome authority; test interruption and rejoin without duplicate payouts. Reuse NGO and existing solo/host rules; no parallel economy or networking stack.

@@ -626,6 +626,33 @@ This file is the **one authoritative ordered task catalog**. [CURRENT_TASKS.md](
 - **Status:** PLANNED | **Priority:** Medium
 - **Next task:** P07-M01-T01
 
+
+### P06-M02-T01 — Career/run ledger and vehicle objective
+- Objective: extend the existing repeatable shift settlement with saved vehicle progress; resolve Flux/Shuntmarks naming and player/crew scope explicitly.
+- Acceptance: one settlement credits once, saved progression survives supported reload, invalid/duplicate requests cannot alter the balance, solo and host use identical domain rules.
+- Dependencies: live #31 lifecycle and coordination with gameplay owner. Engine-free fixtures first; actual Unity/NGO acceptance separately.
+- Status: PLANNED | Priority: High | Owner: unassigned.
+
+### P06-M02-T02 — Fictional casino finale and one limb-sacrifice retry
+- Objective: one prototype casino game, explicit all-in commitment, host/solo outcome, win entitlement, optional one-time limb-sacrifice retry on loss; no real money.
+- Acceptance: test win, loss, decline, retry, second loss, disconnect/reload and duplicate commands; never reroll or grant twice. Confirm no purchase before a win. Present clear terms; other games and odds are later tuning.
+- Dependencies: T01. Status: PLANNED | Priority: High | Owner: unassigned.
+
+### P06-M02-T03 — Vehicle purchase and drivable town graybox
+- Objective: redeem the win entitlement for a usable vehicle and unlock a small free-drive scene; expand car, motorcycle and truck content later.
+- Acceptance: one valid purchase, persistent ownership, entering/exiting and driving a closed road loop, correct collision and scene/session transition. Validate actual Unity standalone, solo and multiplayer boundaries.
+- Dependencies: T02, vehicle and town asset contracts. Status: PLANNED | Priority: High | Owner: unassigned.
+
+### P06-M02-T04 — Solo roguelike
+- Objective: seeded run-local contracts, upgrades, injuries, victory and failure/reset using existing world generation.
+- Acceptance: replay same run content identity; independent seed streams; test win, terminal loss and clean new run without unintended carryover. Permanent unlocks remain optional.
+- Dependencies: T01 and existing generation, T02–T03 for full ending. Status: PLANNED | Priority: High | Owner: unassigned.
+
+### P06-M02-T05 — Endless roguelike
+- Objective: scalable repeated shifts and varied escalating hazards, upgrades and clear failure conditions; reuse solo/host rules.
+- Acceptance: multiple repeatable runs, difficulty variation, save/reset and termination without softlocks; multiplayer acceptance if enabled.
+- Dependencies: T01, T04 and procedural integration. Status: PLANNED | Priority: High | Owner: unassigned.
+
 ## PHASE 7 — Commercial-quality development
 
 **Phase exit goal:** Measured performance, accessibility, recovery and QA across target PCs.

@@ -40,3 +40,6 @@ Keep the local training console and generated regression trials isolated. No pro
 ## December 19 · Repeatable Pump Annex candidate
 
 For this candidate, the entry lock serves as preparation and the same generated site resets between shifts. One host settlement charges the shift to the three-shift quota. Successful extraction pays 100 Flux, plus 50 for permanent repair and up to 25 for reduced spillage. Timeout pays zero. A completed quota is reported on the summary and is reset when the host prepares the next contract. The candidate bank survives within a connected session. The proposed Shuntmarks economy, physical tank sales and durable save decisions remain separate in the engineering design.
+
+## D-017 · Career objective and roguelike modes (owner, 2026-12-19)
+Record [[CareerCasinoRoguelike]] as approved direction: vehicle goal gated by a fictional-currency casino win, one optional limb-sacrifice retry on loss, post-win free driving, solo and endless roguelike modes. Mechanics and balance remain provisional. No existing work replaced; no runtime implementation yet. See the canonical decision and task catalog.
