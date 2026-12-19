@@ -353,7 +353,9 @@ def skin_weights(Vw, Fw, bones, lm, opts):
     D = np.stack([seg_dist(Vw, b["head"], b["tail"]) for b in deform], axis=1)
     rad = np.array([{"finger": 0.55, "face": 0.9}.get(b["group"], 1.0) for b in deform])
     fing = np.array([b["group"] == "finger" for b in deform])
-    D = np.where(fing[None, :] & (D > 0.02 * H), 1e9, D)   # a finger bone may only claim vertices close to it (hands hang beside thighs/hips)
+    D = np.where(fing[None, :] & (D > 0.02 * H), 1e9, D)
+    est = np.array([bool(b.get("estimated")) for b in deform])
+    D = np.where(est[None, :] & (D > 0.03 * H), 1e9, D)   # estimated (not landmark-detected) facial bones may only claim vertices right next to them, so they cannot steal head/jaw regions   # a finger bone may only claim vertices close to it (hands hang beside thighs/hips)
     lab = np.argmin(D * rad[None, :], axis=1)
     names = [b["name"] for b in deform]
     if "jaw" in names:
