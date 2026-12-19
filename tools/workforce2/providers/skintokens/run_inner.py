@@ -1,5 +1,6 @@
 """Inner process: run SkinTokens demo.py once for one mesh and print one JSON line with measured peaks. Run with the provider venv python, cwd = SkinTokens repo."""
 import sys, os, json, time, runpy, ctypes, ctypes.wintypes as wt
+sys.path.insert(0, os.getcwd())  # runpy.run_path does not add the script dir; demo.py imports src.*
 t0 = time.time(); res = {"ok": False}
 def peak_ws_mb():
     class PMC(ctypes.Structure):
