@@ -38,11 +38,15 @@ CLASS_INFO = {
     "interactive_machinery": ("Interactive machinery", True, "Trusted parametric generator families (machinery/modular parts) with named interaction points."),
     "modular_architecture": ("Modular architecture", True, "Modular room-kit generator (walls, floors, ceilings, doors) following the procgen module contracts."),
     "complete_room": ("Complete room", True, "Room assembly from the modular kit (room_assemble) plus room QA."),
+    "functional_equipment": ("Functional equipment / infrastructure", True, "Deterministic trusted generators (handheld tools, valves, gauges, pumps, pipe family) with grip/pivot/socket metadata and self-QA; no creature rigging, no image-to-3D."),
+    "industrial_environment": ("Industrial environment", True, "Deterministic architectural assembly (decks, stairs, catwalks, railings, equipment slots) with traversal-graph validation. Early prototype: plain boxes."),
     "linked_transforming": ("Linked / transforming asset", False,
                             "NOT SUPPORTED yet: forms that share a skeleton/topology and transform into each other need a linked-asset-family pipeline that does not exist. "
                             "Produce each form as a separate approved concept, or ask for this pipeline to be built.")}
 _CLASS_RULES = [
     ("linked_transforming", r"transform|morph|shape[- ]?shift|linked (asset|famil|form)|phase\s?\d|second form|evolv|metamorphos"),
+    ("industrial_environment", r"pumping station|pump station|multi-level|multi level|coolant station|industrial (environment|station)|catwalk"),
+    ("functional_equipment", r"flashlight|\bwrench|spanner|\bvalve\b|gauge|\bpipe\b|elbow|reducer|\bdn\s?\d{2,3}\b"),
     ("quadruped", r"quadruped|four[- ]legged|on all fours|\b(dog|wolf|hound|boar|deer|bear|cat)\b"),
     ("humanoid", r"humanoid|biped|\bhuman\b|player character|survivor|\bnpc\b|marionette|arms and legs|fingers"),
     ("organic_creature", r"creature|monster|entity|animal|serpent|snake|widow|abomination|organic|tentacle|insect|beast|parasite|bellows|hostile"),
@@ -71,7 +75,7 @@ def entity_kind(cls, disposable=False):
     """Filter group for the concept list."""
     if disposable: return "practice"
     return {"organic_creature": "creature", "humanoid": "creature", "quadruped": "creature", "interactive_machinery": "interactive",
-            "modular_architecture": "environment", "complete_room": "environment", "static_prop": "environment", "linked_transforming": "creature"}.get(cls, "other")
+            "modular_architecture": "environment", "complete_room": "environment", "industrial_environment": "environment", "functional_equipment": "interactive", "static_prop": "environment", "linked_transforming": "creature"}.get(cls, "other")
 
 
 # ------------------------------------------------------------------ small helpers

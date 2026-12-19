@@ -71,7 +71,7 @@ class T(unittest.TestCase):
             pg.wait_for_function("document.querySelector('#ack').textContent.startsWith('\u2026 ')", timeout=2000)
             first_feedback_s = time.time() - t0
             self.assertTrue(pg.evaluate("[...document.querySelectorAll('button')].some(b=>b.classList.contains('busy'))"), "busy spinner while the request is pending")
-            pg.wait_for_function("document.querySelector('#ack').textContent.startsWith('Done')", timeout=6000)
+            pg.wait_for_function("document.querySelector('#ack').textContent.startsWith('Succeeded')", timeout=6000)
             self.assertEqual(len(calls), 1, "duplicate submissions must be suppressed: %s" % calls)
             self.assertLess(first_feedback_s, 1.0, "acknowledgement must be near-instant")
             self.assertFalse(pg.evaluate("[...document.querySelectorAll('button')].some(b=>b.classList.contains('busy'))"), "busy state must clear")
@@ -88,7 +88,7 @@ class T(unittest.TestCase):
         self.assertFalse(pg.evaluate("document.querySelector('%s')?.classList.contains('busy')" % "#mon + button" ) or False)
         pg.unroute("**/api/worker"); calls = []
         pg.route("**/api/worker", lambda r: (calls.append(1), r.fulfill(status=200, content_type="application/json", body=json.dumps({"ok": True, "detail": "again", "worker": {"state": "stopped", "pid": None, "status": {}}}))))
-        pg.click(B); pg.wait_for_function("document.querySelector('#ack').textContent.startsWith('Done')", timeout=4000)
+        pg.click(B); pg.wait_for_function("document.querySelector('#ack').textContent.startsWith('Succeeded')", timeout=4000)
         self.assertEqual(len(calls), 1, "a failed action can be retried")
 
     def test_3_unreachable_server_is_explained(self):

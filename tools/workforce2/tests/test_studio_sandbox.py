@@ -171,5 +171,21 @@ class T(unittest.TestCase):
         st, r = call("/api/open", {"kind": "mesh", "path": "/etc/passwd"}); self.assertNotEqual(st, 200)
 
 
+    def test_8_equipment_brief_through_api_to_library(self):
+        """Studio API: a written flashlight request is interpreted as equipment, the job (run in-process with the Blender shim) registers an awaiting_review entry that /api/gallery lists;
+        a category override that does not fit is refused; unsupported features are named. (SANDBOX API test - not the installed UI.)"""
+        import pipeline, subprocess as sp
+        launched = []
+        real = server.subprocess.Popen; server.subprocess.Popen = lambda *a, **k: launched.append(a) or type("P", (), {"pid": 1})()
+        try:
+            st, r = call("/api/jobs/submit_brief", {"brief": "Create a rugged industrial flashlight with a rechargeable battery and glass lens."})
+            self.assertEqual(st, 200, r); self.assertEqual(r["interpretation"]["workflow"], "equipment")
+            feats = {f["feature"]: f["status"] for f in r["interpretation"]["equipment"]["features"]}; self.assertEqual(feats.get("rechargeable"), "supported"); self.assertEqual(feats.get("glass"), "unsupported")
+            st2, r2 = call("/api/jobs/submit_brief", {"brief": "A slimy tentacled monster that crawls", "category_override": "equipment"}); self.assertEqual(st2, 400)
+        finally: server.subprocess.Popen = real
+        j = pipeline.run(r["dir"], cfg); self.assertEqual(j.j["state"], "completed"); self.assertTrue(j.j["verdict"]["technical_qa_passed"])
+        st3, g = call("/api/gallery"); items = g if isinstance(g, list) else g.get("items", g); self.assertTrue(any(i["record"].get("family") == "flashlight" and i["candidates"][0]["valid"] for i in items), "flashlight must appear in the library")
+        self.assertTrue(any("glass" in n and "unsupported" in n for n in j.j["verdict"]["notes"]))
+
 if __name__ == "__main__":
     unittest.main(verbosity=2, failfast=True)

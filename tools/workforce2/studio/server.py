@@ -683,7 +683,8 @@ def concept_job_plan(c):
     spec = c.get("rigging_spec") or {}; k = cls["class"]
     wf, cat, rig = {"humanoid": ("character", "major_creature", "humanoid"), "quadruped": ("character", "major_creature", "quadruped"), "organic_creature": ("character", "major_creature", None),
                     "static_prop": ("prop", "medium_prop", None), "interactive_machinery": ("prop", "large_machinery", None),
-                    "modular_architecture": ("environment", "modular_wall", None), "complete_room": ("environment", "modular_wall", None)}[k]
+                    "modular_architecture": ("environment", "modular_wall", None), "complete_room": ("environment", "modular_wall", None),
+                    "functional_equipment": ("equipment", "equipment", None), "industrial_environment": ("station", "environment_station", None)}[k]
     st = spec.get("skeleton_type") or "auto"
     if spec.get("enabled") is False or st == "none": rig = None
     elif st in ("humanoid", "quadruped"): rig = st
@@ -1505,7 +1506,17 @@ def post_routes(path, b):
         imgs = []
         if b.get("batch"):
             for f in (b.get("files") or []): imgs.append(str(inbox() / safe_name(b["batch"]) / safe_name(f)))
-        d = pipeline.submit(cfg()["workspace"], brief, imgs, overrides=b.get("overrides") or {}, profile=b.get("profile") or "automatic")
+        ov = dict(b.get("overrides") or {}); co = (b.get("category_override") or "auto")
+        if co != "auto":   # editable category override; the interpreter's choice is the default
+            m = {"equipment": ("equipment", "equipment", None), "station": ("station", "environment_station", None), "prop": ("prop", "medium_prop", None), "environment": ("environment", "modular_wall", None),
+                 "character": ("character", "major_creature", "humanoid")}
+            if co not in m: raise ValueError("unknown category override %r" % co)
+            if co in ("equipment", "station") and not pipeline.interpret_brief(brief, imgs).get("equipment"): raise ValueError("no supported equipment/environment type recognised in the description (flashlight, wrench, valve, gauge, pump, pipe family, pumping station); name one or choose another category")
+            if co in ("equipment", "station"):
+                import equipment_stage; ov["equipment"] = equipment_stage.interpret({"name": brief[:300], "category": "", "_description": brief})
+                if co == "station" and ov["equipment"]["family"] != "environment_station": ov["equipment"]["family"] = "environment_station"; ov["equipment"]["params"] = {}
+            ov.update(workflow=m[co][0], category=m[co][1], rig_template=m[co][2])
+        d = pipeline.submit(cfg()["workspace"], brief, imgs, overrides=ov, profile=b.get("profile") or "automatic")
         flags = 0x00000008 if os.name == "nt" else 0
         subprocess.Popen([sys.executable, str(WF / "app" / "pipeline.py"), "run", str(d)], cwd=str(WF), creationflags=flags, stdout=open(d / "engine.log", "w"), stderr=subprocess.STDOUT)
         j = json.loads((d / "job.json").read_text(encoding="utf-8")); return {"job_id": j["job_id"], "interpretation": j["interpretation"], "stages": [x["name"] for x in j["stages"]], "dir": str(d)}

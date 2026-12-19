@@ -21,6 +21,14 @@ RULES = [  # (workflow, category, rig, keywords) first match wins
 
 def interpret_brief(text, images=()):
     t = text.lower()
+    try:
+        import equipment_stage
+        eq = equipment_stage.interpret({"name": text[:300], "category": "", "_description": text})
+    except Exception: eq = None
+    if eq and not re.search(r"\b(creature|monster|marionette|humanoid|cat|dog)\b", t):   # tools / mechanical / infrastructure / environments: deterministic route, no concept art, no rigging
+        st = eq["family"] == "environment_station"
+        return {"workflow": "station" if st else "equipment", "category": "environment_station" if st else "equipment", "rig_template": None, "height_m": None, "has_reference_images": bool(images),
+                "needs_concept": False, "equipment": eq, "overrides_allowed": ["category", "family", "params", "quality", "profile", "asset_id", "seed"], "rules_version": 2}
     for wf, cat, rig, pat in RULES:
         if re.search(pat, t, re.S): break
     m = re.search(r"(\d+(?:\.\d+)?)\s*(?:m|metre|meter|metres|meters)\s*(?:tall|high)", t)
@@ -29,7 +37,8 @@ def interpret_brief(text, images=()):
 
 
 WORKFLOWS = {"character": ["brief", "concept", "generate3d", "refine", "rig", "gate"], "prop": ["brief", "concept", "generate3d", "refine", "gate"],
-             "environment": ["brief", "room_kit", "room_assemble", "room_qa", "gate"]}
+             "environment": ["brief", "room_kit", "room_assemble", "room_qa", "gate"],
+             "equipment": ["brief", "equipment_generate", "equipment_register", "gate"], "station": ["brief", "equipment_generate", "equipment_register", "gate"]}
 
 
 class Job:
@@ -149,6 +158,20 @@ def run_stage(job, cfg, s):
     if n == "room_qa":
         o = sh(job, "room_qa", [sys.executable, WF / "blender" / "room_qa.py", d / "room_kit", d / "room_assemble", out / "room_qa.json"], 900); assert (out / "room_qa.json").exists(), o.stderr[-300:]
         q = json.loads((out / "room_qa.json").read_text()); s["outputs"] = {"kit_pass": q["all_kit_pieces_pass"], "variants": {k: v["pass"] for k, v in q["variants"].items()}, "unverified": q.get("unverified")}; return
+    if n == "equipment_generate":
+        import equipment_stage, worker
+        eq = it["equipment"]; fam = eq["family"]; params = dict(eq.get("params") or {}); params.update(it.get("params") or {})
+        tag = re.sub(r"[^A-Za-z0-9_.-]", "_", it.get("asset_id") or job.j["job_id"]); gd = out / "gen"; gd.mkdir(exist_ok=True)
+        t0 = time.time(); rc, lg, man = equipment_stage._gen(cfg, fam, dict(params, seed=it.get("seed", params.get("seed", 1))), tag, gd, worker.run_blender); job.tool("blender:equipment", [fam], rc, time.time() - t0)
+        rec = equipment_stage.build_record({"id": tag, "revision": 1, "name": it.get("asset_id") or tag, "_hash": job.j["job_id"], "_images": []}, fam, eq, gd, man, rc, lg, t0, str(d), "Studio job " + job.j["job_id"], None)
+        c1 = rec["candidates"][0]; s["outputs"] = {"dir": str(gd), "family": fam, "params": params, "qa_pass": c1["valid"], "failures": c1["failures"], "record": rec, "features": eq.get("features")}
+        if not c1["valid"]: raise RuntimeError("generator QA failed: %s" % (c1["failures"][:5],))
+        return
+    if n == "equipment_register":
+        rec = job.stage("equipment_generate")["outputs"]["record"]; tag = rec["concept_id"]; dest = pathlib.Path(cfg["workspace"]) / "awaiting_review" / ("%s_r001" % tag)
+        if dest.exists(): shutil.rmtree(dest)
+        dest.mkdir(parents=True); shutil.copytree(job.stage("equipment_generate")["outputs"]["dir"], dest / "candidate_1"); (dest / "asset_record.json").write_text(json.dumps(rec, indent=1), encoding="utf-8")
+        s["outputs"] = {"library_entry": str(dest), "registered": True}; return
     if n == "gate": return
 
 
@@ -157,7 +180,7 @@ STRATEGIES = {"refine": [{"surface_smooth": 2}, {"surface_smooth": 3, "lod3": No
 MAX_TRIES = 3
 
 
-EVIDENCE_STAGES = ("refine", "rig", "room_qa")   # stages whose recorded outputs the gate reads
+EVIDENCE_STAGES = ("refine", "rig", "room_qa", "equipment_generate")   # stages whose recorded outputs the gate reads
 
 
 def evidence_ok(s):
@@ -181,6 +204,12 @@ def gate(job):
         o = rg["outputs"]
         if o["deformation"]["failed"]: blockers.append("deformation tests failed: %s" % ", ".join(o["deformation"]["failed"]))
         if o["clips"]["failed"]: blockers.append("animation clips failed: %s" % ", ".join(o["clips"]["failed"]))
+    eg = st.get("equipment_generate")
+    if eg and eg["status"] == "done" and evidence_ok(eg):
+        if not eg["outputs"]["qa_pass"]: blockers.append("generator QA failed: %s" % eg["outputs"]["failures"][:5])
+        notes.append("geometry/layout QA only: NOT visually reviewed, NOT validated in Unity, NOT production-ready")
+        for f in eg["outputs"].get("features") or []:
+            if f["status"] != "supported": notes.append("requested feature %r is %s" % (f["feature"], f["status"]))
     ra = st.get("room_qa")
     if ra and ra["status"] == "done" and evidence_ok(ra):
         if not ra["outputs"]["kit_pass"]: blockers.append("kit pieces failed QA")
