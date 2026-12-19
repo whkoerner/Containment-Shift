@@ -61,3 +61,9 @@ Long-term goal: Minecraft-scale procedural variety, measured rather than claimed
 ## D-012 Owner profile and coolant overlay
 
 The exact 104 owner ratings are versioned separately from calibration. Runtime profile schema 2 migrates from the shipped schema 1. The first industrial coolant model advances a single host at 10 Hz using integer flow, volume and heat. Choose verified recovery routes using compatible equipment and tools from generated layouts. Keep the overlay independently versioned until Claude and Sol agree on the host manifest and runtime snapshot protocol. The slice is implemented in draft PR #14. Broader machinery, hazards, campaign and multiplayer acceptance remain open.
+
+## D-016 Zero additional cost for procedural worlds and destruction (owner directive, 2026-12-18)
+
+The additional software and dependency budget is $0. Use existing hardware, engine access and included services, or local software and commercially permitted free alternatives. Exclude Dungeon Architect, DunGen, RayFire, paid assets, subscriptions and APIs, mandatory paid cloud capacity and temporary trials. Research-only tools can inform the design. Require a pinned source revision, commercial-use and redistribution terms, attribution and transitive and asset rights before any dependency is adopted. Record compatibility against the branch's Unity pin. Existing tools and engines remain available within the owner's existing access.
+
+The initial Excavation trial adopts no third-party runtime code. See [the procedural handoff](../Vault/Handoffs/Sol-WorldGen-Destruction.md) for the independent authored occupancy test, Blender authoring evidence and the next Unity integration gates.
