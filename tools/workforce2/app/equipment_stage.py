@@ -8,9 +8,9 @@ HERE = pathlib.Path(__file__).resolve().parent.parent
 FAMILY_WORDS = [("pumping station", "environment_station"), ("pump station", "environment_station"), ("flashlight", "flashlight"), ("torch", "flashlight"), ("wrench", "wrench"), ("spanner", "wrench"),
                 ("valve", "valve"), ("elbow", "pipe_elbow"), ("t-junction", "pipe_tee"), ("tee", "pipe_tee"), ("reducer", "pipe_reducer"), ("pipe support", "pipe_support"), ("support", "pipe_support"),
                 ("gauge", "gauge"), ("pump", "pump"), ("pipe", "pipe_straight")]
-SUPPORTED_FEATURES = {"flashlight": ["rechargeable", "battery", "switch", "lens", "grip", "rugged", "emissive"], "wrench": ["24 mm", "repair", "grip", "box end", "open end"], "valve": ["rotating", "handle", "handwheel", "socket"],
+SUPPORTED_FEATURES = {"flashlight": ["rechargeable", "battery", "switch", "lens", "glass", "grip", "rugged", "emissive"], "wrench": ["24 mm", "repair", "grip", "box end", "open end"], "valve": ["rotating", "handle", "handwheel", "socket"],
                       "gauge": ["pressure", "needle", "bar"], "pump": ["inlet", "outlet", "motor"], "environment_station": ["multi-level", "stairs", "catwalk", "railings", "pumps", "pipes", "valves"]}
-EXPERIMENTAL = ["animation", "audio", "operating state", "glass", "fluid"]
+EXPERIMENTAL = ["animation", "audio", "operating state", "fluid"]
 def _num(rx, text, cast=float):
     m = re.search(rx, text, re.I); return cast(m.group(1)) if m else None
 def interpret(c):
@@ -31,7 +31,7 @@ def interpret(c):
     for w in SUPPORTED_FEATURES.get(fam, []):
         if re.search(r"\b" + re.escape(w), text): feats.append({"feature": w, "status": "supported"})
     for w in EXPERIMENTAL:
-        if w in text: feats.append({"feature": w, "status": "experimental/not generated" if w != "glass" else "unsupported"})
+        if w in text: feats.append({"feature": w, "status": "experimental/not generated"})
     return {"family": fam, "params": p, "features": feats, "category_route": "environment" if fam.startswith("environment") else "equipment/mechanical (no creature rigging, no image-to-3D)",
             "estimated_seconds": 90 if fam.startswith("environment") else 25}
 DEFAULTS = {"flashlight": {"body_length": 0.22, "body_radius": 0.03, "head_radius": 0.045, "head_length": 0.07, "grip_rings": 6, "switch_frac": 0.3, "cells": 3, "lumens": 900, "beam_angle_deg": 35, "wear": 0.3}, "wrench": {"length": 0.3, "jaw_opening": 0.024, "thickness": 0.01, "handle_width": 0.022, "wear": 0.4}, "valve": {"dn": 100, "turns": 6, "wheel_radius": 0.14, "wear": 0.2}, "pipe_straight": {"dn": 100, "length": 1.5}, "pipe_elbow": {"dn": 100, "angle_deg": 90, "bend_mult": 1.5}, "pipe_tee": {"dn": 100, "run_length": 1.0, "branch_length": 0.6}, "pipe_reducer": {"dn": 150, "dn_small": 100, "length": 0.5}, "pipe_support": {"dn": 100, "height": 0.6}, "gauge": {"dial_diameter": 0.1, "max_bar": 16}, "pump": {"dn": 100, "dn_out": 80, "base_length": 1.0}}

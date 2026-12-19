@@ -180,7 +180,7 @@ class T(unittest.TestCase):
         try:
             st, r = call("/api/jobs/submit_brief", {"brief": "Create a rugged industrial flashlight with a rechargeable battery and glass lens."})
             self.assertEqual(st, 200, r); self.assertEqual(r["interpretation"]["workflow"], "equipment")
-            feats = {f["feature"]: f["status"] for f in r["interpretation"]["equipment"]["features"]}; self.assertEqual(feats.get("rechargeable"), "supported"); self.assertEqual(feats.get("glass"), "unsupported")
+            feats = {f["feature"]: f["status"] for f in r["interpretation"]["equipment"]["features"]}; self.assertEqual(feats.get("rechargeable"), "supported"); self.assertEqual(feats.get("glass"), "supported")
             st2, r2 = call("/api/jobs/submit_brief", {"brief": "A slimy tentacled monster that crawls", "category_override": "equipment"}); self.assertEqual(st2, 400)
         finally: server.subprocess.Popen = real
         j = pipeline.run(r["dir"], cfg); self.assertEqual(j.j["state"], "completed"); self.assertTrue(j.j["verdict"]["technical_qa_passed"])

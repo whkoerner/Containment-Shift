@@ -56,18 +56,30 @@ def topdown_svg(L, path):
     for s_ in L["stairs"]:
         o.append('<rect x="%g" y="%g" width="%g" height="%g" fill="#e55" fill-opacity="0.7" stroke="#fff"/><text x="%g" y="%g" fill="#fff" font-size="10">%s</text>' % (s_["x"]*k+10, s_["z"]*k+10, s_["width"]*k, s_["run"]*k, s_["x"]*k+12, s_["z"]*k+24, s_["id"]))
     o.append("</svg>"); open(path, "w").write("".join(o))
+def render_previews(j, outdir, tag):
+    import bpy
+    from mathutils import Vector
+    sc = bpy.context.scene; ws = [j.matrix_world @ Vector(c) for c in j.bound_box]; mn = Vector((min(w[i] for w in ws) for i in range(3))); mx = Vector((max(w[i] for w in ws) for i in range(3))); ctr = (mn + mx) / 2; ext = max((mx - mn).x, (mx - mn).y)
+    cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); sc.collection.objects.link(cam); sc.camera = cam; cam.data.clip_end = 1000; cam.data.lens = 28
+    sc.render.engine = "BLENDER_WORKBENCH"; sc.render.resolution_x = 900; sc.render.resolution_y = 700; sc.display.shading.light = "STUDIO"; sc.display.shading.color_type = "MATERIAL"; out = []
+    for name, loc, rot, ortho in (("top", ctr + Vector((0, 0, ext * 1.2)), (0, 0, 0), True), ("three_quarter", ctr + Vector((ext * 1.1, -ext * 1.3, ext * 1.0)), None, False), ("side", ctr + Vector((0, -ext * 2.2, ext * 0.35)), (math.radians(80), 0, 0), False)):
+        cam.location = loc; cam.data.type = "ORTHO" if ortho else "PERSP"; cam.data.ortho_scale = ext * 1.1
+        if rot is None: cam.rotation_euler = (ctr - loc).to_track_quat("-Z", "Y").to_euler()
+        else: cam.rotation_euler = rot
+        fp = os.path.join(outdir, "%s_%s.png" % (tag, name)); sc.render.filepath = fp; bpy.ops.render.render(write_still=True); out.append(os.path.basename(fp))
+    return out
 def build(L, outdir):
     import bpy, bmesh
     from mathutils import Vector
     bpy.ops.wm.read_factory_settings(use_empty=True); mats = {}
     def mat(n, c):
-        if n not in mats: m = bpy.data.materials.new(n); m.use_nodes = True; m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (*c, 1); mats[n] = m
+        if n not in mats: m = bpy.data.materials.new(n); m.use_nodes = True; m.diffuse_color = (*c, 1); m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (*c, 1); mats[n] = m
         return mats[n]
     objs = []; U = lambda p: (p[0], p[2], p[1])
     def box(n, x0, z0, x1, z1, y0, y1, m):
         me = bpy.data.meshes.new(n); bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0); bm.to_mesh(me); bm.free()
         o = bpy.data.objects.new(n, me); bpy.context.collection.objects.link(o)
-        o.scale = (x1 - x0, y1 - y0, z1 - z0); o.location = ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); me.materials.append(m); objs.append(o); return o
+        o.scale = (x1 - x0, z1 - z0, y1 - y0); o.location = ((x0 + x1) / 2, (z0 + z1) / 2, (y0 + y1) / 2); me.materials.append(m); objs.append(o); return o   # Blender Z-up: plan z -> Y, elevation -> Z (y0/y1 args are elevations)
     conc, steel, rail = mat("concrete", (.45, .45, .47)), mat("steel_grating", (.22, .24, .26)), mat("rail_yellow", (.8, .65, .1))
     # Blender coordinates here are (x, y=z_plan, z=up): plan z -> Blender y
     for d in L["decks"]:
@@ -90,7 +102,8 @@ def build(L, outdir):
     for o in objs: o.select_set(True)
     bpy.context.view_layer.objects.active = objs[0]; bpy.ops.object.join() ; j = bpy.context.view_layer.objects.active; j.name = "CS_R0002_station"
     os.makedirs(outdir, exist_ok=True); bpy.ops.export_scene.fbx(filepath=os.path.join(outdir, "CS-R0002.fbx"), use_selection=True, axis_forward="-Z", axis_up="Y", bake_space_transform=True, apply_unit_scale=True)
-    st = len(j.data.polygons); man = {"schema": "cs.environment/1", "id": "CS-R0002", "seed": L["seed"], "layout": L, "equipment_slots": slots, "lights": lights, "tris_est": st * 2,
+    previews = render_previews(j, outdir, "CS-R0002")
+    st = len(j.data.polygons); man = {"schema": "cs.environment/1", "id": "CS-R0002", "seed": L["seed"], "layout": L, "previews": previews, "equipment_slots": slots, "lights": lights, "tris_est": st * 2,
         "axis_note": "layout x,z plan metres; Unity = (x, elev, z); NOT verified in Unity", "maturity": {"visually_complete": False, "traversal_layout_validated": True, "runtime_validated": False, "production_ready": False}}
     json.dump(man, open(os.path.join(outdir, "CS-R0002.environment.json"), "w"), indent=1); return man
 if __name__ == "__main__":
