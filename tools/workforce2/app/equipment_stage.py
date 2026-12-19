@@ -60,19 +60,25 @@ def build_record(c, family, req, d, man_path, rc, tail, t_start, rev_dir, reason
             "maturity": {"level": "4 integrated into Studio production engine", "geometry_qa": bool(ok), "visually_reviewed": False, "unity_validated": False, "production_ready": False},
             "provenance": {"method": "deterministic trusted generator (blender/%s)" % ("station.py" if family.startswith("environment") else "equipment.py"), "third_party_assets": [], "license": "original/generated"},
             "reference_images": c.get("_images", []), "rev_dir": rev_dir, "note": "Geometry/layout QA only. Awaiting owner review; NOT accepted for Unity."}
+def generate(cfg, c, req, gd, run_blender, reason, rev_dir, extra_params=None):
+    """SHARED stage implementation (worker queue AND Studio job pipeline call this): generate with the trusted generator, run its QA, return the asset record. Never approves."""
+    t0 = time.time(); gd = pathlib.Path(gd); gd.mkdir(parents=True, exist_ok=True); tag = re.sub(r"[^A-Za-z0-9_.-]", "_", c["id"]); params = dict(req["params"]); params.update(extra_params or {})
+    rc, tail, man = _gen(cfg, req["family"], params, tag, gd, run_blender)
+    rec = build_record(c, req["family"], req, gd, man, rc, tail, t0, rev_dir, reason, None); rec["params_used"] = params; return rec
+def register(workspace, rec, gen_dir):
+    """SHARED library registration: awaiting_review/<id>_r<rev>. Callers must only register records whose candidate is valid (fail closed)."""
+    if not rec["candidates"][0]["valid"]: raise RuntimeError("refusing to register an asset whose QA failed: %s" % rec["candidates"][0]["failures"][:5])
+    dest = pathlib.Path(workspace) / "awaiting_review" / ("%s_r%03d" % (rec["concept_id"], rec["revision"]))
+    if dest.exists(): shutil.rmtree(dest)
+    dest.mkdir(parents=True); shutil.copytree(gen_dir, dest / "candidate_1"); json.dump(rec, open(dest / "asset_record.json", "w"), indent=1); return dest
 def produce(w, t, c, out, reason, t_start):
     """called from Worker.process_produce; returns after setting the task state."""
     import worker as W
     tid, cid = t["id"], c["id"]; req = interpret(c)
-    w.stage(tid, cid, "interpreting requirements", requirements=req)
-    params = dict(req["params"]); d = out / "candidate_1"; d.mkdir(parents=True, exist_ok=True); tag = re.sub(r"[^A-Za-z0-9_.-]", "_", cid)
-    w.stage(tid, cid, "generating (%s)" % req["family"]); rc, tail, man_path = _gen(w.cfg, req["family"], params, tag, d, W.run_blender)
-    dest = w.root / "awaiting_review" / ("%s_r%03d" % (cid, c["revision"]))
-    rec = build_record(c, req["family"], req, d, man_path, rc, tail, t_start, t["rev_dir"], reason, dest)
-    if dest.exists(): shutil.rmtree(dest)
-    dest.mkdir(parents=True); shutil.copytree(d, dest / "candidate_1")
-    json.dump(rec, open(dest / "asset_record.json", "w"), indent=1)
-    if rec["candidates"][0]["valid"]: w.db.set(tid, "awaiting_review", result={"dir": str(dest)}, error=None); w.stage(tid, cid, "awaiting review", dir=str(dest))
+    w.stage(tid, cid, "interpreting requirements", requirements=req); w.stage(tid, cid, "generating (%s)" % req["family"])
+    gd = out / "candidate_1"; rec = generate(w.cfg, c, req, gd, W.run_blender, reason, t["rev_dir"])
+    if rec["candidates"][0]["valid"]:
+        dest = register(w.root, rec, gd); w.db.set(tid, "awaiting_review", result={"dir": str(dest)}, error=None); w.stage(tid, cid, "awaiting review", dir=str(dest))
     else: w.db.set(tid, "failed", error="generator QA failed: %s" % rec["candidates"][0]["failures"][:5]); w.log("task %d equipment QA failed: %s" % (tid, rec["candidates"][0]["failures"][:5]))
 def register_existing(root, prod_dir):
     """Register already-generated queue outputs (production/equipment/<run>/equipment/<id>/) as awaiting_review entries WITHOUT regenerating."""

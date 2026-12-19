@@ -83,6 +83,11 @@ class Build:
         if k not in s.mats:
             c, r, m, d = MATS[key]; c = rgb or c; mt = bpy.data.materials.new("%s_%s" % (s.tag, k)); mt.use_nodes = True; b = mt.node_tree.nodes.get("Principled BSDF")
             b.inputs["Base Color"].default_value = (c[0], c[1], c[2], 1); b.inputs["Roughness"].default_value = r; b.inputs["Metallic"].default_value = m; mt.diffuse_color = (c[0], c[1], c[2], 1)
+            if key == "glass":
+                if "Alpha" in b.inputs: b.inputs["Alpha"].default_value = 0.25
+                try: mt.surface_render_method = "BLENDED"
+                except Exception: pass
+                mt.diffuse_color = (c[0], c[1], c[2], 0.25)
             if key == "emissive_lens":
                 for n in ("Emission Color", "Emission"):
                     if n in b.inputs: b.inputs[n].default_value = (1, 0.95, 0.8, 1); break
@@ -203,6 +208,7 @@ def build_flashlight(b):
     head = b.lathe("head", [(0, 0), (rb, 0), (rh, hl * 0.55), (rh * 1.03, hl * 0.62), (rh * 1.03, hl), (rh * 0.9, hl), (rh * 0.9, hl - 0.004), (0, hl - 0.004)], b.mat("painted_yellow", housing), (0, yh, 0), (0, 1, 0), 36)
     b.reg(head, "head", "painted_yellow", mass=2700 * math.pi * (rh ** 2 - (rh - 0.003) ** 2) * hl * 0.8 + 0.03)
     lens = b.cyl("lens", rh * 0.9, 0.004, (0, yh + hl - 0.004, 0), "Y", b.mat("emissive_lens")); b.reg(lens, "lens", "emissive_lens", mass=2500 * math.pi * (rh * 0.9) ** 2 * 0.004)
+    gl = b.cyl("lens_glass", rh * 0.93, 0.0015, (0, yh + hl - 0.0012, 0), "Y", b.mat("glass")); b.reg(gl, "lens_cover", "glass", mass=2500 * math.pi * (rh * 0.93) ** 2 * 0.0015)
     refl = b.lathe("reflector", [(0.008, 0), (rh * 0.85, hl - 0.012), (rh * 0.85, hl - 0.010), (0.008, 0.004)], b.mat("steel"), (0, yh, 0), (0, 1, 0), 32, closed=True); b.reg(refl, "reflector", "steel", mass=0.02)
     g0, g1 = yt + 0.03, yh - 0.03; sleeve = b.cyl("grip_sleeve", rb * 1.07, g1 - g0, (0, (g0 + g1) / 2, 0), "Y", b.mat("rubber", rub)); b.reg(sleeve, "grip", "rubber", mass=1100 * math.pi * ((rb * 1.07) ** 2 - rb ** 2) * (g1 - g0))
     rings = []
@@ -506,13 +512,31 @@ def manifest(b, family, tag, checks, files):
     return m
 
 
+QUALITY = {"quick": 0, "balanced": 1, "high": 2}
+def visual_pass(b, level):
+    """Reusable visual refinement (any family): bevelled edges (catch highlights, remove CG-sharp corners) and a deterministic per-vertex wear mask `CS_wear` (0 clean .. 1 worn) from the
+    `wear` parameter, to drive wear/edge-dirt in the Unity material. level 0 quick: none; 1 balanced: 1-segment bevel; 2 high: 2-segment bevel. Functional geometry is not moved beyond the bevel width."""
+    if level <= 0: return {"bevel_width_m": 0, "segments": 0}
+    wear = float(b.p.get("wear", 0.25)); w = 0.0008 if level == 1 else 0.0012; seg = level
+    for o in [x for x in bpy.data.objects if x.type == "MESH"]:
+        if "glass" in o.name or "lens" in o.name: continue
+        md = o.modifiers.new("cs_bevel", "BEVEL"); md.width = w; md.segments = seg; md.limit_method = "ANGLE"; md.angle_limit = math.radians(35); md.harden_normals = False
+        with bpy.context.temp_override(object=o, active_object=o): bpy.ops.object.modifier_apply(modifier="cs_bevel")
+        bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6); bmesh.ops.dissolve_degenerate(bm, dist=2e-5, edges=bm.edges); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(o.data); bm.free()   # bevel can leave sliver faces on thin solids
+        for poly in o.data.polygons: poly.use_smooth = True
+        me = o.data; ca = me.color_attributes.new("CS_wear", "FLOAT_COLOR", "POINT")
+        for i, v in enumerate(me.vertices):
+            h = (math.sin(v.co.x * 127.1 + v.co.y * 311.7 + v.co.z * 74.7) * 43758.5453) % 1.0; ca.data[i].color = (wear * h, 0, 0, 1)
+    return {"bevel_width_m": w, "segments": seg}
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
     spec = json.load(open(argv[0])); outdir = argv[1]; family = spec["family"]; tag = spec.get("tag", family); os.makedirs(outdir, exist_ok=True)
     clean, errs = validate_params(family, spec["params"])
     if errs:
         json.dump({"ok": False, "param_errors": errs}, open(os.path.join(outdir, tag + ".equipment.json"), "w"), indent=1); print("PARAM_ERRORS", errs); sys.exit(3)
-    t0 = time.time(); b = Build(tag, clean); FAMILIES[family](b); finalize(b, family); checks = qa(b, family)
+    t0 = time.time(); b = Build(tag, clean); FAMILIES[family](b); lvl = QUALITY.get(spec.get("quality", "balanced"), 1); vis = visual_pass(b, lvl); b.extra["visual"] = dict(vis, quality=spec.get("quality", "balanced")); finalize(b, family); checks = qa(b, family)
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]; files = {}
     for o in bpy.data.objects: o.select_set(o.type in ("MESH", "EMPTY"))
     bpy.context.view_layer.objects.active = b.root

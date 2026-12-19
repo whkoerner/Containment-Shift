@@ -159,19 +159,17 @@ def run_stage(job, cfg, s):
         o = sh(job, "room_qa", [sys.executable, WF / "blender" / "room_qa.py", d / "room_kit", d / "room_assemble", out / "room_qa.json"], 900); assert (out / "room_qa.json").exists(), o.stderr[-300:]
         q = json.loads((out / "room_qa.json").read_text()); s["outputs"] = {"kit_pass": q["all_kit_pieces_pass"], "variants": {k: v["pass"] for k, v in q["variants"].items()}, "unverified": q.get("unverified")}; return
     if n == "equipment_generate":
-        import equipment_stage, worker
-        eq = it["equipment"]; fam = eq["family"]; params = dict(eq.get("params") or {}); params.update(it.get("params") or {})
-        tag = re.sub(r"[^A-Za-z0-9_.-]", "_", it.get("asset_id") or job.j["job_id"]); gd = out / "gen"; gd.mkdir(exist_ok=True)
-        t0 = time.time(); rc, lg, man = equipment_stage._gen(cfg, fam, dict(params, seed=it.get("seed", params.get("seed", 1))), tag, gd, worker.run_blender); job.tool("blender:equipment", [fam], rc, time.time() - t0)
-        rec = equipment_stage.build_record({"id": tag, "revision": 1, "name": it.get("asset_id") or tag, "_hash": job.j["job_id"], "_images": []}, fam, eq, gd, man, rc, lg, t0, str(d), "Studio job " + job.j["job_id"], None)
-        c1 = rec["candidates"][0]; s["outputs"] = {"dir": str(gd), "family": fam, "params": params, "qa_pass": c1["valid"], "failures": c1["failures"], "record": rec, "features": eq.get("features")}
+        import equipment_stage, worker   # SHARED stage implementation (also used by the concept worker)
+        eq = it["equipment"]; tag = re.sub(r"[^A-Za-z0-9_.-]", "_", it.get("asset_id") or job.j["job_id"]); gd = out / "gen"
+        extra = dict(it.get("params") or {}); extra["seed"] = it.get("seed", extra.get("seed", 1)) if eq["family"] == "environment_station" else extra.get("seed")
+        extra = {k: v for k, v in extra.items() if v is not None}
+        t0 = time.time(); rec = equipment_stage.generate(cfg, {"id": tag, "revision": 1, "name": it.get("asset_id") or tag, "_hash": job.j["job_id"], "_images": []}, eq, gd, worker.run_blender, "Studio job " + job.j["job_id"], str(d), extra); job.tool("blender:equipment", [eq["family"]], 0, time.time() - t0)
+        c1 = rec["candidates"][0]; s["outputs"] = {"dir": str(gd), "family": eq["family"], "params": rec["params_used"], "qa_pass": c1["valid"], "failures": c1["failures"], "record": rec, "features": eq.get("features")}
         if not c1["valid"]: raise RuntimeError("generator QA failed: %s" % (c1["failures"][:5],))
         return
     if n == "equipment_register":
-        rec = job.stage("equipment_generate")["outputs"]["record"]; tag = rec["concept_id"]; dest = pathlib.Path(cfg["workspace"]) / "awaiting_review" / ("%s_r001" % tag)
-        if dest.exists(): shutil.rmtree(dest)
-        dest.mkdir(parents=True); shutil.copytree(job.stage("equipment_generate")["outputs"]["dir"], dest / "candidate_1"); (dest / "asset_record.json").write_text(json.dumps(rec, indent=1), encoding="utf-8")
-        s["outputs"] = {"library_entry": str(dest), "registered": True}; return
+        import equipment_stage; so = job.stage("equipment_generate")["outputs"]
+        s["outputs"] = {"library_entry": str(equipment_stage.register(cfg["workspace"], so["record"], so["dir"])), "registered": True}; return
     if n == "gate": return
 
 

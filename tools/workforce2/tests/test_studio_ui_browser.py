@@ -61,17 +61,20 @@ class T(unittest.TestCase):
     def test_1_rapid_clicks_send_one_request_and_show_busy_then_done(self):
         pg = self.page('Monitor'); calls = []
         orig = server.worker_action
+        import threading
+        gate = threading.Event()
         def slow(action):
-            calls.append(action); time.sleep(0.9); return True, "started"
+            calls.append(action); gate.wait(15); return True, "started"      # held open until the test has observed the busy state (no sleeps/races)
         server.worker_action = slow
         try:
-            t0 = time.time()
-            bb = pg.locator('button:has-text("Stop workforce Ollama")').bounding_box()
-            for _ in range(6): pg.mouse.click(bb["x"] + bb["width"] / 2, bb["y"] + bb["height"] / 2)   # six real rapid mouse clicks   # six rapid clicks
-            pg.wait_for_function("document.querySelector('#ack').textContent.startsWith('\u2026 ')", timeout=2000)
+            btn = pg.locator('button:has-text("Stop workforce Ollama")')   # locator.click waits until the button is attached, visible and STABLE (the Monitor tab re-renders while it loads; fixed coordinates missed it)
+            t0 = time.time(); btn.click()
+            pg.wait_for_function("document.querySelector('#ack').textContent.startsWith('\u2026 ')", timeout=4000)
             first_feedback_s = time.time() - t0
             self.assertTrue(pg.evaluate("[...document.querySelectorAll('button')].some(b=>b.classList.contains('busy'))"), "busy spinner while the request is pending")
-            pg.wait_for_function("document.querySelector('#ack').textContent.startsWith('Succeeded')", timeout=6000)
+            for _ in range(5): btn.click(force=True, timeout=3000, no_wait_after=True)                      # five more real rapid clicks while the first request is still pending
+            gate.set()
+            pg.wait_for_function("document.querySelector('#ack').textContent.startsWith('Succeeded')", timeout=8000)
             self.assertEqual(len(calls), 1, "duplicate submissions must be suppressed: %s" % calls)
             self.assertLess(first_feedback_s, 1.0, "acknowledgement must be near-instant")
             self.assertFalse(pg.evaluate("[...document.querySelectorAll('button')].some(b=>b.classList.contains('busy'))"), "busy state must clear")
