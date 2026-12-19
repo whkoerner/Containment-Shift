@@ -132,13 +132,19 @@ def deformation_tests(ao, mo, info, poses, T, Vrest_eval, rep, lm, finger_names)
     E = R.adjacency(len(Vr), T); L0 = np.linalg.norm(Vr[E[:, 0]] - Vr[E[:, 1]], axis=1); ok = L0 > 1e-6
     A0 = np.linalg.norm(np.cross(Vr[T[:, 1]] - Vr[T[:, 0]], Vr[T[:, 2]] - Vr[T[:, 0]]), axis=1) / 2
     base_x = self_isect(Vr, T); out = []
+    Hm = float(Vr[:, 2].max() - Vr[:, 2].min()); floor = 0.0005 * Hm  # DIAGNOSTIC ONLY: pass/fail still uses the unfiltered p99.9
+    rep["rest_edge_stats"] = {"edges": int(len(L0)), "min_m": float(L0.min()), "median_m": round(float(np.median(L0)), 5), "floor_m": round(floor, 5),
+                              "near_zero_edges": int((L0 < floor).sum()), "near_zero_pct": round(float((L0 < floor).mean() * 100), 4), "degenerate_le_1um": int((L0 <= 1e-6).sum())}
     for nm, pose in poses.items():
         set_pose(ao, info, pose); bpy.context.view_layer.update(); V = evaluated_V(mo)
         L = np.linalg.norm(V[E[:, 0]] - V[E[:, 1]], axis=1); ratio = (L[ok] / L0[ok])
         A = np.linalg.norm(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), axis=1) / 2
         collapsed = float(((A < 0.10 * A0) & (A0 > 1e-10)).mean() * 100)
         vol = signed_volume(V, T); x = self_isect(V, T)
-        r = {"pose": nm, "edge_stretch_p999": round(float(np.percentile(ratio, 99.9)), 3), "edge_shrink_p001": round(float(np.percentile(ratio, 0.1)), 3),
+        big = L0[ok] >= floor; dlt = np.abs(L[ok] - L0[ok]); hi = ratio > LIMITS["edge_stretch_p999_max"]
+        diag = {"edge_stretch_p999_excl_near_zero": round(float(np.percentile(ratio[big], 99.9)), 3) if big.any() else None, "abs_edge_delta_p999_m": round(float(np.percentile(dlt, 99.9)), 4),
+                "overstretched_edges": int(hi.sum()), "overstretched_near_zero_pct": round(float((hi & ~big).sum() / max(1, hi.sum()) * 100), 1)}
+        r = {"pose": nm, **diag, "edge_stretch_p999": round(float(np.percentile(ratio, 99.9)), 3), "edge_shrink_p001": round(float(np.percentile(ratio, 0.1)), 3),
              "volume_ratio": round(vol / vol0, 3), "collapsed_faces_pct": round(collapsed, 3), "new_self_intersections": max(0, x - base_x), "self_intersections_rest": base_x}
         if r["edge_stretch_p999"] > LIMITS["edge_stretch_p999_max"]:  # diagnostic: where are the worst edges and which bones own their ends
             rr = np.where(ok, L / np.maximum(L0, 1e-9), 0); top = np.argsort(-rr)[:6]; vg = {g.index: g.name for g in mo.vertex_groups}
