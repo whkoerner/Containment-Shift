@@ -1,0 +1,92 @@
+name: Field Shift validation
+on:
+  push:
+    branches: [astra/field-shift]
+    paths: ['Assets/**', '.github/workflows/field-shift.yml', 'tools/field/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+  checks: write
+concurrency:
+  group: cooling-validation-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  cooling:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: EditMode tests
+        uses: game-ci/unity-test-runner@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: 6000.6.7f1
+          customImage: unityci/editor:ubuntu-6000.6.7f1-base-3
+          testMode: editmode
+          artifactsPath: cooling-editmode
+      - name: Report EditMode evidence
+        if: always()
+        run: |
+          python3 - <<'PYTEST'
+          from pathlib import Path
+          import re
+          import xml.etree.ElementTree as ET
+
+          results = Path('cooling-editmode')
+          runs = []
+          for path in sorted(results.rglob('*.xml')):
+              try:
+                  root = ET.parse(path).getroot()
+              except ET.ParseError:
+                  continue
+              if root.tag == 'test-run':
+                  runs.append(root)
+          for root in runs:
+              counts = ', '.join(f"{key}={root.get(key, '?')}" for key in ('total', 'passed', 'failed', 'skipped'))
+              print(f'::notice title=Unity EditMode::{counts}')
+              for case in root.iter('test-case'):
+                  if case.get('result') != 'Failed':
+                      continue
+                  message = ' '.join((case.findtext('failure/message') or '').split())[:400].replace('%', '%25')
+                  print(f"::error title=Unity EditMode::{case.get('fullname')} {message}")
+          if not runs:
+              print('::error title=Unity EditMode::No NUnit test report was written')
+              pattern = re.compile(r'\berror CS\d+\b|license activation failed|Tests failed to run', re.IGNORECASE)
+              for path in sorted(results.rglob('*.log')):
+                  for line in path.read_text(errors='replace').splitlines():
+                      if pattern.search(line):
+                          print('::error title=Unity EditMode::' + line[:400].replace('%', '%25'))
+          PYTEST
+      - name: Build isolated Linux validation player
+        uses: game-ci/unity-builder@4423ee75828dff56037d1d1cfdac6b68e3a6ba00
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: 6000.6.7f1
+          customImage: unityci/editor:ubuntu-6000.6.7f1-base-3
+          targetPlatform: StandaloneLinux64
+          buildMethod: FieldShiftBuild.Linux
+          versioning: None
+      - name: Run field sessions
+        run: |
+          sudo chown -R "$(id -u):$(id -g)" build
+          bash tools/field/test.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: field-evidence
+          path: |
+            field-logs
+            cooling-editmode
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: field-linux
+          path: build/Field

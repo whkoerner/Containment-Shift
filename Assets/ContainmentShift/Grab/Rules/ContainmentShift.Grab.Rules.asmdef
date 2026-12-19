@@ -1,0 +1,14 @@
+{
+    "name": "ContainmentShift.Grab.Rules",
+    "rootNamespace": "ContainmentShift.Grab",
+    "references": [],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}
