@@ -25,7 +25,7 @@ public static class FieldShiftBuild
             EditorSceneManager.OpenScene(SceneFile);
             return;
         }
-        var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, OpenSceneMode.Single);
+        var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         var layout = FieldShift.Generate();
         var net = new GameObject("NetworkManager");
         var transport = net.AddComponent<UnityTransport>();

@@ -90,3 +90,34 @@ jobs:
         with:
           name: field-linux
           path: build/Field
+  windows:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Cross-build the experimental Windows player
+        uses: game-ci/unity-builder@4423ee75828dff56037d1d1cfdac6b68e3a6ba00
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: 6000.6.7f1
+          customImage: unityci/editor:ubuntu-6000.6.7f1-windows-mono-3
+          targetPlatform: StandaloneWindows64
+          buildMethod: FieldShiftBuild.Windows
+          versioning: None
+      - name: Verify package layout
+        run: |
+          test -s Builds/Windows/ContainmentShift.exe
+          test -s Builds/Windows/UnityPlayer.dll
+          test -d Builds/Windows/ContainmentShift_Data
+          cp tools/field/README.md Builds/Windows/README.md
+          echo "$GITHUB_SHA" > Builds/Windows/commit.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FieldShift-Windows-development
+          path: Builds/Windows
+          if-no-files-found: error
