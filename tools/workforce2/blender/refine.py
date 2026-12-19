@@ -330,6 +330,76 @@ def bake_high_ao(high, rep, samples=32):
     return AO_ATTR
 
 
+BAKE_MISS_TARGET = 0.005     # accept ray settings once <= 0.5% of island texels miss the source
+BAKE_MISS_BLOCK = 0.02       # residual misses above 2% (after escalation) are an approval blocker: those texels are invented by filling
+
+
+def _white_material(name):
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree
+    for n in list(nt.nodes): nt.nodes.remove(n)
+    o = nt.nodes.new("ShaderNodeOutputMaterial"); e = nt.nodes.new("ShaderNodeEmission"); e.inputs["Color"].default_value = (1, 1, 1, 1)
+    nt.links.new(e.outputs["Emission"], o.inputs["Surface"]); return m
+
+
+def bake_hit_masks(high, low, size, cage, dist):
+    """Two constant-white EMIT bakes at the LOD's own resolution, margin 0: `island` = texels inside low's UV islands, `hit` = texels whose
+    selected-to-active ray found the source. island & ~hit are RAY MISSES (Blender leaves them black: black base colour, and an invalid
+    (0,0,0) tangent normal that shades dark). Lets misses be told apart from genuinely dark colour."""
+    import numpy as _np
+    sc = bpy.context.scene; b = sc.render.bake; saved = (list(high.data.materials), list(low.data.materials), b.margin, b.use_selected_to_active, b.cage_extrusion, b.max_ray_distance)
+    out = {}
+    try:
+        hw = _white_material("_hit_src"); high.data.materials.clear(); high.data.materials.append(hw)
+        lw = _white_material("_hit_dst"); tn = lw.node_tree.nodes.new("ShaderNodeTexImage"); lw.node_tree.nodes.active = tn
+        low.data.materials.clear(); low.data.materials.append(lw); b.margin = 0
+        for key, s2a in (("island", False), ("hit", True)):
+            img = bpy.data.images.new("_mask_" + key, size, size, alpha=False, float_buffer=False); img.colorspace_settings.name = "Non-Color"; tn.image = img
+            bpy.ops.object.select_all(action="DESELECT"); low.select_set(True); bpy.context.view_layer.objects.active = low
+            if s2a: high.select_set(True); b.cage_extrusion = cage; b.max_ray_distance = dist
+            b.use_selected_to_active = s2a; bpy.ops.object.bake(type="EMIT")
+            out[key] = _np.array(img.pixels[:], dtype=_np.float32).reshape(size, size, 4)[..., 0] > 0.5; bpy.data.images.remove(img)
+        bpy.data.materials.remove(hw); bpy.data.materials.remove(lw)
+    finally:
+        high.data.materials.clear(); [high.data.materials.append(m) for m in saved[0]]
+        low.data.materials.clear(); [low.data.materials.append(m) for m in saved[1]]
+        b.margin, b.use_selected_to_active, b.cage_extrusion, b.max_ray_distance = saved[2:]
+    return out["island"], out["hit"]
+
+
+def choose_bake_rays(high, low, size, rep, name):
+    """Smallest cage/ray distance whose miss share inside the islands is <= BAKE_MISS_TARGET (x1, x2, x4 of the defaults 1% / 5% of the LOD's
+    largest dimension). Larger distances are only used when needed (they can pick up neighbouring parts). Returns (cage, dist, island, hit)."""
+    m = max(low.dimensions); tried = []; best = None
+    for k in (1, 2, 4):
+        cage, dist = 0.01 * m * k, 0.05 * m * k
+        isl, hit = bake_hit_masks(high, low, size, cage, dist); n = max(int(isl.sum()), 1); miss = float((isl & ~hit).sum()) / n
+        tried.append({"scale": k, "cage": round(cage, 5), "ray_distance": round(dist, 5), "miss_share": round(miss, 5)})
+        if best is None or miss < best[0]: best = (miss, cage, dist, isl, hit, k)
+        if miss <= BAKE_MISS_TARGET: break
+    rep.setdefault("bake_rays", {})[name] = {"tried": tried, "chosen_scale": best[5], "residual_miss_share": round(best[0], 5)}
+    return best[1], best[2], best[3], best[4], best[0]
+
+
+def fill_misses(img, missing, valid, size, normal=False):
+    """Fill missed texels from valid neighbours (iterative 8-neighbour average; normals re-normalised). Deterministic; only touches `missing`."""
+    import numpy as _np
+    if not missing.any(): return 0
+    P = _np.array(img.pixels[:], dtype=_np.float32).reshape(size, size, 4); todo = missing.copy(); ok = valid & ~missing; n0 = int(todo.sum())
+    for _ in range(256):
+        if not todo.any(): break
+        acc = _np.zeros_like(P); cnt = _np.zeros((size, size), _np.float32)
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                if dx == 0 and dy == 0: continue
+                okn = _np.roll(_np.roll(ok, dy, 0), dx, 1); acc += _np.roll(_np.roll(P, dy, 0), dx, 1) * okn[..., None]; cnt += okn
+        grow = todo & (cnt > 0)
+        if not grow.any(): break
+        P[grow] = acc[grow] / cnt[grow][:, None]; ok |= grow; todo &= ~grow
+    if normal:
+        v = P[..., :3] * 2 - 1; v /= _np.maximum(_np.linalg.norm(v, axis=-1, keepdims=True), 1e-6); P[..., :3] = _np.where(missing[..., None], v * 0.5 + 0.5, P[..., :3])
+    P[..., 3] = _np.where(missing, 1.0, P[..., 3]); img.pixels = P.ravel().tolist(); return n0
+
+
 def bake_maps(high, low, attr, size, outdir, name, rep, margin_px):
     """Bake base colour (from the generator's vertex colours) and a tangent-space normal map (from the high-poly surface) onto `low`."""
     sc = bpy.context.scene
@@ -350,12 +420,18 @@ def bake_maps(high, low, attr, size, outdir, name, rep, margin_px):
     bsdf.inputs["Roughness"].default_value = 0.6
     low.data.materials.clear(); low.data.materials.append(lm)
     sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.samples = 1; sc.cycles.use_denoising = False
-    b = sc.render.bake; b.use_selected_to_active = True; b.cage_extrusion = 0.01 * max(low.dimensions); b.max_ray_distance = 0.05 * max(low.dimensions)
+    b = sc.render.bake; t = time.time(); times = {}
+    cage, dist, island, hit, miss = choose_bake_rays(high, low, size, rep, name); times["ray_check"] = round(time.time() - t, 1)
+    missing = island & ~hit
+    b.use_selected_to_active = True; b.cage_extrusion = cage; b.max_ray_distance = dist
     b.margin = int(margin_px); b.margin_type = "EXTEND"; b.normal_space = "TANGENT"
     bpy.ops.object.select_all(action="DESELECT"); high.select_set(True); low.select_set(True); bpy.context.view_layer.objects.active = low
-    t = time.time(); times = {}
-    lnt.nodes.active = tb; bpy.ops.object.bake(type="EMIT"); times["basecolor"] = round(time.time() - t, 1)
+    t = time.time(); lnt.nodes.active = tb; bpy.ops.object.bake(type="EMIT"); times["basecolor"] = round(time.time() - t, 1)
     t = time.time(); lnt.nodes.active = tn; bpy.ops.object.bake(type="NORMAL"); times["normal"] = round(time.time() - t, 1)
+    filled = {"basecolor": fill_misses(base, missing, island, size), "normal": fill_misses(nrm, missing, island, size, normal=True)}
+    if miss > BAKE_MISS_BLOCK:
+        rep.setdefault("defects", []).append({"lod": name, "kind": "bake_ray_misses", "miss_share": round(miss, 4),
+            "meaning": "rays from this LOD did not reach the source for %.1f%% of its texels even at 4x ray distance; those texels were filled from neighbours (invented)" % (miss * 100)})
     if os.environ.get("CS_BAKE_AO", "1") == "1":
         try:
             t = time.time(); ao = bpy.data.images.new(name + "_ao", size, size, alpha=False); ao.colorspace_settings.name = "Non-Color"
@@ -363,7 +439,7 @@ def bake_maps(high, low, attr, size, outdir, name, rep, margin_px):
             ao_attr = bake_high_ao(high, rep)   # once per source; LODs never occlude it
             ao_node = nt.nodes.new("ShaderNodeAttribute"); ao_node.attribute_name = ao_attr; nt.links.new(ao_node.outputs["Color"], em.inputs["Color"])
             bpy.ops.object.select_all(action="DESELECT"); high.select_set(True); low.select_set(True); bpy.context.view_layer.objects.active = low
-            bpy.ops.object.bake(type="EMIT"); times["ao"] = round(time.time() - t, 1)
+            bpy.ops.object.bake(type="EMIT"); times["ao"] = round(time.time() - t, 1); filled["ao"] = fill_misses(ao, missing, island, size)
             if attr: nt.links.new(at.outputs["Color"], em.inputs["Color"])   # restore the base-colour source of the high-poly emit material
             pa = os.path.join(outdir, name + "_ao.png"); ao.filepath_raw = pa; ao.file_format = "PNG"; ao.save()
             import numpy as _np
@@ -381,7 +457,7 @@ def bake_maps(high, low, attr, size, outdir, name, rep, margin_px):
             rep.setdefault("pbr_extra_errors", []).append(repr(ex)[:200])
     pb = os.path.join(outdir, name + "_basecolor.png"); base.filepath_raw = pb; base.file_format = "PNG"; base.save(); base.pack()
     pn = os.path.join(outdir, name + "_normal.png"); nrm.filepath_raw = pn; nrm.file_format = "PNG"; nrm.save(); nrm.pack()
-    rep.setdefault("bake_seconds_by_lod", {})[name] = times
+    rep.setdefault("bake_seconds_by_lod", {})[name] = times; rep["bake_rays"][name]["filled_texels"] = filled
     return pb, pn
 
 

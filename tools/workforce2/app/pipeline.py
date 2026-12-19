@@ -216,7 +216,7 @@ def gate(job):
         if o["non_manifold_edges_lod0"]: notes.append("LOD0 has %d non-manifold edge(s)" % o["non_manifold_edges_lod0"])
         for d in o.get("defects", []):
             msg = "%s on %s: %s" % (d["kind"], d["lod"], d.get("meaning") or d.get("action") or "")
-            (blockers if d["kind"] in ("decimation_stalled", "uv_coverage_low") else notes).append("needs repair - " + msg if d["kind"] != "noisy_surface_shading" else msg)
+            (blockers if d["kind"] in ("decimation_stalled", "uv_coverage_low", "bake_ray_misses") else notes).append("needs repair - " + msg if d["kind"] != "noisy_surface_shading" else msg)
     rg = st.get("rig")
     if rg and rg["status"] == "done" and evidence_ok(rg):
         o = rg["outputs"]
