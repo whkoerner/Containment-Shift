@@ -1,0 +1,173 @@
+// Owner-supplied experimental reference; uncompiled and untested.
+using System.Collections;
+using UnityEngine;
+using UnityEngine.AI;
+
+public class VentCeilingAmbush : MonoBehaviour
+{
+    public enum AmbushMode { DropAndChase, DirectJumpscare }
+
+    [Header("Ambush Setup")]
+    public Transform ceilingHideSpot;         // Empty inside the vent/ceiling (rotated upside down)
+    public Transform playerCamera;
+    public AmbushMode ambushBehavior = AmbushMode.DropAndChase;
+    public float triggerRadius = 3.2f;        // Horizontal distance from vent to trigger drop
+    public float maxDropHeight = 5.5f;        // Max ceiling height above player
+
+    [Header("Vent Grate Physics (Optional)")]
+    public Rigidbody ventGrateRb;             // Assign a grate with a Rigidbody to blast it open
+    public float grateBlastForce = 6.5f;
+
+    [Header("Creature Controllers")]
+    public CuteToHorrorCatController transformController;
+    public SurfaceSpiderCrawler surfaceCrawler;
+    public ProceduralSpiderWalk spiderWalk;
+    public HorrorCatAI catAI;
+    public HorrorCatJumpscare jumpscareScript;
+    public NavMeshAgent agent;
+
+    [Header("Drop Settings")]
+    public float dropDuration = 0.28f;
+    public LayerMask floorMask;
+    public AudioSource ambushAudio;
+    public AudioClip grateSmashClip;
+    public AudioClip landingThudClip;
+
+    private bool _isWaitingInVent = false;
+    private bool _ambushTriggered = false;
+
+    void Start()
+    {
+        if (playerCamera == null && Camera.main != null)
+            playerCamera = Camera.main.transform;
+
+        if (ceilingHideSpot != null)
+            EnterVentAmbush();
+    }
+
+    // Call this anytime to hide the creature upside down in the vent
+    public void EnterVentAmbush()
+    {
+        _isWaitingInVent = true;
+        _ambushTriggered = false;
+
+        // Disable active movement while hiding motionless in the ceiling
+        if (agent != null) agent.enabled = false;
+        if (catAI != null) catAI.enabled = false;
+        if (surfaceCrawler != null) surfaceCrawler.enabled = false;
+
+        // Snap upside down to ceiling spot and force horror form
+        transform.position = ceilingHideSpot.position;
+        transform.rotation = ceilingHideSpot.rotation;
+
+        if (transformController != null)
+        {
+            transformController.isTransformed = true;
+            transformController.monsterAmount = 1f;
+        }
+
+        if (spiderWalk != null)
+            spiderWalk.enabled = true; // Keeps spider claws gripping the vent walls/ceiling
+    }
+
+    void Update()
+    {
+        if (!_isWaitingInVent || _ambushTriggered || playerCamera == null) return;
+
+        // Check horizontal proximity directly underneath the vent
+        Vector2 ventXZ = new Vector2(transform.position.x, transform.position.z);
+        Vector2 playerXZ = new Vector2(playerCamera.position.x, playerCamera.position.z);
+        float horizontalDist = Vector2.Distance(ventXZ, playerXZ);
+        float verticalGap = transform.position.y - playerCamera.position.y;
+
+        if (horizontalDist <= triggerRadius && verticalGap > 0f && verticalGap <= maxDropHeight)
+        {
+            StartCoroutine(ExecuteAmbushDrop());
+        }
+    }
+
+    IEnumerator ExecuteAmbushDrop()
+    {
+        _ambushTriggered = true;
+        _isWaitingInVent = false;
+
+        // 1. Blast open the vent grate & play metallic crash
+        if (ventGrateRb != null)
+        {
+            ventGrateRb.isKinematic = false;
+            ventGrateRb.AddForce(Vector3.down * grateBlastForce + Random.insideUnitSphere * 1.5f, ForceMode.Impulse);
+            ventGrateRb.AddTorque(Random.insideUnitSphere * 4f, ForceMode.Impulse);
+        }
+
+        if (ambushAudio != null && grateSmashClip != null)
+            ambushAudio.PlayOneShot(grateSmashClip);
+
+        // 2. If set to DirectJumpscare, launch straight from the ceiling into the player's face
+        if (ambushBehavior == AmbushMode.DirectJumpscare && jumpscareScript != null)
+        {
+            jumpscareScript.TriggerJumpscare();
+            yield break;
+        }
+
+        // 3. Otherwise, drop onto the floor below and flip upright
+        if (spiderWalk != null) spiderWalk.enabled = false;
+
+        Vector3 startPos = transform.position;
+        Quaternion startRot = transform.rotation;
+
+        Vector3 floorPoint = startPos - Vector3.up * 2.5f;
+        if (Physics.Raycast(startPos, Vector3.down, out RaycastHit hit, maxDropHeight + 2f, floorMask))
+            floorPoint = hit.point;
+
+        Vector3 lookDir = Vector3.ProjectOnPlane(playerCamera.position - floorPoint, Vector3.up).normalized;
+        Quaternion uprightRot = lookDir.sqrMagnitude > 0.01f ? Quaternion.LookRotation(lookDir) : Quaternion.identity;
+
+        float elapsed = 0f;
+        while (elapsed < dropDuration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / dropDuration);
+            float accelT = t * t; // Gravity acceleration curve
+
+            transform.position = Vector3.Lerp(startPos, floorPoint, accelT);
+            transform.rotation = Quaternion.Slerp(startRot, uprightRot, t);
+            yield return null;
+        }
+
+        transform.position = floorPoint;
+        transform.rotation = uprightRot;
+
+        if (ambushAudio != null && landingThudClip != null)
+            ambushAudio.PlayOneShot(landingThudClip);
+
+        // 4. Re-enable spider walk & AI in immediate Chasing state
+        if (spiderWalk != null) spiderWalk.enabled = true;
+
+        if (agent != null)
+        {
+            agent.enabled = true;
+            agent.Warp(floorPoint); // Sync NavMeshAgent cleanly to landing spot
+        }
+
+        if (catAI != null)
+        {
+            catAI.enabled = true;
+            catAI.currentState = HorrorCatAI.AIState.Chasing;
+        }
+    }
+}
+
+/*
+Owner-supplied setup and polish:
+- Place ceilingHideSpot inside vent, local Y pointing down (X rotation 180 degrees), Z facing hallway.
+- Vent cover: Rigidbody and BoxCollider, initially kinematic; release and apply impulse on ambush.
+- Telegraph with dust particles, muffled spatial metallic scratching and eyes visible through grate slats.
+
+Review notes (unverified):
+- Validate hide spot and target references, prevent re-entry during active drop.
+- Require clear drop path and same connected space; proximity alone can trigger through floors/walls.
+- Validate floor hit, landing clearance, root offset and NavMesh.SamplePosition before enabling agent; check Warp result.
+- Reset planted foot state after teleport/drop and coordinate movement ownership.
+- Handle cancellation, grate reset/reuse, direct jumpscare rejection and multiplayer authority.
+- Test procedural vent placement, physical grate collision, audio cues and both ambush modes.
+*/
