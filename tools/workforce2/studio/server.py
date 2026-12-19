@@ -1253,6 +1253,9 @@ def post_routes(path, b):
         cmd = "& '%s' -Name playground -Playground -Kind playground -Inner; & '%s' -Inner" % (WF / "Unity-Build.ps1", WF / "Run-PlaygroundShots.ps1")
         pid = spawn_logged(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-Command", cmd], "studio-spawn-playground.log")
         return {"started": True, "pid": pid, "note": "Unity imports the staged assets, rebuilds the playground player (the previous build is kept if this fails), then runs the unattended screenshot check. About 3 minutes; status in /api/unity and reports/unity/playground-status.json."}
+    if path == "/api/studio/restart":
+        pid = spawn_logged(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", str(WF / "Restart-Studio.ps1")], "studio-spawn-restart.log")
+        return {"started": True, "pid": pid, "note": "Studio restarts in a few seconds (production worker, Blender, ComfyUI and Ollama are not touched). Reload this page."}
     if path == "/api/unity/build_game":
         pid = spawn_logged(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", str(WF / "Unity-Build.ps1"), "-Name", b.get("name", "baseline"), "-Branch", b.get("branch", "fix/annex-session-controls"), "-Inner"], "studio-spawn-game.log")
         return {"started": True, "pid": pid}
