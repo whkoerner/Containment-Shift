@@ -177,3 +177,11 @@ Evidence classes are kept separate. **LOCAL = ran on the Windows laptop through 
 - Desktop workspace `Desktop\Containment Shift` with shortcuts 01-09, all verified (see evidence/priority0-unity-playground/workspace-verify.json).
 - Studio-to-Unity: `app/unity_bridge.py` stages assets as files + import.json; Unity editor script imports (Generic rig, base/normal/AO material; ORM not mapped, reported), builds scene and player. Evidence class: LOCAL, installed laptop, not human-validated.
 - **Not done:** prefab/LODGroup/collider generation, delivery packages, asset library records and 3D browser viewer, one-click approve/lifecycle states in Studio, Unity benchmarks (path now exists), lab in playground, Grinning Widow. Marionette rig still fails validation (arm bones own no skin vertices); Test A run 4 ended in bounded failure.
+
+
+## Claude update, 2026-12-18 17:00 PT: playtest feedback round (playground pg-2026-12-18.6)
+- **Automated build management (LOCAL, verified):** Studio's Game & Unity tab now starts playground/game builds, polls progress, shows compiler errors and the last-good build is kept by `Unity-Build.ps1`. Root cause of "rebuild does nothing" was the spawned PowerShell dying on invalid inherited handles; fixed with `spawn_logged()`. Studio can restart itself (`/api/studio/restart`).
+- **Playground changes:** colliders on creatures, modular lab area 6 (CS-R0001 operational/breach FBX), global/auto/manual/per-instance LOD, screen-size LOD, no shadows on LOD2+, build banner, measured CPU/GPU/draw-call HUD, on-screen control panel (Q), graphics presets Low..Ultra, benchmark mode (`-cs-bench`, Studio button).
+- **Benchmark (LOCAL, unattended, dev build, 1280x720, RTX 5070 Ti):** GPU-bound; animation, collision and offscreen-animation cost negligible. 800 creatures auto LOD: 44.2 ms (v4) -> 28.9 ms (v5); shadows off 12.9 ms. Evidence `tools/workforce2/evidence/bench-local-20261218*`.
+- **Sandbox only:** rig_lib arm-hugging-torso fix (Marionette deformation 9->15/20); not yet validated via Studio/laptop/Unity.
+- **Not done:** collision/physics validation tests, lab dimension check vs procgen contracts (Unity bounds 14.6x11.6 m vs nominal 12x9, unverified), black-slab diagnosis, Report Problem feature, prefab/package automation, mouth/jaw rig, attack/death/eating clips, human verification of the panel.

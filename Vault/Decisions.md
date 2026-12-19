@@ -41,3 +41,6 @@ Claude builds the application; the application produces assets. Production tests
 
 ## D-Claude-2026-12-18: playground and Unity build live in Studio-owned overlay
 The Asset Testing Playground sources are kept under `tools/workforce2/unity_playground` and copied only into isolated clones; gameplay branches and shared Unity files are not modified. Baseline for the playable build is PR #6 until the owner chooses a different integration branch.
+
+## D-Claude-2026-12-18b: optimize from measurement
+Benchmark showed GPU-bound (triangles, shadows), not animation/collision. LOD is screen-size based and LOD2+ creatures do not cast shadows; further work targets shadow distance/resolution via presets. Frame rate is capped at 240 by display; do not read 4.2 ms as cost.
