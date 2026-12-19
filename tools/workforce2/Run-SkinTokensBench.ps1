@@ -10,8 +10,12 @@ if (-not (Test-Path $py)) { "venv missing - run Install-SkinTokens.ps1 first" | 
 $uv = Get-Command uv -ErrorAction SilentlyContinue
 if (-not $uv) { "uv not found on PATH" | Tee-Object -FilePath $log -Append; exit 1 }
 $cons = Join-Path $base 'constraints.txt'
-& uv pip install --python $py scipy requests tqdm -c $cons 2>&1 | Tee-Object -FilePath $log -Append
-$chk = & $py -c "import scipy, requests, tqdm, gradio, bottle, tornado, omegaconf, einops, lightning, transformers, diffusers, trimesh, open3d, bpy, addict, box, fast_simplification, huggingface_hub, torch; print('imports ok', torch.__version__)" 2>&1
+# torch pinned to the Blackwell cu128 build; diffusers 0.43 removed diffusers.models.normalization.LayerNorm, which SkinTokens imports.
+Set-Content -Path $cons -Value @('torch==2.7.0+cu128', 'torchvision==0.22.0+cu128', 'torchaudio==2.7.0+cu128', 'diffusers==0.42.1') -Encoding ASCII
+cmd /c "uv pip install --python `"$py`" scipy requests tqdm diffusers==0.42.1 -c `"$cons`" 2>&1" | Tee-Object -FilePath $log -Append
+# preflight: run demo.py's own import block (same modules the real run loads) plus the model modules, on the real GPU
+$pre = "import sys,os;os.chdir(r'$repo');sys.path.insert(0,r'$repo');src=open('demo.py',encoding='utf-8').read();exec(compile(src.split('\nMODEL_CKPTS')[0],'demo_head','exec'),{'__name__':'demo_head'});import importlib;[importlib.import_module(m) for m in ('src.model.tokenrig','src.model.skin_vae_model','src.model.skin_vae.autoencoders')];import torch,diffusers;print('imports ok',torch.__version__,'diffusers',diffusers.__version__,'cuda',torch.cuda.is_available())"
+$chk = & $py -W ignore -c $pre 2>&1 | Select-Object -Last 3
 "preflight: $chk" | Tee-Object -FilePath $log -Append
 if ("$chk" -notmatch 'imports ok') { "PREFLIGHT FAILED - a dependency is missing; see line above. Benchmark not started." | Tee-Object -FilePath $log -Append; exit 1 }
 $meshes = @(Get-ChildItem (Join-Path $root 'benchmarks\meshes') -Filter *.glb | Sort-Object Length | ForEach-Object { $_.FullName })

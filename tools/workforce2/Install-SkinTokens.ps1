@@ -56,7 +56,7 @@ if ($have -notlike '2.7.0*|12.8*') {
 }
 S 'requirements'
 L 'installing requirements.txt'
-$cons = Join-Path $base 'constraints.txt'; Set-Content -Path $cons -Value @('torch==2.7.0+cu128', 'torchvision==0.22.0+cu128', 'torchaudio==2.7.0+cu128') -Encoding ASCII
+$cons = Join-Path $base 'constraints.txt'; Set-Content -Path $cons -Value @('torch==2.7.0+cu128', 'torchvision==0.22.0+cu128', 'torchaudio==2.7.0+cu128', 'diffusers==0.42.1') -Encoding ASCII
 if ((Run 'uv' @('pip', 'install', '--python', $py, '-r', (Join-Path $repo 'requirements.txt'), '-c', $cons)) -ne 0) { L 'WARNING: requirements install reported errors (see above); continuing to the probe to see what is actually missing' }
 L 'installing undeclared SkinTokens dependencies (scipy, requests, tqdm)'; Run 'uv' @('pip', 'install', '--python', $py, 'scipy', 'requests', 'tqdm', '-c', $cons) | Out-Null
 $after = TorchInfo; L "torch after requirements: '$after'"
