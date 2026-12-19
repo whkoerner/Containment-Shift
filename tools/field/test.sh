@@ -15,7 +15,10 @@ play solo
 play host -four -repair & host=$!
 sleep 4
 peers=()
-for i in 1 2 3; do play "peer$i" -peer & peers+=($!); sleep 1; done
+play peer1 -peer -cycle & peers+=($!)
+sleep 4
+for i in 2 3; do play "peer$i" -peer & peers+=($!); sleep 1; done
 result=0
 for p in "$host" "${peers[@]}"; do wait "$p" || result=1; done
+grep -q 'FIELD rejoined' field-logs/peer1.log || result=1
 exit "$result"

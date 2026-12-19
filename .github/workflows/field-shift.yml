@@ -8,7 +8,7 @@ permissions:
   contents: read
   checks: write
 concurrency:
-  group: cooling-validation-${{ github.ref }}
+  group: field-validation-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   cooling:

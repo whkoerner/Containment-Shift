@@ -40,6 +40,19 @@ public sealed partial class FieldShift : NetworkBehaviour
     Camera view;
     int room;
     bool tracked;
+    bool guideKit;
+    void ConfigureSession()
+    {
+        var manager=FindFirstObjectByType<Unity.Netcode.NetworkManager>();
+        manager.NetworkConfig.ConnectionApproval=true;
+        manager.ConnectionApprovalCallback=(request,response) =>
+        {
+            response.Approved=manager.ConnectedClients.Count < 4;
+            response.CreatePlayerObject=response.Approved;
+            response.Pending=false;
+            if(!response.Approved) response.Reason="Crew is full";
+        };
+    }
     bool Ready => IsSpawned && reading.Value.Hash == hash && hash != 0;
 
     public static FacilityLayout Generate() => FacilityGenerator.Generate(DefaultCatalog.Create(),
@@ -47,6 +60,7 @@ public sealed partial class FieldShift : NetworkBehaviour
 
     void Awake()
     {
+        ConfigureSession();
         demo = new GameObject("Pump Annex 31").AddComponent<ProcGenDemo>();
         demo.ConfigureWalkable(ProcGenDemo.StairStyle.Switchback);
         demo.SetFacility("1","pump_annex",Site);
@@ -96,6 +110,7 @@ public sealed partial class FieldShift : NetworkBehaviour
     public override void OnNetworkSpawn()
     {
         tracked = false;
+        guideKit=false;
         elapsed = 0;
         if (IsServer) { Bind(); Publish(); }
     }
@@ -161,6 +176,7 @@ public sealed partial class FieldShift : NetworkBehaviour
         if (!tracked)
         {
             view=player.GetComponentInChildren<Camera>(true);
+            if (view) player.transform.rotation=Quaternion.Euler(0,180,0);
             tracked=true;
             Debug.Log($"FIELD ready id={NetworkManager.LocalClientId} hash={hash:X} seed={run.Layout.FacilitySeed:X}");
         }
@@ -168,6 +184,8 @@ public sealed partial class FieldShift : NetworkBehaviour
         prompt="";
         if (!view || !player.GetComponent<CoopPlayerMotor>().ControlsCaptured || reading.Value.Complete) return;
         var kb=Keyboard.current;
+        if(kb!=null && kb.kKey.wasPressedThisFrame) guideKit=!guideKit;
+        if(reading.Value.Kit || !reading.Value.Damage) guideKit=false;
         if (kb==null || !Physics.Raycast(view.transform.position,view.transform.forward,out var hit,2.6f,~0,QueryTriggerInteraction.Ignore)) return;
         var c=hit.collider;
         int act=-1;
@@ -207,19 +225,20 @@ public sealed partial class FieldShift : NetworkBehaviour
         bool stable=alarms==CoolingAlarm.None;
         var kind=!s.Power ? CoolingNodeKind.Breaker : s.Route==(int)CoolantRouting.Closed ||
             (s.Damage && s.Route==(int)CoolantRouting.Main) ? CoolingNodeKind.Valve : CoolingNodeKind.Gauge;
+        if(guideKit) { stable=false; kind=CoolingNodeKind.RepairKit; }
         int goal=stable ? run.Layout.Extraction : run.Stations[kind].Room;
         Vector3 point=stable ? exit.bounds.center : stations[kind].bounds.center;
         var next=run.NextPortal(room,goal);
         if(next!=null) point=next.AlongZ ? new Vector3(next.Line,1,next.Start+next.Width*.5f) :
             new Vector3(next.Start+next.Width*.5f,1,next.Line);
-        string objective=stable ? "Green extraction" : kind==CoolingNodeKind.Valve ? "Orange valve / bypass or repair" :
+        string objective=guideKit ? "Yellow kit rack" : stable ? "Green extraction" : kind==CoolingNodeKind.Valve ? "Orange valve / bypass or repair" :
             kind==CoolingNodeKind.Gauge ? "Cyan gauge / cool and reset" : "Purple breaker / restore power";
         var panel=new Rect(Screen.width-365,12,352,140);
         GUI.Box(panel,"PUMP ANNEX    /    31       ROOM "+room);
         GUI.Label(new Rect(panel.x+12,38,330,110),
             $"{s.Heat} J     {s.Flow} mL/s     {(CoolantRouting)s.Route}\n{alarms}\n"+
             (s.Complete ? (s.Damage ? "EXTRACTED   /   Bypass" : "EXTRACTED   /   Main repaired")+"\nEsc to disconnect" :
-            $"{objective}   [{goal}]\nOptional kit   /   yellow rack in room 7\nE door or salvage     F throw"));
+            $"{objective}   [{goal}]\nK   /   toggle kit route     Team kit {s.Kit}\nE door or salvage     F throw"));
         if (!view || !view.enabled || s.Complete) return;
         var dir=view.transform.InverseTransformDirection(point-view.transform.position);
         float angle=Mathf.Atan2(dir.x,dir.z)*Mathf.Rad2Deg;
