@@ -44,3 +44,9 @@ The Asset Testing Playground sources are kept under `tools/workforce2/unity_play
 
 ## D-Claude-2026-12-18b: optimize from measurement
 Benchmark showed GPU-bound (triangles, shadows), not animation/collision. LOD is screen-size based and LOD2+ creatures do not cast shadows; further work targets shadow distance/resolution via presets. Frame rate is capped at 240 by display; do not read 4.2 ms as cost.
+
+## D-Claude-2026-12-19: quadric decimation replaces Blender COLLAPSE in refine
+Measured on the real CS-0010 TRELLIS source: Blender COLLAPSE stalled at ~22.8k tris for any target and shredded the cat; fast-simplification (MIT, quadric) hit 18k exactly and kept face/ears/legs. Vendored on the laptop at `vendor/py313` (wheel sha256 fe735bd2...), not in git; Blender collapse stays the recorded fallback (`decimator` field in refine_report). Stalls, low UV coverage are approval blockers.
+
+## D-Claude-2026-12-19b: each LOD gets its own material in Unity
+v2 refine unwraps every LOD separately, so LODn must use LODn's maps. Bridge stages per-LOD maps; PlaygroundBuilder builds one material per LOD; controller uses `lodMaterials`. Reprocessing never regenerates and never overwrites (`refined-p<N>`, `processing_history.json`).
