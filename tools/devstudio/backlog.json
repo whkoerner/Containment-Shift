@@ -1,0 +1,27 @@
+{
+ "note": "Approved, bounded tasks for the local developer. Owner/Claude-approved only; the model never adds tasks. Each acceptance test is written by a human/Claude, must FAIL on the base commit, and is never editable by the model.",
+ "tasks": [
+  {
+   "id": "T001",
+   "title": "opt_profiles.py leaks an open file handle at import (ResourceWarning: unclosed file)",
+   "owner": "Claude (workforce2)",
+   "priority": 2,
+   "objective": "Read profiles/optimization_profiles.json without leaving the file open. Behaviour of resolve() must not change.",
+   "allowed_files": ["tools/workforce2/opt_profiles.py"],
+   "acceptance": ["tools/devstudio/tasks/T001/test_T001.py"],
+   "regression": ["tools/workforce2/tests/test_dimparse.py"],
+   "keywords": "optimization profiles json load resource warning file handle"
+  },
+  {
+   "id": "T002",
+   "title": "dimparse: compound imperial heights ('6 ft 2 in tall', 6'2\") are parsed as 2 inches",
+   "owner": "Claude (workforce2)",
+   "priority": 1,
+   "objective": "In tools/workforce2/app/dimparse.py, parse_text must read a feet value immediately followed by an inches value (words: ft/foot/feet + in/inch/inches, or symbols ' and \") as ONE length (feet*0.3048 + inches*0.0254) for the axis that follows. Today the inch part alone is taken, so a 5 ft 10 in technician becomes 25 cm tall. All existing behaviour (metric, single units, triples, validate()) must stay the same.",
+   "allowed_files": ["tools/workforce2/app/dimparse.py"],
+   "acceptance": ["tools/devstudio/tasks/T002/test_T002.py"],
+   "regression": ["tools/workforce2/tests/test_dimparse.py"],
+   "keywords": "dimension parsing feet inches height axis units dimparse"
+  }
+ ]
+}
