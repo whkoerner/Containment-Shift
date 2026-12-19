@@ -272,7 +272,7 @@ class Worker:
 
     def run(self, once=False):
         self.log("worker start pid=%d max_hours=%s view_mode=%s" % (os.getpid(), self.cfg["max_hours"], self.cfg.get("view_mode", "background")))
-        n = self.db.recover()
+        n = self.db.recover(alive=pid_alive)
         if n: self.log("recovered %d interrupted task(s) -> pending" % n)
         if os.name == "nt":  # keep the PC from SLEEPING while this worker runs (screen may still turn off/lock); released when the worker exits
             try:
@@ -285,7 +285,7 @@ class Worker:
             if not self.ctl.gate(): self.log("stop requested or time limit reached"); break
             if max_tasks and self.tasks_done >= max_tasks: self.log("task limit for this run reached (%d); stopping" % max_tasks); break
             self.scan()
-            t = self.db.next_pending()
+            t = self.db.claim_next()
             if not t:
                 self.supervisor_package(); self.log("queue empty")
                 if once: break

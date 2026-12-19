@@ -3,7 +3,7 @@ A job is a directory with job.json (persistent): brief, interpretation, ordered 
 Stages are skipped when already 'done' (checkpoint resume); a failed stage is retried with a DIFFERENT strategy (see STRATEGIES) up to a bound; the previous best output is kept.
 Verdict: an asset is `gameplay_ready` only when every CRITICAL gate passes. Documented limitations are reported, never hidden.
 Evidence class when run on the laptop by the installed app: local. In the sandbox: sandbox only."""
-import argparse, json, os, pathlib, re, subprocess, sys, time, shutil
+import secrets, argparse, json, os, pathlib, re, subprocess, sys, time, shutil
 HERE = pathlib.Path(__file__).resolve().parent; WF = HERE.parent
 sys.path.insert(0, str(HERE)); sys.path.insert(0, str(WF))
 import opt_profiles
@@ -41,7 +41,7 @@ class Job:
 
 
 def submit(workspace, brief, images=(), overrides=None, profile="automatic"):
-    jid = "job-" + time.strftime("%Y%m%d-%H%M%S"); d = pathlib.Path(workspace) / "jobs" / jid; d.mkdir(parents=True)
+    jid = "job-%s-%s" % (time.strftime("%Y%m%d-%H%M%S"), secrets.token_hex(3)); d = pathlib.Path(workspace) / "jobs" / jid; d.mkdir(parents=True)  # unique even for two submits in one second
     ref = []
     for im in images: shutil.copy(im, d / pathlib.Path(im).name); ref.append(pathlib.Path(im).name)
     it = interpret_brief(brief, ref); it.update(overrides or {}); budget = opt_profiles.resolve((overrides or {}).get("asset_id", "job"), it["category"], profile)
@@ -157,27 +157,38 @@ STRATEGIES = {"refine": [{"surface_smooth": 2}, {"surface_smooth": 3, "lod3": No
 MAX_TRIES = 3
 
 
+EVIDENCE_STAGES = ("refine", "rig", "room_qa")   # stages whose recorded outputs the gate reads
+
+
+def evidence_ok(s):
+    return s["name"] not in EVIDENCE_STAGES or isinstance(s.get("outputs"), dict) and bool(s["outputs"])
+
+
 def gate(job):
     """Critical gates decide gameplay_ready. Anything unresolved is listed as a blocker."""
     blockers, notes = [], []; st = {s["name"]: s for s in job.j["stages"]}; it = job.j["interpretation"]
     for s in job.j["stages"]:
+        if s["name"] == "gate": continue
         if s["status"] == "failed": blockers.append("stage %s failed: %s" % (s["name"], (s.get("error") or "")[:200]))
+        elif s["status"] not in ("done", "skipped"): blockers.append("stage %s is incomplete (status %s)" % (s["name"], s["status"]))
+        elif s["status"] == "done" and not evidence_ok(s): blockers.append("stage %s is marked done but its evidence (outputs) is missing" % s["name"])
     rf = st.get("refine")
-    if rf and rf["status"] == "done":
+    if rf and rf["status"] == "done" and evidence_ok(rf):
         o = rf["outputs"]
         if o["non_manifold_edges_lod0"]: notes.append("LOD0 has %d non-manifold edge(s)" % o["non_manifold_edges_lod0"])
     rg = st.get("rig")
-    if rg and rg["status"] == "done":
+    if rg and rg["status"] == "done" and evidence_ok(rg):
         o = rg["outputs"]
         if o["deformation"]["failed"]: blockers.append("deformation tests failed: %s" % ", ".join(o["deformation"]["failed"]))
         if o["clips"]["failed"]: blockers.append("animation clips failed: %s" % ", ".join(o["clips"]["failed"]))
     ra = st.get("room_qa")
-    if ra and ra["status"] == "done":
+    if ra and ra["status"] == "done" and evidence_ok(ra):
         if not ra["outputs"]["kit_pass"]: blockers.append("kit pieces failed QA")
         blockers += ["variant %s failed QA" % k for k, v in ra["outputs"]["variants"].items() if not v]
         notes.append("not verified: Unity import, live ProcGen manifest fit, navmesh")
     notes.append("Unity import/performance NOT tested (no Unity access)")
-    job.j["verdict"] = {"gameplay_ready": not blockers, "blockers": blockers, "notes": notes}
+    # technical QA and owner approval are separate: this gate only decides technical QA. gameplay_ready is kept as a legacy alias of technical_qa_passed.
+    job.j["verdict"] = {"technical_qa_passed": not blockers, "owner_approval": job.j.get("owner_approval", "not given"), "gameplay_ready": not blockers, "blockers": blockers, "notes": notes}
 
 
 POSE_NEG = "arms hanging in front of the body, arms crossed, hands touching the body, arms behind the back, hands in pockets"
@@ -190,8 +201,17 @@ def run(jobdir, cfg=None):
     i = 0
     while i < len(job.j["stages"]):
         s = job.j["stages"][i]
+        if s["status"] == "done" and not evidence_ok(s):  # resume: a done stage without its evidence is not done
+            s["history"].append({"resume_check": "done without outputs; re-running"}); s["status"] = "pending"; s["attempts"] = 0; job.log("stage %s was marked done without evidence; re-running" % s["name"]); job.save()
         if s["status"] in ("done", "skipped"): i += 1; continue
-        if s["name"] == "gate": s["status"] = "running"; gate(job); s["status"] = "done"; job.save(); i += 1; continue
+        if s["name"] != "gate" and s["status"] == "running" and s["attempts"] >= MAX_TRIES:  # crash during the final attempt: never silently skipped
+            s["status"] = "failed"; s["error"] = "interrupted during final attempt %d (process crash); resume does not skip it" % s["attempts"]; s["history"].append({"attempt": s["attempts"], "error": s["error"]}); job.save()
+        if s["name"] == "gate":
+            open_ = [x["name"] for x in job.j["stages"] if x["name"] != "gate" and x["status"] not in ("done", "skipped")]
+            if open_:
+                job.j["state"] = "failed"; job.log("gate not run: incomplete required stage(s) %s" % ", ".join(open_)); gate(job); job.save(); return job
+            s["status"] = "running"; gate(job); s["status"] = "done"; job.save(); i += 1; continue
+        reset = False
         while s["attempts"] < MAX_TRIES:
             s["attempts"] += 1; s["status"] = "running"; s["started"] = time.strftime("%Y-%m-%dT%H:%M:%S"); job.save(); t = time.time(); job.log("stage %s attempt %d" % (s["name"], s["attempts"]))
             try:
@@ -202,12 +222,13 @@ def run(jobdir, cfg=None):
                     n = job.j["upstream_resets"] = job.j.get("upstream_resets", 0) + 1; job.log("%s -> regenerating from the concept stage with a new seed and an A-pose negative (upstream repair %d/%d)" % (s["error"][:140], n, MAX_UPSTREAM))
                     for st in job.j["stages"]:
                         if st["name"] in UPSTREAM: st["history"].append({"upstream_reset": n, "previous_status": st["status"]}); st["status"] = "pending"; st["attempts"] = 0; st.pop("error", None)
-                    job.stage("concept")["strategy_opts"] = {"seed_salt": "u%d" % n, "extra_negative": POSE_NEG}; job.save(); s = job.stage("concept"); i = job.j["stages"].index(s) - 1; break
+                    job.stage("concept")["strategy_opts"] = {"seed_salt": "u%d" % n, "extra_negative": POSE_NEG}; job.save(); s = job.stage("concept"); i = job.j["stages"].index(s) - 1; reset = True; break
                 strat = STRATEGIES.get(s["name"], []); k = s["attempts"] - 1
                 if k < len(strat): s["strategy_opts"] = strat[k]; job.log("stage %s failed (%s); retrying with different strategy %s" % (s["name"], s["error"][:120], strat[k]))
                 else: job.log("stage %s failed with no further strategy: %s" % (s["name"], s["error"][:160])); job.save(); break
                 job.save()
-        if s["status"] == "failed":
+        if not reset and s["status"] not in ("done", "skipped"):  # failed OR left incomplete: stop, never advance
+            if s["status"] != "failed": s["status"] = "failed"; s["error"] = s.get("error") or "stage did not complete"
             job.j["state"] = "failed"; job.log("job stopped at %s; completed stages are kept; fix and resume with `run`" % s["name"]); gate(job); job.save(); return job
         i += 1
     job.j["state"] = "completed"; job.j["finished"] = time.strftime("%Y-%m-%dT%H:%M:%S"); job.save(); return job

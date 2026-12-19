@@ -201,3 +201,13 @@ Evidence classes are kept separate. **LOCAL = ran on the Windows laptop through 
 - **Known gap found:** the planner reads articulation from the saved rigging spec, so text such as "hinged jaw" only produces a jaw module after the owner applies the reading (or the planner should also consult extraction.json); not fixed yet.
 - **Not started this slice:** rig-friendly generation/geometry prep, body deformation work (Marionette 15/20 is sandbox-only), facial/jaw geometry and blend shapes in Blender, animation quality, failure-specific repair, materials, adaptive time budgets, candidate selection, prefab/Test-in-Playground delivery, fresh Marionette/Grinning Widow acceptance jobs.
 - **Next:** wire the planner into the Blender rig stage (jaw/eye/eyelid/finger bones + weights), then validate on the Marionette through Studio.
+
+## Claude update, 2026-12-18 17:35 PT: response to Astra's review of 0f47317 (PR #19 comment)
+- **Reproduced from code, then fixed (SANDBOX component tests with disposable fixtures; not Windows production):**
+  1. A stage left `running` at MAX_TRIES (crash during the final attempt) was skipped and the gate accepted it. Now such a stage is marked failed on resume ("interrupted during final attempt"), the job stops, and the gate refuses to run while any required stage is not done/skipped.
+  2. The gate now lists incomplete stages and stages marked done without recorded evidence (outputs) as blockers; on resume a done stage without evidence is re-run.
+  3. Technical QA is separated from owner approval: verdict has `technical_qa_passed` and `owner_approval` ("not given"); `gameplay_ready` remains only as a legacy alias of technical QA. Studio label now reads "Technical QA passed (owner approval is separate)".
+  4. Job ids carry a random suffix (25 submits in one second give 25 unique ids).
+  5. Single admission/lease boundary in `wfdb`: `claim()` / `claim_next()` are atomic (BEGIN IMMEDIATE) and record a lease owner; `recover()` never requeues a task leased by another live connection (worker passes a pid-liveness check, otherwise a 15-minute lease TTL); the worker uses `claim_next()`. Two threaded connections claimed 60 tasks with no duplicates.
+- Tests: `tests/test_astra_review.py` (5), pipeline engine 8 and worker sandbox pass, asset/studio/dimension/rig tests pass. Not run: the Windows worker against a real production queue.
+- Not changed: Astra's #20 harness and Astra-owned files. "Another department" admission design is only this lease boundary so far.

@@ -1,5 +1,5 @@
 """Persistent task database (SQLite). Survives restarts: 'running'-type states are recovered on startup."""
-import sqlite3, json, time
+import sqlite3, json, time, os, secrets
 
 STATES = ["pending", "held", "running", "validating", "repairing", "awaiting_review", "completed", "rejected", "blocked", "failed", "cancelled"]
 KINDS = ("produce", "correction", "regenerate", "refine")
@@ -16,9 +16,10 @@ CREATE TABLE IF NOT EXISTS history(ts REAL, task_id INTEGER, event TEXT, detail 
 class DB:
     def __init__(self, path):
         self.c = sqlite3.connect(path, timeout=15); self.c.row_factory = sqlite3.Row
+        self.owner = "%d:%s" % (os.getpid(), secrets.token_hex(4))  # identity of this connection's lease
         self.c.executescript(SCHEMA); self.c.commit()
         cols = {r[1] for r in self.c.execute("PRAGMA table_info(tasks)")}
-        for col, ddl in (("kind", "TEXT DEFAULT 'produce'"), ("payload", "TEXT"), ("comfy_prompt_id", "TEXT")):  # additive migration, old rows keep working
+        for col, ddl in (("kind", "TEXT DEFAULT 'produce'"), ("payload", "TEXT"), ("comfy_prompt_id", "TEXT"), ("lease_owner", "TEXT"), ("lease_ts", "REAL")):  # additive migration, old rows keep working
             if col not in cols: self.c.execute("ALTER TABLE tasks ADD COLUMN %s %s" % (col, ddl))
         self.c.commit()
 
@@ -63,19 +64,54 @@ class DB:
         q = "SELECT * FROM history" + (" WHERE task_id=?" if tid else "") + " ORDER BY ts DESC LIMIT ?"
         return [dict(r) for r in self.c.execute(q, ((tid, limit) if tid else (limit,)))]
 
-    def recover(self):
-        n = self.c.execute("UPDATE tasks SET state='pending', updated=? WHERE state IN ('running','validating','repairing')", (time.time(),)).rowcount
+    LEASE_TTL_S = 900
+
+    def claim(self, tid):
+        """Single admission boundary: atomically move ONE pending task to running under this connection's lease. False if another connection got it first."""
+        self.c.execute("BEGIN IMMEDIATE")
+        try:
+            n = self.c.execute("UPDATE tasks SET state='running', lease_owner=?, lease_ts=?, updated=? WHERE id=? AND state='pending'", (self.owner, time.time(), time.time(), tid)).rowcount
+            self.c.commit()
+        except Exception: self.c.rollback(); raise
+        if n: self.hist(tid, "claimed", self.owner)
+        return bool(n)
+
+    def claim_next(self):
+        """Pick and claim the next pending task atomically (two connections can never receive the same id)."""
+        self.c.execute("BEGIN IMMEDIATE")
+        try:
+            r = self.c.execute("SELECT * FROM tasks WHERE state='pending' ORDER BY priority, id LIMIT 1").fetchone()
+            if not r: self.c.commit(); return None
+            self.c.execute("UPDATE tasks SET state='running', lease_owner=?, lease_ts=?, updated=? WHERE id=?", (self.owner, time.time(), time.time(), r["id"])); self.c.commit()
+        except Exception: self.c.rollback(); raise
+        self.hist(r["id"], "claimed", self.owner); d = dict(r); d["state"] = "running"; d["lease_owner"] = self.owner; return d
+
+    def recover(self, alive=None):
+        """Return interrupted tasks to pending, but NEVER a task whose lease belongs to another live connection. alive(pid)->bool is supplied by the worker;
+        without it a foreign lease counts as live for LEASE_TTL_S seconds after its last update."""
+        n = 0; now = time.time()
+        for r in self.c.execute("SELECT id, lease_owner, lease_ts, updated FROM tasks WHERE state IN ('running','validating','repairing')").fetchall():
+            lo = r["lease_owner"]
+            if lo and lo != self.owner:
+                try: pid = int(lo.split(":")[0])
+                except Exception: pid = None
+                live = alive(pid) if (alive and pid is not None) else (now - (r["updated"] or r["lease_ts"] or 0) < self.LEASE_TTL_S)
+                if live: continue
+            self.c.execute("UPDATE tasks SET state='pending', lease_owner=NULL, lease_ts=NULL, updated=? WHERE id=?", (now, r["id"])); n += 1
         self.c.commit()
         if n: self.hist(None, "recovered", "%d interrupted tasks returned to pending" % n)
         return n
 
     def next_pending(self):
-        r = self.c.execute("SELECT * FROM tasks WHERE state='pending' ORDER BY priority, id LIMIT 1").fetchone()  # 'held' tasks are skipped
+        r = self.c.execute("SELECT * FROM tasks WHERE state='pending' ORDER BY priority, id LIMIT 1").fetchone()  # read-only peek; workers must use claim_next()
         return dict(r) if r else None
 
     def set(self, tid, state=None, **kw):
         sets, vals = ["updated=?"], [time.time()]
-        if state: sets.append("state=?"); vals.append(state)
+        if state:
+            sets.append("state=?"); vals.append(state)
+            if state in ACTIVE: sets.append("lease_ts=?"); vals.append(time.time()); sets.append("lease_owner=COALESCE(lease_owner, ?)"); vals.append(self.owner)
+            else: sets.append("lease_owner=NULL"); sets.append("lease_ts=NULL")
         for k, v in kw.items():
             sets.append(k + "=?"); vals.append(json.dumps(v) if isinstance(v, (dict, list)) else v)
         vals.append(tid)
