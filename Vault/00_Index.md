@@ -20,3 +20,4 @@ Use the [contributor protocol](../AGENTS.md) for agent workflow. The [task catal
 
 - [[Handoffs/Astra-Field]] covers the playable room console, isolated test authoring and Studio recovery findings.
 - [[Handoffs/Sol-WorldGen-Destruction]] — opt-in Excavation, damage-state prototype, tool register and zero-cost policy.
+- [[Handoffs/Sol-Gameplay-Backbone]] — repeatable Pump Annex shifts, proof, and integration handoff.

@@ -42,3 +42,8 @@ The Unity 6000.6.7f1 Linux bench and 32 EditMode tests are verified in [run 5022
 ## Local training adapter
 
 [[Handoffs/Astra-Field]] binds the coolant model to generated equipment and room travel. The proposed shared scheduling interface awaits Claude review.
+
+
+## Pump Annex shift lifecycle candidate
+
+On [[Handoffs/Sol-Gameplay-Backbone]], the existing field scene owns one host-side `ShiftLifecycle`, which drives one `ShiftRun` at a time. The network snapshot carries phase, shift number, coolant readout, timeout, Flux settlement and cooperative quota. Commands include the observed shift number and cooling revision, and the existing manifest, reach and room checks remain in the field adapter. Solo and cooperative hosting use the same scene and engineering rules. Settlement lives in memory for the life of the NGO session.
