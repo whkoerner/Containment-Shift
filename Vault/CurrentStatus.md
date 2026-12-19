@@ -282,3 +282,7 @@ User authorised SkinTokens/UniRig install (19:13). Findings: device_bash is a 3 
 - `equipment_queue.py` + `Run-EquipmentQueue.ps1` + `43 - Produce equipment and environment.cmd`: unattended, no model, resumable, QA-gated. Not yet run on the laptop.
 - Maturity: geometry-QA-passed (sandbox). NOT runtime validated, NOT Unity-validated, NOT production-ready. Unity axis mapping (x,z,y) unverified.
 - Backlog (priority): 1 run 43 launcher on laptop; 2 Unity prefab importer from *.equipment.json (grip, collider, Rigidbody mass/COM, light toggle, valve pivot/limits) + axis self-check; 3 playground pick-up/flashlight/valve/station walk; 4 capsule traversal sweep + visual preview of CS-R0002; 5 assemble station from equipment via infra.py; 6 selector wiring into rigging stage, Humanoid retarget in Unity, Marionette C repeatability, equal-pose comparison; 7 read gate 7/8 run reports/providers/skintokens/20261218-205135.
+
+## 2026-12-18 21:35 PT - SkinTokens native gates 1-8 (LOCAL laptop evidence, run 20261218-205135)
+- All gates PASS natively: 7 (transfer + deform, 0 unweighted verts, correspondence 0, scale 0.782 recorded) and 8 (Marionette A repeat: joint err mean 0.34% / max 0.68% of height, dominant-bone agreement 96.8%, 2nd run 91 s). State stays `inference_validated`; NOT `integrated` until the selector is wired into Studio's rigging stage and Humanoid retargeting is verified in Unity.
+- Marionette C repeatability (max 5.23% > 5%) remains an open FAIL; thresholds unchanged.
