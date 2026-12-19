@@ -62,3 +62,7 @@ The 1,000-seed pump_annex sweep found 764 valid cooling mission bindings, includ
 ## Service crossing plans and QA
 
 Service routing v1 projects the existing typed coolant links onto candidate door and stair crossings, with a second electrical path where it can avoid the selected primary's room crossings. The versioned, engine-free sweep exports exact failure seeds, facility and mission metrics, and SVG samples. Service paths are graph-level candidates. Unity service geometry and live collision clearance still need validation. [[Handoffs/Sol-Service-Routing]]
+
+## Experimental biome and damage state
+
+The Excavation trial reuses the generator through an opt-in versioned catalog. It keeps the three existing biome catalogs and CSPG 1 replay behavior intact. A sparse occupancy experiment admits an authored concave overhead gantry and plenum pair that overlapping rectangular bounds reject. A separate host-owned revisioned state opens a destructible shortcut, breaks ventilation delivery and supports duct repair. Research Wing has a proposed reachable-rack and extraction binding without a coolant requirement. See [[Handoffs/Sol-WorldGen-Destruction]] for the external-tool register, measured evidence, the reported room and wall clearance limits, and the handoffs to Claude and Astra.

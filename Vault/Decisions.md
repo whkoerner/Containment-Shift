@@ -20,6 +20,7 @@ The [canonical decision log](../docs/DECISIONS.md) holds the full rationale, sta
 | D-013: Grabbables are host-owned bodies with a revisioned holder lease; clients send requests and a look direction only (Claude, 2026-12-17, PR #12). | Only the host moves the body and resolves contests (same host frame: lowest client id); every rejection is sent back explicitly. Verified on Linux CI, not Windows. |
 | D-014: Procedural join is regenerate-or-fetch; a fetched manifest is validated before anything is built; an incompatible catalog is refused (Claude, 2026-12-17, PR #13). | Seed sharing alone never decides what a client builds; the host manifest hash does. Wire metadata changes are coordinated with Sol (D-012). |
 | D-015 (proposed, PR #16): generator pg-0.2.0 puts stairwell doors on short walls; walkable switchback stairs. | The Unity walk test showed long-wall doors blocked by stair flights. Changes every pg-0.1.0 layout; must be reconciled with PR #14's pinned pg-0.1.0 hashes before either lands. |
+| D-016: Keep additional procedural generation and destruction software spending at $0 (owner directive, 2026-12-18). | Existing and commercially permitted free tools remain eligible. Track licenses and the Unity pin before adopting a dependency. |
 
 See [[Architecture]] for the current contracts and [[CurrentStatus]] for the next validation.
 
