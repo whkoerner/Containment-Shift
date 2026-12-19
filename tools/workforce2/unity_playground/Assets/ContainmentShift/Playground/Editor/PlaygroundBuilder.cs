@@ -62,6 +62,16 @@ namespace ContainmentShift.PlaygroundEditor
             var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, key); return i >= 0 && i + 1 < a.Length ? a[i + 1] : fb;
         }
 
+        static string GitShort()
+        {
+            try
+            {
+                var psi = new System.Diagnostics.ProcessStartInfo("git", "rev-parse --short HEAD") { RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true };
+                using (var p = System.Diagnostics.Process.Start(psi)) { string o = p.StandardOutput.ReadToEnd().Trim(); p.WaitForExit(5000); return string.IsNullOrEmpty(o) ? "unknown" : o; }
+            }
+            catch (Exception) { return "unknown"; }
+        }
+
         public static void BuildPlayer()
         {
             AssetDatabase.Refresh();
@@ -70,7 +80,7 @@ namespace ContainmentShift.PlaygroundEditor
             string exe = Path.GetFullPath(Arg("-csOut", "Builds/Playground/AssetPlayground.exe"));
             Directory.CreateDirectory(Path.GetDirectoryName(exe));
             PlayerSettings.productName = "Containment Shift - Asset Playground";
-            PlayerSettings.companyName = "Containment Shift";
+            PlayerSettings.companyName = "Containment Shift"; PlayerSettings.enableFrameTimingStats = true;
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
             PlayerSettings.defaultScreenWidth = 1600; PlayerSettings.defaultScreenHeight = 900;
@@ -209,7 +219,7 @@ namespace ContainmentShift.PlaygroundEditor
             pl.AddComponent<PlaygroundController>();
             var catG = new GameObject("Catalog"); var cat = catG.AddComponent<PlaygroundCatalog>();
             cat.assets = assets.ToArray(); cat.areaNames = names; cat.areaSpawns = spawns.ToArray();
-            cat.buildInfo = "Playground build " + DateTime.Now.ToString("yyyy-MM-dd HH:mm") + "  Unity " + Application.unityVersion + "\nAssets staged: " + assets.Count;
+            cat.buildInfo = "built " + DateTime.Now.ToString("yyyy-MM-dd HH:mm") + "  base " + GitShort() + "  Unity " + Application.unityVersion + "\nAssets staged: " + assets.Count;
             string path = Root + "/AssetPlayground.unity";
             EditorSceneManager.SaveScene(scene, path); AssetDatabase.SaveAssets();
             return path;

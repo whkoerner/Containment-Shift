@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.Animations;
 using UnityEngine.Playables;
 using UnityEngine.Profiling;
+using Unity.Profiling;
 
 namespace ContainmentShift.Playground
 {
@@ -15,7 +16,7 @@ namespace ContainmentShift.Playground
     /// </summary>
     public class PlaygroundController : MonoBehaviour
     {
-        class Spawned { public GameObject go; public PlaygroundAsset asset; public int lod; public int clip = -1; public PlayableGraph graph; public AnimationClipPlayable playable; public bool hasGraph; }
+        class Spawned { public GameObject go; public PlaygroundAsset asset; public int lod; public int clip = -1; public PlayableGraph graph; public AnimationClipPlayable playable; public bool hasGraph; public bool pinned, culled; public float animAcc; public int animFrame, tris; }
 
         PlaygroundCatalog catalog;
         CharacterController cc;
@@ -29,6 +30,18 @@ namespace ContainmentShift.Playground
         readonly float[] frameMs = new float[60]; int fi;
         string toast = ""; float toastUntil;
         bool autoshot; string shotDir;
+
+        public const string Version = "pg-2026-12-18.4";
+        enum LodMode { Auto, Manual }
+        LodMode lodMode = LodMode.Auto; int manualLod;
+        // Distance thresholds (metres from the camera) for LOD1/LOD2/LOD3, with 10% hysteresis; configurable in the panel later.
+        readonly float[] lodDist = { 6f, 14f, 30f }; float cullDist = 90f;
+        bool animOn = true, shadowsOn = true, offscreenAnim = true, collisionOn = true;
+        float statsAt; string statsLine = "", lodLine = "", timingLine = "";
+        readonly float[] ring = new float[600]; int ringN, ringI;
+        ProfilerRecorder drawCalls;
+        void OnEnable() { drawCalls = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count"); }
+        void OnDisable() { drawCalls.Dispose(); }
 
         static readonly string[] LightNames = { "Neutral", "Industrial", "Dark" };
 
@@ -72,6 +85,9 @@ namespace ContainmentShift.Playground
         void Update()
         {
             frameMs[fi++ % frameMs.Length] = Time.unscaledDeltaTime * 1000f;
+            ring[ringI++ % ring.Length] = Time.unscaledDeltaTime * 1000f; if (ringN < ring.Length) ringN++;
+            UpdateLodAndAnim();
+            if (Time.unscaledTime > statsAt) { statsAt = Time.unscaledTime + 0.5f; RefreshStats(); }
             if (autoshot) return;
             if (Input.GetKeyDown(KeyCode.Tab)) { showHelp = !showHelp; }
             float mx = Input.GetAxis("Mouse X"), my = Input.GetAxis("Mouse Y");
@@ -104,6 +120,11 @@ namespace ContainmentShift.Playground
                 if (Input.GetKeyDown(KeyCode.Equals)) { speed = Mathf.Min(4f, speed + 0.25f); ApplySpeed(); }
                 if (Input.GetKeyDown(KeyCode.Minus)) { speed = Mathf.Max(0.1f, speed - 0.25f); ApplySpeed(); }
                 if (Input.GetKeyDown(KeyCode.O)) { if (Input.GetKey(KeyCode.LeftShift)) CycleLod(s); else CycleLodAll(s); }
+                if (Input.GetKeyDown(KeyCode.M)) { lodMode = lodMode == LodMode.Auto ? LodMode.Manual : LodMode.Auto; foreach (var q in spawned) q.pinned = false; Say("LOD mode: " + lodMode + (lodMode == LodMode.Auto ? " (distance based)" : " (forced LOD" + manualLod + ")")); }
+                if (Input.GetKeyDown(KeyCode.H)) { shadowsOn = !shadowsOn; QualitySettings.shadows = shadowsOn ? ShadowQuality.All : ShadowQuality.Disable; Say("Shadows " + (shadowsOn ? "ON" : "OFF")); }
+                if (Input.GetKeyDown(KeyCode.K)) { animOn = !animOn; Say("Animation " + (animOn ? "ON" : "OFF (visual only)")); }
+                if (Input.GetKeyDown(KeyCode.B)) { offscreenAnim = !offscreenAnim; foreach (var q in spawned) if (q.go) foreach (var sm in q.go.GetComponentsInChildren<SkinnedMeshRenderer>()) sm.updateWhenOffscreen = offscreenAnim; Say("Offscreen animation update " + (offscreenAnim ? "ON" : "OFF")); }
+                if (Input.GetKeyDown(KeyCode.J)) { collisionOn = !collisionOn; foreach (var q in spawned) if (q.go) foreach (var cl in q.go.GetComponentsInChildren<Collider>()) cl.enabled = collisionOn; Say("Creature collision " + (collisionOn ? "ON" : "OFF")); }
                 foreach (var q in spawned) if (q.hasGraph && q.clip >= 0) { var c = q.asset.clips[q.clip]; if (q.playable.GetTime() > c.length) q.playable.SetTime(0); }
             }
             if (Input.GetKeyDown(KeyCode.E) && Physics.Raycast(cam.transform.position, cam.transform.forward, out var hit, 4f) && hit.rigidbody)
@@ -124,8 +145,8 @@ namespace ContainmentShift.Playground
         {
             var go = Instantiate(a.lods[Mathf.Clamp(lod, 0, a.lods.Length - 1)], pos, rot);
             if (a.material) foreach (var r in go.GetComponentsInChildren<Renderer>()) r.sharedMaterial = a.material;
-            foreach (var sm in go.GetComponentsInChildren<SkinnedMeshRenderer>()) sm.updateWhenOffscreen = true;
-            AddBodyCollider(go);
+            foreach (var sm in go.GetComponentsInChildren<SkinnedMeshRenderer>()) sm.updateWhenOffscreen = offscreenAnim;
+            AddBodyCollider(go); if (!collisionOn) foreach (var cl in go.GetComponentsInChildren<Collider>()) cl.enabled = false;
             return go;
         }
 
@@ -150,7 +171,9 @@ namespace ContainmentShift.Playground
             for (int i = 0; i < count; i++)
             {
                 var s = new Spawned { asset = a, lod = 0 };
-                s.go = Make(a, 0, SpawnPoint(count == 1 ? 0 : i), face);
+                var sp0 = SpawnPoint(count == 1 ? 0 : i);
+                s.lod = lodMode == LodMode.Manual ? Mathf.Min(manualLod, a.lods.Length - 1) : LodAt(a, Vector3.Distance(cam.transform.position, sp0), 0);
+                s.go = Make(a, s.lod, sp0, face); s.tris = Tris(s.go);
                 spawned.Add(s);
                 if (a.clips != null && a.clips.Length > 0) PlayClip(s, 0);
             }
@@ -161,26 +184,73 @@ namespace ContainmentShift.Playground
 
         void SetLod(Spawned s, int lod)
         {
-            var pos = s.go.transform.position; var rot = s.go.transform.rotation; int clip = s.clip;
+            var pos = s.go.transform.position; var rot = s.go.transform.rotation; int clip = s.clip; double t = s.hasGraph ? s.playable.GetTime() : 0;
             if (s.hasGraph) { s.graph.Destroy(); s.hasGraph = false; }
-            Destroy(s.go); s.lod = lod; s.go = Make(s.asset, s.lod, pos, rot);
-            if (clip >= 0) PlayClip(s, clip);
+            Destroy(s.go); s.lod = lod; s.go = Make(s.asset, s.lod, pos, rot); s.tris = Tris(s.go);
+            if (s.culled) foreach (var r in s.go.GetComponentsInChildren<Renderer>()) r.enabled = false;
+            if (clip >= 0) { PlayClip(s, clip, false); if (s.hasGraph) s.playable.SetTime(t); }
+        }
+
+        int LodAt(PlaygroundAsset a, float d, int current)
+        {
+            int n = a.lods.Length, l = 0;
+            for (int i = 0; i < lodDist.Length && i < n - 1; i++) { float th = lodDist[i] * (current > i ? 0.9f : 1.1f); if (d > th) l = i + 1; }
+            return l;
+        }
+
+        void UpdateLodAndAnim()
+        {
+            if (cam == null) return;
+            Vector3 cp = cam.transform.position; float dt = Time.deltaTime; int swaps = 0;
+            foreach (var s in spawned)
+            {
+                if (!s.go) continue;
+                float d = Vector3.Distance(cp, s.go.transform.position);
+                bool cull = d > cullDist;
+                if (cull != s.culled) { s.culled = cull; foreach (var r in s.go.GetComponentsInChildren<Renderer>()) r.enabled = !cull; }
+                if (!s.culled && !s.pinned && swaps < 6)
+                {
+                    int want = lodMode == LodMode.Manual ? Mathf.Min(manualLod, s.asset.lods.Length - 1) : LodAt(s.asset, d, s.lod);
+                    if (want != s.lod) { SetLod(s, want); swaps++; }
+                }
+                if (s.hasGraph)
+                {
+                    // visual animation only: distant instances evaluate their pose less often (simulation and colliders are untouched)
+                    int every = d < 10f ? 1 : d < 25f ? 3 : 8;
+                    s.animAcc += dt; s.animFrame++;
+                    if (animOn && !s.culled && s.animFrame % every == 0) { s.graph.Evaluate(s.animAcc); s.animAcc = 0; }
+                    else if (!animOn || s.culled) s.animAcc = 0;
+                }
+            }
+        }
+
+        void RefreshStats()
+        {
+            int tris = 0, anim = 0, culled = 0; var lods = new int[4];
+            foreach (var s in spawned) { if (!s.go) continue; if (s.culled) { culled++; continue; } tris += s.tris; lods[Mathf.Min(s.lod, 3)]++; if (s.hasGraph && animOn) anim++; }
+            lodLine = "LOD0 " + lods[0] + "  LOD1 " + lods[1] + "  LOD2 " + lods[2] + "  LOD3 " + lods[3] + "  culled " + culled + "  mode " + lodMode + (lodMode == LodMode.Manual ? " (LOD" + manualLod + ")" : "");
+            var tmp = new float[ringN]; Array.Copy(ring, tmp, ringN); Array.Sort(tmp);
+            float p50 = ringN > 0 ? tmp[ringN / 2] : 0, p95 = ringN > 0 ? tmp[Mathf.Min(ringN - 1, (int)(ringN * 0.95f))] : 0, p99 = ringN > 0 ? tmp[Mathf.Min(ringN - 1, (int)(ringN * 0.99f))] : 0;
+            string cpuGpu = "CPU/GPU ms n/a";
+            try { FrameTimingManager.CaptureFrameTimings(); var ft = new FrameTiming[1]; if (FrameTimingManager.GetLatestTimings(1, ft) > 0 && (ft[0].cpuFrameTime > 0 || ft[0].gpuFrameTime > 0)) cpuGpu = "CPU " + ft[0].cpuFrameTime.ToString("0.0") + " ms  GPU " + ft[0].gpuFrameTime.ToString("0.0") + " ms"; } catch (Exception) { }
+            timingLine = "frame p50 " + p50.ToString("0.0") + "  p95 " + p95.ToString("0.0") + "  p99 " + p99.ToString("0.0") + " ms   " + cpuGpu + "   draw calls " + (drawCalls.Valid ? drawCalls.LastValue.ToString() : "n/a");
+            statsLine = "rendered tris " + tris + "  animated " + anim + "/" + spawned.Count + "  shadows " + (shadowsOn ? "on" : "off") + "  anim " + (animOn ? "on" : "off") + "  offscreen-anim " + (offscreenAnim ? "on" : "off") + "  collision " + (collisionOn ? "on" : "off");
         }
 
         void CycleLod(Spawned s)
         {
             if (s.asset.lods.Length < 2) { Say("Only one LOD staged"); return; }
-            SetLod(s, (s.lod + 1) % s.asset.lods.Length);
-            Say("LOD " + s.lod + " of " + (s.asset.lods.Length - 1) + "  (" + Tris(s.go) + " tris) - this one instance only");
+            s.pinned = true; SetLod(s, (s.lod + 1) % s.asset.lods.Length);
+            Say("LOD " + s.lod + " of " + (s.asset.lods.Length - 1) + "  (" + s.tris + " tris) - this instance only, pinned (M returns to auto)");
         }
 
-        // O: every spawned instance of the selected asset switches to the next LOD (so the frame-time effect of LODs is measurable); Shift+O: only the newest instance.
+        // O: forces every instance of the selected asset to the next LOD (manual global override, so the frame-time effect is measurable); Shift+O: only the newest instance. M = back to automatic.
         void CycleLodAll(Spawned last)
         {
             if (last.asset.lods.Length < 2) { Say("Only one LOD staged"); return; }
-            int next = (last.lod + 1) % last.asset.lods.Length; int n = 0;
-            foreach (var s in spawned) if (s.asset == last.asset) { SetLod(s, next); n++; }
-            Say("LOD " + next + " of " + (last.asset.lods.Length - 1) + " applied to " + n + " instances  (Shift+O: newest instance only)");
+            manualLod = (last.lod + 1) % last.asset.lods.Length; lodMode = LodMode.Manual; int n = 0;
+            foreach (var s in spawned) { s.pinned = false; if (s.asset == last.asset) { SetLod(s, manualLod); n++; } }
+            Say("Manual LOD " + manualLod + " of " + (last.asset.lods.Length - 1) + " on " + n + " instances (M: automatic, Shift+O: newest only)");
         }
 
         void StepClip(Spawned s, int d)
@@ -189,19 +259,19 @@ namespace ContainmentShift.Playground
             PlayClip(s, ((s.clip < 0 ? 0 : s.clip) + d + s.asset.clips.Length) % s.asset.clips.Length);
         }
 
-        void PlayClip(Spawned s, int idx)
+        void PlayClip(Spawned s, int idx, bool say = true)
         {
             var anim = s.go.GetComponentInChildren<Animator>();
             if (!anim) anim = s.go.AddComponent<Animator>(); // the FBX importer gave no Animator; clips bind by bone path relative to the model root
             anim.applyRootMotion = false; anim.runtimeAnimatorController = null;
             if (s.hasGraph) s.graph.Destroy();
             s.graph = PlayableGraph.Create("pg-" + s.asset.id);
-            s.graph.SetTimeUpdateMode(DirectorUpdateMode.GameTime);
+            s.graph.SetTimeUpdateMode(DirectorUpdateMode.Manual); // evaluated from UpdateLodAndAnim so distant instances can be throttled
             var output = AnimationPlayableOutput.Create(s.graph, "anim", anim);
             s.playable = AnimationClipPlayable.Create(s.graph, s.asset.clips[idx]);
             s.playable.SetSpeed(paused ? 0 : speed);
             output.SetSourcePlayable(s.playable); s.graph.Play(); s.hasGraph = true; s.clip = idx;
-            Say("Clip: " + s.asset.clips[idx].name + "  (" + s.asset.clips[idx].length.ToString("0.0") + " s)");
+            if (say) Say("Clip: " + s.asset.clips[idx].name + "  (" + s.asset.clips[idx].length.ToString("0.0") + " s)");
         }
 
         static int Tris(GameObject go)
@@ -272,15 +342,17 @@ namespace ContainmentShift.Playground
             if (catalog == null) return;
             var st = new GUIStyle(GUI.skin.label) { fontSize = 14, richText = true };
             st.normal.textColor = Color.white;
-            float ms = Avg(); int tris = 0; foreach (var s in spawned) if (s.go) tris += Tris(s.go);
+            float ms = Avg();
             string a = catalog.assets.Length > 0 ? catalog.assets[sel].displayName + " [" + catalog.assets[sel].status + "]" : "(no assets staged)";
             string warn = catalog.assets.Length > 0 && !string.IsNullOrEmpty(catalog.assets[sel].warnings) ? "\n<color=#ff6b5b>VALIDATION FAILURES: " + catalog.assets[sel].warnings + "</color>" : "";
             string clip = spawned.Count > 0 && spawned[spawned.Count - 1].clip >= 0 ? spawned[spawned.Count - 1].asset.clips[spawned[spawned.Count - 1].clip].name : "-";
-            GUI.Label(new Rect(10, 6, 900, 120), "<b>" + catalog.areaNames[area] + "</b> | lighting " + LightNames[lighting] + " | selected: " + a + warn +
-                "\n" + (1000f / Mathf.Max(ms, 0.01f)).ToString("0") + " fps (" + ms.ToString("0.0") + " ms avg, MEASURED)  mem " + (Profiler.GetTotalAllocatedMemoryLong() / 1048576) + " MB  instances " + spawned.Count + "  tris " + tris + "  clip " + clip + (paused ? " (paused)" : "") + " x" + speed.ToString("0.00"), st);
+            GUI.Label(new Rect(10, 26, 900, 160), "<b>" + catalog.areaNames[area] + "</b> | lighting " + LightNames[lighting] + " | selected: " + a + warn +
+                "\n" + (1000f / Mathf.Max(ms, 0.01f)).ToString("0") + " fps (" + ms.ToString("0.0") + " ms avg, MEASURED)  mem " + (Profiler.GetTotalAllocatedMemoryLong() / 1048576) + " MB  instances " + spawned.Count + "  clip " + clip + (paused ? " (paused)" : "") + " x" + speed.ToString("0.00") + "\n" + statsLine + "\n" + lodLine + "\n" + timingLine, st);
+            var vs = new GUIStyle(GUI.skin.label) { fontSize = 16, alignment = TextAnchor.UpperCenter, fontStyle = FontStyle.Bold }; vs.normal.textColor = new Color(1f, 0.9f, 0.2f);
+            GUI.Label(new Rect(Screen.width / 2 - 300, 4, 600, 24), "BUILD " + Version + "  |  " + (catalog.buildInfo ?? "").Split('\n')[0], vs);
             if (Time.time < toastUntil) GUI.Label(new Rect(10, Screen.height - 36, 900, 30), "<b>" + toast + "</b>", st);
             if (showHelp && !autoshot)
-                GUI.Box(new Rect(Screen.width - 380, 10, 370, 330), "CONTROLS (Tab hides)\nWASD move  Mouse look  Shift sprint  Space jump\nF flashlight   E push objects\n[ ]  choose asset    G spawn    N spawn x10    X remove    C clear\n, .  previous/next animation    P pause    - =  speed\nO next LOD (all)  Shift+O one    L lighting    1-6 areas    R reset position\n1 Inspection studio  2 Industrial corridor  3 Dark chamber\n4 Animation stage    5 Physics area    6 Lab (CS-R0001)\n\n" + catalog.buildInfo + "\nBrowser/Blender views are not Unity validation.");
+                GUI.Box(new Rect(Screen.width - 380, 30, 370, 380), "CONTROLS (Tab hides)\nWASD move  Mouse look  Shift sprint  Space jump\nF flashlight   E push objects\n[ ]  choose asset    G spawn    N spawn x10    X remove    C clear\n, .  previous/next animation    P pause    - =  speed\nO force LOD (all)  Shift+O one  M auto LOD\nH shadows  K animation  B offscreen anim  J collision\nL lighting    1-6 areas    R reset position\n1 Inspection studio  2 Industrial corridor  3 Dark chamber\n4 Animation stage    5 Physics area    6 Lab (CS-R0001)\n\n" + catalog.buildInfo + "\nBrowser/Blender views are not Unity validation.");
         }
     }
 }
