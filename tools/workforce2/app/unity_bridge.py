@@ -28,8 +28,9 @@ def lod_maps(folder, prefix, n_lods, legacy_base=None):
             f = folder / ("%s_LOD%d_%s.png" % (prefix, i, k))
             if not f.exists() and i == 0 and legacy_base and k == "basecolor" and (folder / (legacy_base + "_basecolor.png")).exists(): f = folder / (legacy_base + "_basecolor.png")
             if f.exists(): m[k] = f.name; files.append(f)
-        orm = folder / ("%s_LOD%d_orm.png" % (prefix, i))
-        if orm.exists():
+        orm = folder / ("%s_LOD%d_orm.png" % (prefix, i)); msf = folder / ("%s_LOD%d_metallic_smoothness.png" % (prefix, i))
+        if msf.exists(): m["metallic_smoothness"] = msf.name; files.append(msf)   # written by refine.py (no PIL needed)
+        elif orm.exists():
             try:
                 from PIL import Image
                 r, g, b = Image.open(orm).convert("RGB").split()

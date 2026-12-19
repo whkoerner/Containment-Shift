@@ -340,6 +340,9 @@ def bake_maps(high, low, attr, size, outdir, name, rep, margin_px):
             orm = _np.stack([A, rough, _np.zeros_like(A), _np.ones_like(A)], -1).astype(_np.float32)
             om = bpy.data.images.new(name + "_orm", size, size, alpha=False); om.colorspace_settings.name = "Non-Color"; om.pixels = orm.ravel().tolist()
             po = os.path.join(outdir, name + "_orm.png"); om.filepath_raw = po; om.file_format = "PNG"; om.save()
+            msa = _np.stack([orm[..., 2], orm[..., 2], orm[..., 2], 1.0 - orm[..., 1]], -1).astype(_np.float32)   # Unity: R=metallic, A=smoothness
+            mi = bpy.data.images.new(name + "_metallic_smoothness", size, size, alpha=True); mi.colorspace_settings.name = "Non-Color"; mi.alpha_mode = "STRAIGHT"; mi.pixels = msa.ravel().tolist()
+            mi.filepath_raw = os.path.join(outdir, name + "_metallic_smoothness.png"); mi.file_format = "PNG"; mi.save()
             rep.setdefault("pbr_extra", {})[name] = {"ao": os.path.basename(pa), "orm": os.path.basename(po), "orm_channels": "R=AO(baked from source), G=roughness(HEURISTIC from albedo luminance and AO, not measured), B=metallic(0, organic, not measured)", "emission": "not generated: generator output has no emissive data"}
         except Exception as ex:
             rep.setdefault("pbr_extra_errors", []).append(repr(ex)[:200])
