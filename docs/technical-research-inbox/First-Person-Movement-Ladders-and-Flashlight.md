@@ -1,0 +1,17 @@
+# First-person movement, ladders and flashlight
+Owner-supplied candidate research; condensed, uncompiled and untested.
+
+## HorrorPlayerController.cs
+NGO NetworkBehaviour requiring CharacterController. Owner-only input; camera pivot pitch clamped ±85 degrees, mouse sensitivity 2, root yaw. Walk 4.2m/s, sprint 7.2m/s, jump height 1.1m, gravity -18m/s². Stamina max 100, drain 25/s, regenerate 15/s, exhaustion recovery threshold 25%. Normalize horizontal input; grounded downward velocity -2; apply movement and gravity. Track departure from ground and landing height; safe fall 7.5m, damage round((fallDistance-7.5)*8) above threshold, client requests damage via ServerRpc; landing noise radius 18m priority 2. Walking noise 5m, sprint noise 13m, priority 1; step timer .5s, sprint advances timer 1.6x. Ladder tag trigger enables climbing, vertical speed 3.8m/s, horizontal half speed, reset fall tracking and velocity; jump exits ladder with upward velocity 4. OnNetworkSpawn caches controller and health, initializes stamina and locks owner cursor.
+
+## PlayerFlashlight.cs
+NGO NetworkBehaviour requiring Light. Max battery 100, drain 1.2/s, low threshold 20, sway interpolation 14. Owner-writable NetworkVariable<bool> isLightOn=true. OnNetworkSpawn caches light/intensity, initializes local battery, applies and subscribes to light state. Parent rotation interpolates toward camera target; owner F toggles light, drains battery, below threshold random 15% chance each frame of intensity .2x base; empty battery switches off. RechargeBattery owner-only, clamps to max and restores intensity. Candidate spot angle 55 degrees, range 22m, soft shadows. Ladder trigger boxes and player root with NetworkObject, CharacterController and health. Referenced hierarchy SVG not supplied.
+
+## Review and integration
+- Extend existing Annex movement/session controls, input bindings and PlayerToolController rather than introduce competing controllers. Preserve Escape/menu suppression, grab and networking contracts. F conflicts with earlier pickup binding.
+- Owner-only movement is not automatically authoritative; validate movement, stamina, ladder eligibility and fall damage on server using trusted movement history. Never trust client-reported damage. Track apex/landing, teleport resets, ladder transitions and grounded state robustly. Use authored ladder axes, attachment and exit clearance, overlapping trigger handling and jump-off cooldown.
+- Emit authoritative footsteps based on actual displacement, surface and movement state; local static events do not reach server. Avoid noise while blocked or paused.
+- Server owns battery, recharge inventory transactions and gameplay light state; replicate battery for HUD, late join and upgrades. Use owned camera references and existing flashlight/volumetric presentation. Avoid competing parent rotation writers; verify remote aim synchronization.
+- Low battery flicker is frame-rate dependent and potentially uncomfortable; use bounded timed flicker with accessibility options and restore intensity on toggle/recharge. Lightning integration is proposed, not implemented.
+- Candidate Studio assets: ladder modules with climb anchors, flashlight pivot and beam socket, battery pickup and bodycam mounts.
+- Test two-player movement, session pause/resume, stairs, ladders, fall damage, stamina, noise, battery, death/revive, late join and solo tower traversal. No production changes or tests; full scripts not archived verbatim.
