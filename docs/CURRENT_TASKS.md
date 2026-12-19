@@ -12,3 +12,6 @@
 | 5 | P03/P04, after the mechanism and creative approval. | Turn the routing choice into one forecast surge, consequence and extraction. Ask two players to explain the alarm, their decision and why they would replay. Use their observations to prioritize the next iteration. |
 
 Hold full template migration, procedural breadth, voice, Steam, new workforce infrastructure and purchases until a measured blocker or accepted milestone needs them. Review the stacked PRs individually and port the narrow QA harness with provenance before relying on it as a shared gate.
+
+## New career/endgame lane — owner-approved direction
+P06-M02-T01–T05 in the canonical task catalog are PLANNED. Unassigned; proposed gameplay lead/Astra with Sol QA and Claude asset support after coordination. First ready independent task: T01 ledger/run model and T02 bounded casino prototype, using the live #31 lifecycle on a separate branch. This does not replace the current field acceptance gate. See [career/casino design](design/CAREER_CASINO_ROGUELIKE.md). No paid dependencies, no claimed runtime results.

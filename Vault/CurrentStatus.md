@@ -180,3 +180,6 @@ P01-M04-T03 follow-on. Source candidate [`a7e5e75`](https://github.com/whkoerner
 ## December 19 · SOL gameplay backbone checkpoint
 
 [Draft #31](https://github.com/whkoerner/Containment-Shift/pull/31) extends Astra’s first-person Pump Annex #24 from `727456dc066127ce76f745612f182e40f8cec5e2`. The candidate adds an entry-lock preparation phase, a six-minute active window, failure and extraction summaries, a shared Flux bank, a cooperative three-shift quota and an in-place reset. See [[Handoffs/Sol-Gameplay-Backbone]] for tests, known limits and assignments.
+
+## December 19 · New career/endgame design direction
+Owner approved adding [[CareerCasinoRoguelike]] now. Recorded on a docs-only branch from PR #32 at `dc629a7d9ce568b6d1433087d5d1eb6bf4001e94`; D-017, P06-M02-T01–T05. Status: design recorded, gameplay work unassigned and not started. Next action: claim the small career/ledger and casino transaction prototype against the live #31 lifecycle, coordinate ownership, and keep current field/Studio assignments intact. No tests or builds claimed for this documentation change.

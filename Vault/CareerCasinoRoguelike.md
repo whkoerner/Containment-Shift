@@ -1,0 +1,3 @@
+# Career, casino and roguelike progression
+
+Owner approved inclusion on 2026-12-19. See the [design supplement](../docs/design/CAREER_CASINO_ROGUELIKE.md) for the source-of-truth feature scope, open decisions and acceptance. See D-017 and P06-M02-T01–T05. Survive shifts, save for a car/motorcycle/truck, risk the vehicle money at a casino before buying, one optional limb-sacrifice retry on loss, then drive around a small town after victory. Solo and endless are roguelike modes. Existing engineering and co-op remain intact. Implementation is queued, not started. No agent is assigned without coordination. $0 additional software cost.
