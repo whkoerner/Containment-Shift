@@ -1522,7 +1522,10 @@ def post_routes(path, b):
         prov = {"skintokens": "Install-SkinTokens.ps1"}
         if b.get("provider") not in prov: raise ValueError("unknown provider (allowed: %s)" % ", ".join(prov))
         if b.get("confirm") is not True: raise ValueError("confirm the install (large download, isolated environment, MIT-licensed)")
-        pid = spawn_logged(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", str(WF / prov[b["provider"]])], "studio-spawn-provider-%s.log" % b["provider"])
+        script = prov[b["provider"]]
+        if b.get("action") == "benchmark": script = {"skintokens": "Run-SkinTokensBench.ps1"}[b["provider"]]
+        elif b.get("action") not in (None, "install"): raise ValueError("action must be install or benchmark")
+        pid = spawn_logged(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", str(WF / script)], "studio-spawn-provider-%s.log" % b["provider"])
         return {"started": True, "pid": pid, "log": "reports/%s-install.txt" % b["provider"], "status": "/api/providers/status?provider=%s" % b["provider"]}
     if path == "/api/studio/restart":
         pid = spawn_logged(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", str(WF / "Restart-Studio.ps1")], "studio-spawn-restart.log")
