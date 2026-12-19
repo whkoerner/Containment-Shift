@@ -47,15 +47,29 @@ def local_opener():
     return urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())   # localhost only, never a proxy
 
 
-def ask(cfg, model, messages):
-    body = {"model": model, "stream": False, "format": EDIT_SCHEMA, "keep_alive": "10m", "messages": messages,
-            "options": {"num_ctx": cfg["num_ctx"], "temperature": cfg["temperature"]}}
+class ModelOutputError(Exception):
+    def __init__(self, stats, msg): super().__init__(msg); self.stats = stats
+
+
+def parse_response(res, seconds):
+    """Ollama /api/chat result -> (parsed JSON, stats). Raises ModelOutputError with diagnostics (done_reason, thinking/content sizes)."""
+    msg = res.get("message") or {}; content = (msg.get("content") or "").strip(); thinking = msg.get("thinking") or ""
+    stats = {"seconds": seconds, "eval_tokens": res.get("eval_count"), "prompt_tokens": res.get("prompt_eval_count"), "done_reason": res.get("done_reason"),
+             "thinking_chars": len(thinking), "content_chars": len(content),
+             "tok_per_s": round(res["eval_count"] / (res["eval_duration"] / 1e9), 1) if res.get("eval_duration") and res.get("eval_count") else None}
+    if not content: raise ModelOutputError(stats, "empty answer (done_reason=%s, thinking %d chars)" % (stats["done_reason"], len(thinking)))
+    try: return json.loads(content), stats
+    except ValueError: raise ModelOutputError(stats, "answer is not JSON: %r" % content[:200])
+
+
+def ask(cfg, model, messages, opts=None):
+    opts = opts or {}; body = {"model": model, "stream": False, "format": EDIT_SCHEMA, "keep_alive": "10m", "messages": messages,
+                               "options": {"num_ctx": opts.get("num_ctx", cfg["num_ctx"]), "temperature": cfg["temperature"]}}
+    if opts.get("think") is not None: body["think"] = opts["think"]
     req = urllib.request.Request(cfg["ollama_url"].rstrip("/") + "/api/chat", json.dumps(body).encode(), {"Content-Type": "application/json"})
     t = time.time()
     with local_opener().open(req, timeout=cfg["call_timeout_s"]) as r: res = json.loads(r.read())
-    stats = {"seconds": round(time.time() - t, 1), "eval_tokens": res.get("eval_count"), "prompt_tokens": res.get("prompt_eval_count"),
-             "tok_per_s": round(res["eval_count"] / (res["eval_duration"] / 1e9), 1) if res.get("eval_duration") else None}
-    return json.loads(res["message"]["content"]), stats
+    return parse_response(res, round(time.time() - t, 1))
 
 
 def model_server(cfg, model, rep):
@@ -170,7 +184,13 @@ def attempt_task(cfg, root, repo, base, task, model, rep, ask_fn, deadline):
             if time.time() > deadline or (root / "STOP").exists(): run["result"] = "stopped while paused: " + why; rep.save(); return run
         git(wt, "checkout", "HEAD", "--", *task["allowed_files"]); restore_trusted(task, wt)
         msgs, used = prompt(task, wt, kdb, feedback); a = {"n": n, "knowledge": used}; run["attempts"].append(a); rep.ev("%s %s attempt %d: asking model" % (task["id"], model, n))
-        try: out, stats = ask_fn(cfg, model, msgs); a["model"] = stats; a["analysis"] = str(out.get("analysis", ""))[:1500]
+        opts = run.setdefault("model_opts", {"num_ctx": cfg["num_ctx"], "think": cfg.get("think")}); a["opts"] = dict(opts)
+        try: out, stats = ask_fn(cfg, model, msgs, opts); a["model"] = stats; a["analysis"] = str(out.get("analysis", ""))[:1500]
+        except ModelOutputError as e:   # the model answered but unusably: adapt this model's options, then retry
+            a["model"] = e.stats; a["error"] = str(e); st = e.stats
+            if st.get("done_reason") == "length" and opts["num_ctx"] < 32768: opts["num_ctx"] = min(32768, opts["num_ctx"] * 2); a["adapted"] = "num_ctx -> %d" % opts["num_ctx"]
+            elif opts.get("think") is not False: opts["think"] = False; a["adapted"] = "think -> false"
+            rep.ev("  unusable answer: %s; %s" % (str(e)[:140], a.get("adapted", "no further adaptation"))); rep.save(); feedback = feedback; continue
         except Exception as e:
             a["error"] = "model call failed: %r" % e; rep.ev("  " + a["error"][:200]); rep.save()
             if ask_fn is ask:

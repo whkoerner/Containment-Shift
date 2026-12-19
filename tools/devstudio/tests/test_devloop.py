@@ -49,3 +49,13 @@ class K(unittest.TestCase):
         import knowledge; db = pathlib.Path(tempfile.mkdtemp()) / "k.db"; knowledge.build(HERE.parents[1], db)
         r = knowledge.query(db, "AO darker on lower LODs bake", k=4, budget=3000)
         self.assertTrue(r and r[0]["path"].endswith("R-0002-source-ao-transfer.md"), [x["path"] for x in r]); self.assertLessEqual(sum(len(x["text"]) for x in r), 3000)
+
+
+class P(unittest.TestCase):
+    def test_parse_response_diagnoses_empty_and_thinking(self):
+        with self.assertRaises(devloop.ModelOutputError) as c:
+            devloop.parse_response({"message": {"content": "", "thinking": "x" * 500}, "done_reason": "length", "eval_count": 9000}, 400.0)
+        self.assertEqual(c.exception.stats["done_reason"], "length"); self.assertEqual(c.exception.stats["thinking_chars"], 500)
+        with self.assertRaises(devloop.ModelOutputError): devloop.parse_response({"message": {"content": "not json"}}, 1.0)
+        out, st = devloop.parse_response({"message": {"content": '{"analysis": "a", "edits": []}'}, "eval_count": 10, "eval_duration": 1e9}, 1.0)
+        self.assertEqual(out["analysis"], "a"); self.assertEqual(st["tok_per_s"], 10.0)
