@@ -4,17 +4,18 @@ Astra contract: 1 m grid, walkable top at deck elevation, 0.20 m slab below, 1.8
 equipment_queue assets assembled by infra.py. Authoritative runtime logic stays with Astra."""
 import json, math, sys, os
 def layout(seed=1):
-    """deterministic layout: ground hall (L-shaped = 2 decks), mezzanine, catwalk bridge, 2 stair flights, second route via ladder-free ramp-less loop."""
-    r = (seed * 2654435761) % 997 / 997.0
-    h2 = 3.0 + round(r * 2) * 0.5     # upper level 3.0..4.0 m in 0.5 steps
-    decks = [{"id": "hall_a", "rect": [0, 0, 14, 11], "elev": 0.0}, {"id": "hall_b", "rect": [0, 11, 6, 19], "elev": 0.0},
-             {"id": "mezz", "rect": [8, 0, 14, 5], "elev": h2, "railings": ["N", "S", "E"]},
-             {"id": "catwalk", "rect": [6, 4, 8, 5.2], "elev": h2, "railings": ["N", "S"]},
-             {"id": "gallery", "rect": [0, 4, 6, 8], "elev": h2, "railings": ["N", "W", "S"]}]
-    steps = int(round(h2 / 0.18)); run = steps * 0.28
-    stairs = [{"id": "stair_1", "from_deck": "hall_a", "to_deck": "mezz", "x": 11, "z": 5.0, "width": 1.2, "dir": "+Z_down", "elev0": 0.0, "elev1": h2, "steps": steps, "run": run},
-              {"id": "stair_2", "from_deck": "hall_b", "to_deck": "gallery", "x": 1.0, "z": 8.0, "width": 1.2, "dir": "+Z_down", "elev0": 0.0, "elev1": h2, "steps": steps, "run": run}]
-    return {"seed": seed, "decks": decks, "stairs": stairs, "upper_elev": h2}
+    """deterministic, genuinely varying layout from the seed: hall width, upper elevation (3.0/3.5/4.0), mezzanine width, west wing width, catwalk length, hall depth (from stair run)."""
+    import random
+    r = random.Random(seed * 7919 + 13); W = r.choice([14, 16, 18]); h2 = r.choice([3.0, 3.5, 4.0]); mz_w = r.choice([5, 6, 7]); hb_w = r.choice([5, 6, 8]); gal_d = r.choice([4, 5])
+    steps = int(round(h2 / 0.18)); run = round(steps * 0.28, 3); D = max(11, int(math.ceil(5 + run + 0.5))); mz_x0 = W - mz_w
+    decks = [{"id": "hall_a", "rect": [0, 0, W, D], "elev": 0.0}, {"id": "hall_b", "rect": [0, D, hb_w, D + 8], "elev": 0.0},
+             {"id": "mezz", "rect": [mz_x0, 0, W, 5], "elev": h2, "railings": ["N", "S", "E"]},
+             {"id": "catwalk", "rect": [hb_w, 4, mz_x0, 5.2], "elev": h2, "railings": ["N", "S"]},
+             {"id": "gallery", "rect": [0, 4, hb_w, 4 + gal_d], "elev": h2, "railings": ["N", "W", "S"]}]
+    gz = 4 + gal_d
+    stairs = [{"id": "stair_1", "from_deck": "hall_a", "to_deck": "mezz", "x": W - 3, "z": 5.0, "width": 1.2, "dir": "+Z_down", "elev0": 0.0, "elev1": h2, "steps": steps, "run": run},
+              {"id": "stair_2", "from_deck": "hall_b", "to_deck": "gallery", "x": 1.0, "z": float(gz), "width": 1.2, "dir": "+Z_down", "elev0": 0.0, "elev1": h2, "steps": steps, "run": run}]
+    return {"seed": seed, "decks": decks, "stairs": stairs, "upper_elev": h2, "plan": {"hall_w": W, "hall_d": D, "mezz_w": mz_w, "west_wing_w": hb_w, "gallery_d": gal_d}}
 def validate_layout(L):
     chk = []; add = lambda n, ok, d="": chk.append({"name": n, "pass": bool(ok), "detail": d})
     D = {d["id"]: d for d in L["decks"]}
@@ -47,6 +48,14 @@ def validate_layout(L):
     add("alternative_route_to_mezz_without_stair_1", "mezz" in seen2, "")
     add("irregular_plan_nonrectangular", len({tuple(d["rect"]) for d in L["decks"]}) >= 4, "")
     return {"checks": chk, "pass": all(c["pass"] for c in chk)}
+def topdown_svg(L, path):
+    xs = [d["rect"][2] for d in L["decks"]]; zs = [d["rect"][3] for d in L["decks"]]; k = 30; Wd, Hd = max(xs) * k + 20, max(zs) * k + 20
+    col = lambda e: "#8a8f96" if e == 0 else "#c9a227"; o = ['<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" style="background:#111">' % (Wd, Hd)]
+    for d in sorted(L["decks"], key=lambda d: d["elev"]):
+        x0, z0, x1, z1 = d["rect"]; o.append('<rect x="%g" y="%g" width="%g" height="%g" fill="%s" fill-opacity="0.75" stroke="#fff"/><text x="%g" y="%g" fill="#000" font-size="11">%s (%.1f m)</text>' % (x0*k+10, z0*k+10, (x1-x0)*k, (z1-z0)*k, col(d["elev"]), x0*k+14, z0*k+24, d["id"], d["elev"]))
+    for s_ in L["stairs"]:
+        o.append('<rect x="%g" y="%g" width="%g" height="%g" fill="#e55" fill-opacity="0.7" stroke="#fff"/><text x="%g" y="%g" fill="#fff" font-size="10">%s</text>' % (s_["x"]*k+10, s_["z"]*k+10, s_["width"]*k, s_["run"]*k, s_["x"]*k+12, s_["z"]*k+24, s_["id"]))
+    o.append("</svg>"); open(path, "w").write("".join(o))
 def build(L, outdir):
     import bpy, bmesh
     from mathutils import Vector
@@ -88,4 +97,4 @@ if __name__ == "__main__":
     a = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]; seed = int(a[0]); out = a[1]; L = layout(seed); V = validate_layout(L)
     print("LAYOUT_JSON", json.dumps({"pass": V["pass"], "failed": [c["name"] for c in V["checks"] if not c["pass"]]}))
     if V["pass"]:
-        m = build(L, out); m["layout_validation"] = V; json.dump(m, open(os.path.join(out, "CS-R0002.environment.json"), "w"), indent=1); print("ENV_JSON", m["tris_est"])
+        m = build(L, out); m["layout_validation"] = V; topdown_svg(L, os.path.join(out, "CS-R0002_topdown.svg")); json.dump(m, open(os.path.join(out, "CS-R0002.environment.json"), "w"), indent=1); print("ENV_JSON", m["tris_est"])

@@ -377,6 +377,9 @@ class Worker:
         self.db.set(tid, outdir=str(out))
         self.log("task %d: %s r%s (%s)" % (tid, c["id"], c["revision"], reason))
         cfg, llm = self.cfg, self.llm
+        import equipment_stage
+        if equipment_stage.handles(c):
+            return equipment_stage.produce(self, t, c, out, reason, t_start)   # deterministic category route: tools/mechanical/infrastructure/environments bypass creature rigging + image-to-3D
         models = cfg["models"]; cid = c["id"]
         n_var = max(1, min(int(c.get("candidate_variants") or cfg.get("candidate_variants", 3)), 6))
         dims = c.get("dimensions_m") or {}

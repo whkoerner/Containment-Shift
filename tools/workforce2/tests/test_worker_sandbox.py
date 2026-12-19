@@ -80,6 +80,19 @@ class T(unittest.TestCase):
         rows = {r["concept_id"]: r for r in w.db.all()}
         self.assertEqual(rows["TEST-BAD"]["state"], "failed"); self.assertEqual(rows["TEST-OK"]["state"], "awaiting_review")
 
+    def test_equipment_route_fresh_submission(self):
+        """a fresh written request routes through the worker to the deterministic equipment generator (no LLM call, no creature rigging) and lands in awaiting_review."""
+        cr = self.cfg["concepts_root"]
+        for cid, cat, desc in (("EQ-WRENCH", "tool", "Create a functional 24 mm repair wrench."), ("EQ-VALVE", "mechanical", "A DN100 industrial valve with a rotating handle.")):
+            d = mk_concept(cr, cid, 1, category=cat, disposable_test=True, dimensions_m=None); (d / "description.md").write_text(desc)
+        w = self.W([]); w.run(once=True)
+        rows = {r["concept_id"]: r for r in w.db.all()}
+        for cid in ("EQ-WRENCH", "EQ-VALVE"):
+            self.assertEqual(rows[cid]["state"], "awaiting_review", rows[cid]["error"])
+            rec = json.load(open(pathlib.Path(rows[cid]["result"]["dir"] if isinstance(rows[cid]["result"], dict) else json.loads(rows[cid]["result"])["dir"]) / "asset_record.json"))
+            self.assertTrue(rec["candidates"][0]["valid"]); self.assertFalse(rec["maturity"]["production_ready"]); self.assertIn("creature rigging bypassed", rec["rigging"])
+
+
 class TF(unittest.TestCase):
     def test_autofit_hits_target(self):
         import gen
