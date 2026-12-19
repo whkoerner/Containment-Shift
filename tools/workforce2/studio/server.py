@@ -19,7 +19,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 STUDIO = pathlib.Path(__file__).resolve().parent
 WF = STUDIO.parent
 sys.path.insert(0, str(WF / "app")); sys.path.insert(0, str(WF / "blender"))
-import concepts, assetmgmt, dimparse, rigmodules, wfdb, supervisor  # noqa: E402
+import concepts, assetmgmt, dimparse, rigmodules, expbuild, wfdb, supervisor  # noqa: E402
 from worker import pid_alive, gpu_stats, ram_free_mb  # noqa: E402  (pure functions; importing does not start a worker)
 import hybrid  # noqa: E402
 import comfy  # noqa: E402
@@ -1249,6 +1249,7 @@ def unity_status():
         try: m = json.loads(bj.read_text(encoding="utf-8-sig"))
         except Exception: pass
         out["builds"].append({"dir": str(d), "exe": (d / "ContainmentShift.exe").exists(), "kind": m.get("kind"), "branch": m.get("branch"), "commit": m.get("commit"), "built": m.get("built"), "validation": m.get("validation")})
+    out["experimental"] = {"branch": expbuild.BRANCH, "method": expbuild.METHOD, "builds": expbuild.list_builds(ws_ / "Builds", rep)}
     pb = ws_ / "Playground" / "build"
     if (pb / "AssetPlayground.exe").exists():
         try: out["playground"] = json.loads((pb / "build.json").read_text(encoding="utf-8-sig"))
@@ -1515,6 +1516,17 @@ def post_routes(path, b):
     if path == "/api/unity/build_game":
         pid = spawn_logged(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", str(WF / "Unity-Build.ps1"), "-Name", b.get("name", "baseline"), "-Branch", b.get("branch", "fix/annex-session-controls"), "-Inner"], "studio-spawn-game.log")
         return {"started": True, "pid": pid}
+    if path == "/api/unity/build_experimental":  # explicit opt-in; never the default; read-only fetch of Astra's branch into Studio's own isolated clone
+        if b.get("confirm") is not True: raise ValueError("confirm the experimental build (branch %s, not the stable game)" % expbuild.BRANCH)
+        if worker_state()["state"] == "running" and b.get("while_worker_running") is not True:
+            raise ValueError("the production worker is running; the experimental build would compete with it for the GPU/CPU. Pause the worker or wait (production keeps priority).")
+        name = expbuild.new_name(); pid = spawn_logged(expbuild.build_args(WF / "Unity-Build.ps1", name), "studio-spawn-experimental.log")
+        return {"started": True, "pid": pid, "name": name, "branch": expbuild.BRANCH, "note": "Experimental build of %s started (about 3+ minutes). It does not change the stable game; status in /api/unity." % expbuild.BRANCH}
+    if path == "/api/unity/play_experimental":  # full-SHA check before launch
+        ws_ = pathlib.Path(os.path.expanduser("~")) / "Desktop" / "Containment Shift"
+        exe, sha = expbuild.check_launch(ws_ / "Builds", WF / "reports" / "unity", b.get("dir", ""), b.get("sha"))
+        if os.name == "nt": subprocess.Popen([str(exe)], cwd=str(exe.parent))
+        return {"launched": str(exe), "commit": sha, "kind": "experimental", "branch": expbuild.BRANCH}
     if path in ("/api/unity/play", "/api/unity/open_playground", "/api/unity/open_project"):
         ws_ = pathlib.Path(os.path.expanduser("~")) / "Desktop" / "Containment Shift"; tools_ = ws_ / "_tools"
         tgt = {"/api/unity/play": tools_ / "Play-Latest.cmd", "/api/unity/open_playground": ws_ / "Playground" / "build" / "AssetPlayground.exe", "/api/unity/open_project": tools_ / "Open-Unity-Project.cmd"}[path]
