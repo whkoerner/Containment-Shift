@@ -40,10 +40,10 @@ Bulk asset production stays **paused** until the P0 quality gates pass. Targeted
 | 5 | Version history, before/after views, rollback, UI controls | PART | Versioned folders exist. No Studio UI, no comparison view. |
 | 6 | Professional asset acquisition planner | PART | 16 CC0 Poly Haven assets with license records. No planner, no ambientCG/Kenney/Quaternius. |
 | 7 | Semantic PBR material profiles | NOT | Roughness is still derived heuristically from albedo. |
-| 8 | Vault domains + agent working memory | PART | One vault (this). No domain split or per-agent memory files yet. |
-| 9 | Lightweight retrieval (FTS5 etc.) | NOT | |
+| 8 | Vault domains + agent working memory | PART | One vault. `Vault/Agents/` holds non-authoritative working memory (Claude, Ollama developer). No domain split yet. |
+| 9 | Lightweight retrieval (FTS5 etc.) | IMP | `tools/devstudio/knowledge.py`: FTS5/BM25 over Vault, docs and recipes, recipes boosted, bounded budget, term-frequency fallback without FTS5. Used by every developer prompt (LOCAL). Not benchmarked for retrieval accuracy yet. |
 | 10 | Controlled internet research for Ollama | NOT | |
-| 11 | Technical recipe library | NOT | Candidate first recipes: quadric decimation, high-poly AO transfer, per-LOD materials. All are verified tonight. |
+| 11 | Technical recipe library | PART | Format defined (`tools/devstudio/recipes/README.md`, all required fields). R-0001 quadric LOD decimation, R-0002 source-AO transfer, R-0003 per-LOD materials, all production-validated tonight. |
 | 12 | Deterministic capability interfaces + registry | PART | Trusted generators/refine/rig scripts and the provider registry exist. No unified capability registry. |
 | 13 | Structured production specifications | PART | Worker JSON-schema specs, equipment schema. Not Pydantic, not across all categories. |
 | 14 | Capability-based planner | NOT | |
@@ -53,11 +53,11 @@ Bulk asset production stays **paused** until the P0 quality gates pass. Targeted
 | 27 | Explicit job states, persistence, resume | IMP-U | Pipeline stages, evidence-on-resume, crash-at-final-attempt fails. Astra's probe passes (SANDBOX). Open: two queue connections can both read the same pending task. Claim atomicity needs a test. |
 | 28 | Pre-execution validation + bounded repair | PART | Stage strategies, bounded retries. No failure knowledge base. |
 | 29 | Regression tests + golden assets | PART | 19 modules pass (SANDBOX). No golden-asset set. |
-| 30 | Separate Game Development Studio | NOT | See P3. Astra's isolated Ollama test-authoring trial (#21) is the closest prior work. Reuse it rather than duplicate it. |
-| 31 | Local reasoning model benchmark | PART | qwen3.5:9b measured for Blender tool use (weak at code). No engineering-task benchmark. Hardware: Core Ultra 9 275HX, 31.4 GB RAM, RTX 5070 Ti 12 GB. |
-| 32-36 | Engineering loop, overnight backlog, git isolation, overnight mode, morning report | NOT / PART | Asset worker has overnight limits (thermal/RAM/disk pause, max hours). Nothing yet for code tasks. |
+| 30 | Separate Game Development Studio | PART | v1 loop, no UI: `tools/devstudio` (isolated clone/worktree, approved backlog, acceptance-first, allow-listed edits, fixed tests, bounded repair, commit only, resource pauses, STOP, morning report). Reuses the safety ideas of Astra's #21. LOCAL run 1: qwen2.5-coder:14b PASSED T001 autonomously. |
+| 31 | Local reasoning model benchmark | PART | The developer runs each task per model (qwen2.5-coder:14b, gemma4:26b, qwen3.5:9b) on real repo tasks. Results in [[Agents/OllamaDeveloper]]. Hardware: Core Ultra 9 275HX, 31.4 GB RAM, RTX 5070 Ti 12 GB. |
+| 32-36 | Engineering loop, overnight backlog, git isolation, overnight mode, morning report | IMP-U | Loop, backlog (T001/T002), `localdev/*` isolation, GPU-temperature/disk/asset-worker pauses, sleep prevention, morning report: implemented and running LOCAL. No internet research step and no Unity/C# tasks yet. |
 | 37 | Studio interfaces | PART | Asset Studio has gallery, monitor, settings, Unity tab and providers. No reprocess/version/QC panels. No Development Studio UI. |
-| 40 | First checkpoint acceptance (12 criteria) | PART | Done: 1, 2, 3, 6. Partly: 4 (CS-0010 only), 5 (sandbox suite plus LOCAL diagnostics). Open: 7-12. |
+| 40 | First checkpoint acceptance (12 criteria) | PART | Done: 1, 2, 3, 6, 7 (recipe format), 8 (FTS5 retrieval), 12 (T001 implemented, tested and committed by a local model in isolation). Partly: 4 (CS-0009/CS-0010), 5, 10 (structured edit interface), 11 (benchmark running). Open: 9 (internet research). |
 
 ## Next, in dependency order
 1. ~~P1: CS-0009 bake misses~~ done 02:20 (misattribution; miss handling implemented and verified LOCAL). Follow-ups: reprocess must carry concept dimensions; forward-axis normalisation.

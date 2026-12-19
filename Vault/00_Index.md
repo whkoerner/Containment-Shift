@@ -12,6 +12,7 @@ A solo-capable, 1–4-player co-op PC game about engineering through cascading f
 - [[Decisions]] — durable choices and their rationale.
 - [[ProcGen]] — procedural generation objective, implemented foundation, tests and contracts.
 - [[Roadmap]] — Game Creator Studio master roadmap, reconciled status per capability.
+- [[Agents/README]] — non-authoritative agent working memory (Claude, Ollama developer).
 - [[Dependencies]] — pinned third-party binaries for Workforce 2.0 (source, license, hash, installer, fallback).
 - Handoffs: [[Handoffs/2026-12-17-claude-T06-door]], [[Handoffs/2026-12-17-claude-gate-a-netcode-brief]].
 
