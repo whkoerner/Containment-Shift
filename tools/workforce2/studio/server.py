@@ -19,7 +19,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 STUDIO = pathlib.Path(__file__).resolve().parent
 WF = STUDIO.parent
 sys.path.insert(0, str(WF / "app")); sys.path.insert(0, str(WF / "blender"))
-import concepts, assetmgmt, dimparse, wfdb, supervisor  # noqa: E402
+import concepts, assetmgmt, dimparse, rigmodules, wfdb, supervisor  # noqa: E402
 from worker import pid_alive, gpu_stats, ram_free_mb  # noqa: E402  (pure functions; importing does not start a worker)
 import hybrid  # noqa: E402
 import comfy  # noqa: E402
@@ -658,6 +658,11 @@ def rig_estimate(c, spec):
 def rig_status(c):
     """Requested (concept.json) / estimated / generated + validated (latest rig_report.json found for this concept). Nothing here is invented."""
     spec = c.get("rigging_spec") or {}; out = {"requested": spec, "estimated": rig_estimate(c, spec), "generated": None, "validated": None}
+    try:
+        cls = assetmgmt.classify(c.get("category") or "", c.get("name") or "", c.get("_description") or "")["class"]
+        out["planned_modules"] = rigmodules.plan(dict(spec, **{"class": cls, "text": c.get("_description") or "", "specialized_structures": spec.get("specialized_structures") or c.get("rigging") or []}))
+        out["planned_modules"].pop("bones", None)
+    except Exception as e: out["planned_modules"] = {"error": repr(e)}
     best = None
     for base in list((ws() / "awaiting_review").glob(c["id"] + "_r*")) + [pathlib.Path(r["outdir"]) for r in (db().all() if (ws() / "tasks.db").exists() else []) if r.get("concept_id") == c["id"] and r.get("outdir")]:
         for rp in (base.rglob("rig_report.json") if base.exists() else []):
