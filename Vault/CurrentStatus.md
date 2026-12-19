@@ -175,3 +175,8 @@ P01-M04-T03 follow-on. Source candidate [`a7e5e75`](https://github.com/whkoerner
 ## December 18 · Sol Excavation and destructible facility prototype
 
 [Draft #29](https://github.com/whkoerner/Containment-Shift/pull/29) at `bba08a81cbaad4185698989a725283d6ff701722`. Opt-in three-level Excavation, authored gantry and plenum occupancy, panel shortcut and repairable ventilation demonstrator, and Research Wing data-recovery eligibility. 40/40 engine-free tests, 46/46 in Astra's isolated source overlay, 30,000 existing sweep entries unchanged, and 1,000/1,000 valid Excavation layouts. Pinned Unity 6000.6.7f1 compiled the candidate and passed 40/40 EditMode tests on Linux. [Unity run](https://github.com/whkoerner/Containment-Shift/actions/runs/50461102103). The next gate is a host-owned Unity panel/capsule test against seed 1. See [[Handoffs/Sol-WorldGen-Destruction]] and [[Decisions]] for scope, $0 policy, evidence, and owning agent handoff.
+
+
+## December 19 · SOL gameplay backbone checkpoint
+
+[Draft #31](https://github.com/whkoerner/Containment-Shift/pull/31) extends Astra’s first-person Pump Annex #24 from `727456dc066127ce76f745612f182e40f8cec5e2`. The candidate adds an entry-lock preparation phase, a six-minute active window, failure and extraction summaries, a shared Flux bank, a cooperative three-shift quota and an in-place reset. See [[Handoffs/Sol-Gameplay-Backbone]] for tests, known limits and assignments.

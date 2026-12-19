@@ -35,3 +35,8 @@ The tests now build the domain and test fixtures as separate .NET assemblies, ma
 ## Astra scope · December 18
 
 Keep the local training console and generated regression trials isolated. No protocol changes or Studio scheduler migration. See [[Handoffs/Astra-Field]].
+
+
+## December 19 · Repeatable Pump Annex candidate
+
+For this candidate, the entry lock serves as preparation and the same generated site resets between shifts. One host settlement charges the shift to the three-shift quota. Successful extraction pays 100 Flux, plus 50 for permanent repair and up to 25 for reduced spillage. Timeout pays zero. A completed quota is reported on the summary and is reset when the host prepares the next contract. The candidate bank survives within a connected session. The proposed Shuntmarks economy, physical tank sales and durable save decisions remain separate in the engineering design.
