@@ -1,0 +1,17 @@
+{
+ "repo_url": "https://github.com/whkoerner/Containment-Shift",
+ "base_branch": "claude/local-workforce-v2",
+ "work_root": "",
+ "ollama_url": "http://127.0.0.1:11435",
+ "models": ["qwen2.5-coder:14b", "gemma4:26b", "qwen3.5:9b"],
+ "num_ctx": 16384,
+ "temperature": 0.2,
+ "call_timeout_s": 2400,
+ "max_attempts": 4,
+ "max_hours": 6,
+ "test_timeout_s": 300,
+ "gpu_temp_pause_c": 83,
+ "min_free_disk_gb": 20,
+ "pause_if_asset_worker_running": true,
+ "note": "work_root empty = <workforce2 install>/devstudio-work. Each task is tried once per model (benchmark); a pass commits on localdev/<task>-<model>-<stamp> in an isolated clone. Never pushes, never merges."
+}

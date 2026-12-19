@@ -1,0 +1,558 @@
+{
+ "kit": {
+  "floor_3x3": {
+   "checks": {
+    "geometry_inside_footprint_from_origin": true,
+    "footprint_grid_aligned_1m": true,
+    "walkable_surface_at_z0": true,
+    "slab_0.20_below": true,
+    "seam_profile_x_match": true,
+    "seam_profile_y_match": true,
+    "static_materials<=2": true,
+    "colliders_present": true
+   },
+   "passed": true,
+   "triangles": 24,
+   "lods": [
+    0
+   ],
+   "static_materials": [
+    "CS_Concrete",
+    "CS_DarkMetal"
+   ]
+  },
+  "floor_drain_3x3": {
+   "checks": {
+    "geometry_inside_footprint_from_origin": true,
+    "footprint_grid_aligned_1m": true,
+    "walkable_surface_at_z0": true,
+    "slab_0.20_below": true,
+    "seam_profile_x_match": true,
+    "seam_profile_y_match": true,
+    "static_materials<=2": true,
+    "colliders_present": true
+   },
+   "passed": true,
+   "triangles": 120,
+   "lods": [
+    0
+   ],
+   "static_materials": [
+    "CS_Concrete",
+    "CS_DarkMetal"
+   ]
+  },
+  "floor_damaged_3x3": {
+   "checks": {
+    "geometry_inside_footprint_from_origin": true,
+    "footprint_grid_aligned_1m": true,
+    "walkable_surface_at_z0": true,
+    "slab_0.20_below": true,
+    "seam_profile_x_match": true,
+    "seam_profile_y_match": true,
+    "static_materials<=2": true,
+    "colliders_present": true
+   },
+   "passed": true,
+   "triangles": 36,
+   "lods": [
+    0
+   ],
+   "static_materials": [
+    "CS_Concrete",
+    "CS_DarkMetal"
+   ]
+  },
+  "wall_3m": {
+   "checks": {
+    "geometry_inside_footprint_from_origin": true,
+    "length_3m_height_4.5m": true,
+    "seam_profile_x_match": true,
+    "seam_profile_y_match": null,
+    "static_materials<=2": true,
+    "colliders_present": true
+   },
+   "passed": true,
+   "triangles": 72,
+   "lods": [
+    0
+   ],
+   "static_materials": [
+    "CS_Concrete",
+    "CS_PaintedSteel"
+   ]
+  },
+  "wall_door_3m": {
+   "checks": {
+    "geometry_inside_footprint_from_origin": true,
+    "length_3m_height_4.5m": true,
+    "seam_profile_x_match": true,
+    "seam_profile_y_match": null,
+    "portal_2m_lintel_2.2": true,
+    "static_materials<=2": true,
+    "colliders_present": true
+   },
+   "passed": true,
+   "triangles": 72,
+   "lods": [
+    0
+   ],
+   "static_materials": [
+    "CS_Concrete",
+    "CS_PaintedSteel"
+   ]
+  },
+  "wall_window_3m": {
+   "checks": {
+    "geometry_inside_footprint_from_origin": true,
+    "length_3m_height_4.5m": true,
+    "seam_profile_x_match": true,
+    "seam_profile_y_match": null,
+    "static_materials<=2": true,
+    "colliders_present": true
+   },
+   "passed": true,
+   "triangles": 120,
+   "lods": [
+    0
+   ],
+   "static_materials": [
+    "CS_Concrete",
+    "CS_PaintedSteel"
+   ]
+  },
+  "wall_window_broken_3m": {
+   "checks": {
+    "geometry_inside_footprint_from_origin": true,
+    "length_3m_height_4.5m": true,
+    "seam_profile_x_match": true,
+    "seam_profile_y_match": null,
+    "static_materials<=2": true,
+    "colliders_present": true
+   },
+   "passed": true,
+   "triangles": 156,
+   "lods": [
+    0
+   ],
+   "static_materials": [
+    "CS_Concrete",
+    "CS_PaintedSteel"
+   ]
+  },
+  "corner_post": {
+   "checks": {
+    "geometry_inside_footprint_from_origin": true,
+    "seam_profile_x_match": true,
+    "seam_profile_y_match": null,
+    "static_materials<=2": true,
+    "colliders_present": true
+   },
+   "passed": true,
+   "triangles": 24,
+   "lods": [
+    0
+   ],
+   "static_materials": [
+    "CS_Concrete",
+    "CS_PaintedSteel"
+   ]
+  },
+  "ceiling_3x3": {
+   "checks": {
+    "geometry_inside_footprint_from_origin": true,
+    "footprint_grid_aligned_1m": true,
+    "seam_profile_x_match": true,
+    "seam_profile_y_match": true,
+    "static_materials<=2": true,
+    "colliders_present": true
+   },
+   "passed": true,
+   "triangles": 48,
+   "lods": [
+    0
+   ],
+   "static_materials": [
+    "CS_Concrete",
+    "CS_DarkMetal"
+   ]
+  },
+  "vent_duct_3m": {
+   "checks": {
+    "geometry_inside_footprint_from_origin": true,
+    "static_materials<=2": true,
+    "colliders_present": true
+   },
+   "passed": true,
+   "triangles": 60,
+   "lods": [
+    0
+   ],
+   "static_materials": [
+    "CS_DarkMetal",
+    "CS_PaintedSteel"
+   ]
+  },
+  "pipe_straight_3m": {
+   "checks": {
+    "geometry_inside_footprint_from_origin": true,
+    "static_materials<=2": true,
+    "colliders_present": true
+   },
+   "passed": true,
+   "triangles": 328,
+   "lods": [
+    0,
+    1,
+    2
+   ],
+   "static_materials": [
+    "CS_DarkMetal",
+    "CS_PaintedSteel"
+   ]
+  },
+  "pipe_elbow": {
+   "checks": {
+    "geometry_inside_footprint_from_origin": true,
+    "static_materials<=2": true,
+    "colliders_present": true
+   },
+   "passed": true,
+   "triangles": 228,
+   "lods": [
+    0,
+    1,
+    2
+   ],
+   "static_materials": [
+    "CS_DarkMetal"
+   ]
+  },
+  "pipe_broken": {
+   "checks": {
+    "geometry_inside_footprint_from_origin": true,
+    "static_materials<=2": true,
+    "colliders_present": true
+   },
+   "passed": true,
+   "triangles": 176,
+   "lods": [
+    0,
+    1,
+    2
+   ],
+   "static_materials": [
+    "CS_DarkMetal"
+   ]
+  },
+  "valve_wheel": {
+   "checks": {
+    "geometry_inside_footprint_from_origin": true,
+    "static_materials<=2": true,
+    "colliders_present": true
+   },
+   "passed": true,
+   "triangles": 252,
+   "lods": [
+    0
+   ],
+   "static_materials": [
+    "CS_DarkMetal",
+    "CS_PaintedSteel"
+   ]
+  },
+  "emergency_light": {
+   "checks": {
+    "geometry_inside_footprint_from_origin": true,
+    "static_materials<=2": true,
+    "colliders_present": true
+   },
+   "passed": true,
+   "triangles": 24,
+   "lods": [
+    0
+   ],
+   "static_materials": [
+    "CS_DarkMetal"
+   ]
+  },
+  "warning_sign": {
+   "checks": {
+    "geometry_inside_footprint_from_origin": true,
+    "static_materials<=2": true,
+    "colliders_present": true
+   },
+   "passed": true,
+   "triangles": 24,
+   "lods": [
+    0
+   ],
+   "static_materials": [
+    "CS_DarkMetal",
+    "CS_Sign"
+   ]
+  },
+  "electrical_cabinet": {
+   "checks": {
+    "geometry_inside_footprint_from_origin": true,
+    "static_materials<=2": true,
+    "colliders_present": true,
+    "collider_inside_footprint": true,
+    "interaction_socket_on_access_face": true
+   },
+   "passed": true,
+   "triangles": 84,
+   "lods": [
+    0
+   ],
+   "static_materials": [
+    "CS_PaintedSteel"
+   ]
+  },
+  "electrical_cabinet_damaged": {
+   "checks": {
+    "geometry_inside_footprint_from_origin": true,
+    "static_materials<=2": true,
+    "colliders_present": true,
+    "collider_inside_footprint": true,
+    "interaction_socket_on_access_face": true
+   },
+   "passed": true,
+   "triangles": 96,
+   "lods": [
+    0
+   ],
+   "static_materials": [
+    "CS_PaintedSteel"
+   ]
+  },
+  "research_station": {
+   "checks": {
+    "geometry_inside_footprint_from_origin": true,
+    "static_materials<=2": true,
+    "colliders_present": true,
+    "collider_inside_footprint": true,
+    "interaction_socket_on_access_face": true
+   },
+   "passed": true,
+   "triangles": 96,
+   "lods": [
+    0
+   ],
+   "static_materials": [
+    "CS_PaintedSteel",
+    "CS_Plastic"
+   ]
+  },
+  "storage_rack": {
+   "checks": {
+    "geometry_inside_footprint_from_origin": true,
+    "static_materials<=2": true,
+    "colliders_present": true,
+    "collider_inside_footprint": true,
+    "interaction_socket_on_access_face": true
+   },
+   "passed": true,
+   "triangles": 132,
+   "lods": [
+    0,
+    1,
+    2
+   ],
+   "static_materials": [
+    "CS_PaintedSteel",
+    "CS_Plastic"
+   ]
+  },
+  "containment_chamber": {
+   "checks": {
+    "geometry_inside_footprint_from_origin": true,
+    "static_materials<=2": true,
+    "colliders_present": true,
+    "collider_inside_footprint": true,
+    "interaction_socket_on_access_face": true
+   },
+   "passed": true,
+   "triangles": 216,
+   "lods": [
+    0,
+    1,
+    2
+   ],
+   "static_materials": [
+    "CS_Concrete",
+    "CS_DarkMetal",
+    "CS_PaintedSteel"
+   ]
+  },
+  "debris_pile": {
+   "checks": {
+    "geometry_inside_footprint_from_origin": true,
+    "static_materials<=2": true,
+    "colliders_present": true
+   },
+   "passed": true,
+   "triangles": 36,
+   "lods": [
+    0
+   ],
+   "static_materials": [
+    "CS_Concrete",
+    "CS_PaintedSteel"
+   ]
+  },
+  "door_security": {
+   "checks": {
+    "geometry_inside_footprint_from_origin": true,
+    "portal_2m_lintel_2.2": true,
+    "static_materials<=2": true,
+    "colliders_present": true
+   },
+   "passed": true,
+   "triangles": 72,
+   "lods": [
+    0
+   ],
+   "static_materials": [
+    "CS_DarkMetal"
+   ]
+  },
+  "door_maintenance": {
+   "checks": {
+    "geometry_inside_footprint_from_origin": true,
+    "portal_2m_lintel_2.2": true,
+    "static_materials<=2": true,
+    "colliders_present": true
+   },
+   "passed": true,
+   "triangles": 60,
+   "lods": [
+    0
+   ],
+   "static_materials": [
+    "CS_DarkMetal"
+   ]
+  }
+ },
+ "variants": {
+  "operational": {
+   "capsule_r0.30": {
+    "security_to_maintenance": true,
+    "free_area_m2": 96.3
+   },
+   "two_abreast_r0.60": {
+    "security_to_maintenance": true,
+    "free_area_m2": 67.0
+   },
+   "alternate_routes": {
+    "south_corridor_blocked_still_connected": true,
+    "north_corridor_blocked_still_connected": true
+   },
+   "door_clearance_security_m": 1.15,
+   "door_clearance_maintenance_m": 1.15,
+   "doors_closed_blocks_route_as_expected": false,
+   "equipment_overlaps": [],
+   "triangles": 5992,
+   "placements": 74,
+   "objects": 106,
+   "pass": true
+  },
+  "abandoned": {
+   "capsule_r0.30": {
+    "security_to_maintenance": true,
+    "free_area_m2": 89.0
+   },
+   "two_abreast_r0.60": {
+    "security_to_maintenance": true,
+    "free_area_m2": 56.6
+   },
+   "alternate_routes": {
+    "south_corridor_blocked_still_connected": true,
+    "north_corridor_blocked_still_connected": true
+   },
+   "door_clearance_security_m": 1.15,
+   "door_clearance_maintenance_m": 1.15,
+   "doors_closed_blocks_route_as_expected": null,
+   "equipment_overlaps": [],
+   "triangles": 6076,
+   "placements": 76,
+   "objects": 108,
+   "pass": true
+  },
+  "breach": {
+   "capsule_r0.30": {
+    "security_to_maintenance": true,
+    "free_area_m2": 87.9
+   },
+   "two_abreast_r0.60": {
+    "security_to_maintenance": true,
+    "free_area_m2": 57.8
+   },
+   "alternate_routes": {
+    "south_corridor_blocked_still_connected": true,
+    "north_corridor_blocked_still_connected": true
+   },
+   "door_clearance_security_m": 1.11,
+   "door_clearance_maintenance_m": 1.15,
+   "doors_closed_blocks_route_as_expected": null,
+   "equipment_overlaps": [],
+   "triangles": 5960,
+   "placements": 77,
+   "objects": 108,
+   "pass": true
+  },
+  "emergency_power": {
+   "capsule_r0.30": {
+    "security_to_maintenance": true,
+    "free_area_m2": 96.3
+   },
+   "two_abreast_r0.60": {
+    "security_to_maintenance": true,
+    "free_area_m2": 67.0
+   },
+   "alternate_routes": {
+    "south_corridor_blocked_still_connected": true,
+    "north_corridor_blocked_still_connected": true
+   },
+   "door_clearance_security_m": 1.15,
+   "door_clearance_maintenance_m": 1.15,
+   "doors_closed_blocks_route_as_expected": false,
+   "equipment_overlaps": [],
+   "triangles": 5992,
+   "placements": 74,
+   "objects": 106,
+   "pass": true
+  },
+  "damaged": {
+   "capsule_r0.30": {
+    "security_to_maintenance": true,
+    "free_area_m2": 92.7
+   },
+   "two_abreast_r0.60": {
+    "security_to_maintenance": true,
+    "free_area_m2": 64.6
+   },
+   "alternate_routes": {
+    "south_corridor_blocked_still_connected": true,
+    "north_corridor_blocked_still_connected": true
+   },
+   "door_clearance_security_m": 1.15,
+   "door_clearance_maintenance_m": 1.15,
+   "doors_closed_blocks_route_as_expected": null,
+   "equipment_overlaps": [],
+   "triangles": 5948,
+   "placements": 75,
+   "objects": 107,
+   "pass": true
+  }
+ },
+ "unverified": [
+  "Unity import (axis/scale/pivot on the pinned editor)",
+  "generated-room manifest fit and door-portal manifest widths (needs the live ProcGen manifest)",
+  "measured rendered-facility / physics / network cost",
+  "stair shell integration (not part of this room)",
+  "navmesh bake in Unity",
+  "texture-based PBR (materials are factor-only; no baked textures yet)"
+ ],
+ "all_kit_pieces_pass": true
+}

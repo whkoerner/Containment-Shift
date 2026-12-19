@@ -1,0 +1,362 @@
+{
+ "job_id": "job-20261218-140614",
+ "created": "2026-12-18T14:06:14",
+ "brief": "A 2.5 m tall original horror creature called the Marionette: an unnaturally thin humanoid with long arms and long legs, a small head with a pale smooth featureless face, slightly hunched posture, hands with thin fingers. No spikes, horns, fangs, claws or blood. Standing in a neutral pose with arms slightly away from the body so it can be rigged.",
+ "reference_images": [],
+ "interpretation": {
+  "workflow": "character",
+  "category": "major_creature",
+  "rig_template": "humanoid",
+  "height_m": 2.5,
+  "has_reference_images": false,
+  "needs_concept": true,
+  "overrides_allowed": [
+   "category",
+   "rig_template",
+   "profile",
+   "height_m",
+   "asset_id"
+  ],
+  "rules_version": 1,
+  "asset_id": "CS-0003"
+ },
+ "profile": "automatic",
+ "budget": {
+  "lod_tris": [
+   25000,
+   12000,
+   5000,
+   1500
+  ],
+  "texture": [
+   2048,
+   2048
+  ],
+  "skinned": true,
+  "max_bones": 80,
+  "max_influences": 4,
+  "override_reason": "owner-stated Marionette targets",
+  "profile": "balanced",
+  "category": "major_creature",
+  "graphics_presets": {
+   "Low": {
+    "max_lod": 0,
+    "lod_bias": 2,
+    "texture_mip_skip": 1,
+    "shadow": "proxy_or_lod2",
+    "anim_update": "distance_scaled"
+   },
+   "Medium": {
+    "max_lod": 0,
+    "lod_bias": 1,
+    "texture_mip_skip": 0,
+    "shadow": "lod1",
+    "anim_update": "distance_scaled"
+   },
+   "High": {
+    "max_lod": 0,
+    "lod_bias": 0,
+    "texture_mip_skip": 0,
+    "shadow": "lod0",
+    "anim_update": "full_near"
+   },
+   "Ultra": {
+    "max_lod": 0,
+    "lod_bias": -0.5,
+    "texture_mip_skip": 0,
+    "shadow": "lod0",
+    "anim_update": "full"
+   },
+   "rules": "Client-side visuals only. Never alters collision, hit detection, networked simulation or creature behaviour. Ultra uses the approved LOD0 production mesh, not the source mesh."
+  }
+ },
+ "stages": [
+  {
+   "name": "brief",
+   "status": "done",
+   "attempts": 1,
+   "history": [],
+   "started": "2026-12-18T14:06:14",
+   "outputs": {
+    "interpretation": {
+     "workflow": "character",
+     "category": "major_creature",
+     "rig_template": "humanoid",
+     "height_m": 2.5,
+     "has_reference_images": false,
+     "needs_concept": true,
+     "overrides_allowed": [
+      "category",
+      "rig_template",
+      "profile",
+      "height_m",
+      "asset_id"
+     ],
+     "rules_version": 1,
+     "asset_id": "CS-0003"
+    },
+    "budget_lod_tris": [
+     25000,
+     12000,
+     5000,
+     1500
+    ]
+   },
+   "seconds": 0.0
+  },
+  {
+   "name": "concept",
+   "status": "done",
+   "attempts": 1,
+   "history": [],
+   "started": "2026-12-18T14:06:14",
+   "outputs": {
+    "reference": "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\jobs\\job-20261218-140614\\concept\\job-20261218-140614_A_s0_00001_.png",
+    "source": "SDXL, vision-judged best of 3",
+    "chosen_score": 6,
+    "candidates": [
+     {
+      "image": "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\jobs\\job-20261218-140614\\concept\\job-20261218-140614_A_s0_00001_.png",
+      "score": 6,
+      "why": "ok",
+      "judge": {
+       "matches_brief": 5,
+       "skeleton_or_exposed_bones": false,
+       "single_full_body_figure": true,
+       "rig_friendly_pose": true,
+       "violates_brief_prohibitions": false,
+       "problems": []
+      }
+     },
+     {
+      "image": "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\jobs\\job-20261218-140614\\concept\\job-20261218-140614_A_s1_00001_.png",
+      "score": 6,
+      "why": "ok",
+      "judge": {
+       "matches_brief": 5,
+       "skeleton_or_exposed_bones": false,
+       "single_full_body_figure": true,
+       "rig_friendly_pose": true,
+       "violates_brief_prohibitions": false,
+       "problems": [
+        "None \u2014 the figure strictly adheres to all brief requirements: unnaturally thin humanoid build, long limbs, small head with smooth featureless face, slightly hunched posture, thin-fingered hands, no prohibited features (spikes, horns, fangs, claws, blood), neutral standing pose with arms slightly away from body for rigging, and full-body visibility."
+       ]
+      }
+     },
+     {
+      "image": "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\jobs\\job-20261218-140614\\concept\\job-20261218-140614_A_s2_00001_.png",
+      "score": 0,
+      "why": "shows something the brief prohibits: The figure has a small head but does not have a featureless face; it has visible eyes, eyebrows, nose, lips, and ears.; The figure is unnaturally thin but lacks",
+      "judge": {
+       "matches_brief": 1,
+       "skeleton_or_exposed_bones": false,
+       "single_full_body_figure": true,
+       "rig_friendly_pose": true,
+       "violates_brief_prohibitions": true,
+       "problems": [
+        "The figure has a small head but does not have a featureless face; it has visible eyes, eyebrows, nose, lips, and ears.",
+        "The figure is unnaturally thin but lacks the specified long arms and long legs \u2014 its limbs are proportionally normal or even short relative to its height.",
+        "The figure\u2019s posture is upright and neutral, not slightly hunched as described."
+       ]
+      }
+     }
+    ]
+   },
+   "seconds": 110.7
+  },
+  {
+   "name": "generate3d",
+   "status": "done",
+   "attempts": 1,
+   "history": [],
+   "started": "2026-12-18T14:08:05",
+   "outputs": {
+    "raw_glb": "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\jobs\\job-20261218-140614\\generate3d\\comfy\\gen_00003_.glb"
+   },
+   "seconds": 102.3
+  },
+  {
+   "name": "refine",
+   "status": "done",
+   "attempts": 1,
+   "history": [],
+   "started": "2026-12-18T14:09:47",
+   "outputs": {
+    "dir": "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\jobs\\job-20261218-140614\\refine\\r",
+    "lod_tris": [
+     25000,
+     12000,
+     5000,
+     1500
+    ],
+    "non_manifold_edges_lod0": 0,
+    "options": {}
+   },
+   "seconds": 62.0
+  },
+  {
+   "name": "rig",
+   "status": "done",
+   "attempts": 1,
+   "history": [],
+   "started": "2026-12-18T14:10:49",
+   "outputs": {
+    "ok": false,
+    "best_try": 0,
+    "deformation": {
+     "tests": 20,
+     "passed": 9,
+     "failed": [
+      "shoulder_raise_90_L",
+      "shoulder_forward_90_L",
+      "elbow_flex_110_L",
+      "wrist_bend_50_L",
+      "hip_flex_80_L",
+      "fingers_curl_80_L",
+      "shoulder_raise_90_R",
+      "wrist_bend_50_R",
+      "hip_flex_80_R",
+      "fingers_curl_80_R",
+      "neck_nod_40"
+     ]
+    },
+    "clips": {
+     "authored": 8,
+     "passed": 2,
+     "failed": [
+      "walk",
+      "run",
+      "attack",
+      "react",
+      "death",
+      "jaw_open"
+     ]
+    },
+    "unresolved": {
+     "deformation_failed": [
+      "shoulder_raise_90_L",
+      "shoulder_forward_90_L",
+      "elbow_flex_110_L",
+      "wrist_bend_50_L",
+      "hip_flex_80_L",
+      "fingers_curl_80_L",
+      "shoulder_raise_90_R",
+      "wrist_bend_50_R",
+      "hip_flex_80_R",
+      "fingers_curl_80_R",
+      "neck_nod_40"
+     ],
+     "clips_failed": [
+      "walk",
+      "run",
+      "attack",
+      "react",
+      "death",
+      "jaw_open"
+     ]
+    },
+    "bones": 53,
+    "rig_warnings": [
+     "forward axis detected from foot geometry: [1.0, 0.0, 0.0]"
+    ]
+   },
+   "seconds": 25.0
+  },
+  {
+   "name": "gate",
+   "status": "done",
+   "attempts": 0,
+   "history": []
+  }
+ ],
+ "state": "completed",
+ "version": {
+  "commit": "d3d6891",
+  "branch": "claude/local-workforce-v2",
+  "deployed_at": "2026-12-18T22:03:35Z",
+  "rollback_dir": "backups/pre-update-20261218-210631",
+  "deployed_by": "Claude via device_bash (git clone + cp)"
+ },
+ "started": "2026-12-18T14:06:14",
+ "log": [
+  "[14:06:14] stage brief attempt 1",
+  "[14:06:14] stage concept attempt 1",
+  "[14:08:05] unloaded Ollama model qwen3.5:9b",
+  "[14:08:05] stage generate3d attempt 1",
+  "[14:09:47] stage refine attempt 1",
+  "[14:10:49] stage rig attempt 1"
+ ],
+ "tool_invocations": [
+  {
+   "tool": "concept_gen",
+   "cmd": [
+    "C:\\Python315\\pythonw.exe",
+    "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\app\\concept_gen.py",
+    "--config",
+    "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\config.json",
+    "--prompts",
+    "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\jobs\\job-20261218-140614\\concept\\prompts.json",
+    "--out",
+    "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\jobs\\job-20261218-140614\\concept",
+    "--seeds",
+    "3"
+   ],
+   "rc": 0,
+   "seconds": 93.1,
+   "at": "2026-12-18T14:07:47"
+  },
+  {
+   "tool": "comfy_bench(TRELLIS)",
+   "cmd": [
+    "C:\\Python315\\pythonw.exe",
+    "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\app\\comfy_bench.py",
+    "--config",
+    "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\config.json",
+    "--image",
+    "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\jobs\\job-20261218-140614\\concept\\job-20261218-140614_A_s0_00001_.png",
+    "--out",
+    "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\jobs\\job-20261218-140614\\generate3d",
+    "--label",
+    "gen",
+    "--seed",
+    "56"
+   ],
+   "rc": 0,
+   "seconds": 102.3,
+   "at": "2026-12-18T14:09:47"
+  },
+  {
+   "tool": "blender:refine.py",
+   "cmd": [
+    "refine.py",
+    "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\jobs\\job-20261218-140614\\refine\\refine_request.json",
+    "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\jobs\\job-20261218-140614\\refine\\r"
+   ],
+   "rc": 0,
+   "seconds": 62.0,
+   "at": "2026-12-18T14:10:49"
+  },
+  {
+   "tool": "blender:rig.py",
+   "cmd": [
+    "rig.py",
+    "rig_request.json",
+    "try0_default"
+   ],
+   "rc": 0,
+   "seconds": 25.0,
+   "at": "2026-12-18T14:11:14"
+  }
+ ],
+ "verdict": {
+  "gameplay_ready": false,
+  "blockers": [
+   "deformation tests failed: shoulder_raise_90_L, shoulder_forward_90_L, elbow_flex_110_L, wrist_bend_50_L, hip_flex_80_L, fingers_curl_80_L, shoulder_raise_90_R, wrist_bend_50_R, hip_flex_80_R, fingers_curl_80_R, neck_nod_40",
+   "animation clips failed: walk, run, attack, react, death, jaw_open"
+  ],
+  "notes": [
+   "Unity import/performance NOT tested (no Unity access)"
+  ]
+ },
+ "finished": "2026-12-18T14:11:14"
+}

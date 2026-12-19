@@ -1,0 +1,56 @@
+﻿[
+    {
+        "shortcut":  "01 - Open Game Creator Studio",
+        "target":  "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\Asset Studio.cmd",
+        "exists":  true,
+        "verified":  true
+    },
+    {
+        "shortcut":  "02 - Play Latest Game",
+        "target":  "C:\\Users\\whkoe\\Desktop\\Containment Shift\\_tools\\Play-Latest.cmd",
+        "exists":  true,
+        "verified":  true
+    },
+    {
+        "shortcut":  "03 - Open Unity Project",
+        "target":  "C:\\Users\\whkoe\\Desktop\\Containment Shift\\_tools\\Open-Unity-Project.cmd",
+        "exists":  true,
+        "verified":  true
+    },
+    {
+        "shortcut":  "04 - Launch Asset Playground",
+        "target":  "C:\\Users\\whkoe\\Desktop\\Containment Shift\\Playground\\build\\AssetPlayground.exe",
+        "exists":  true,
+        "verified":  true
+    },
+    {
+        "shortcut":  "05 - Approved Assets",
+        "target":  "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\output",
+        "exists":  true,
+        "verified":  true
+    },
+    {
+        "shortcut":  "06 - Assets Awaiting Review",
+        "target":  "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\awaiting_review",
+        "exists":  true,
+        "verified":  true
+    },
+    {
+        "shortcut":  "07 - Latest Development Report",
+        "target":  "C:\\Users\\whkoe\\Desktop\\Containment Shift\\Reports\\LATEST-DEVELOPMENT-REPORT.md",
+        "exists":  true,
+        "verified":  true
+    },
+    {
+        "shortcut":  "08 - Import Assets Here",
+        "target":  "C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production\\Inbox",
+        "exists":  true,
+        "verified":  true
+    },
+    {
+        "shortcut":  "09 - Previous Game Builds",
+        "target":  "C:\\Users\\whkoe\\Desktop\\Containment Shift\\Builds",
+        "exists":  true,
+        "verified":  true
+    }
+]

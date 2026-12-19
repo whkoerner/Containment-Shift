@@ -1,0 +1,2855 @@
+{
+ "operational": {
+  "variant": "operational",
+  "state": {
+   "door_deg": 0.0,
+   "door_m_deg": 0.0,
+   "indicator": [
+    0.1,
+    0.9,
+    0.2
+   ],
+   "ind_strength": 3.0,
+   "lights": "normal",
+   "cab_open": 0.0
+  },
+  "placements": 74,
+  "per_piece": {
+   "floor_3x3": 10,
+   "ceiling_3x3": 12,
+   "floor_drain_3x3": 2,
+   "wall_3m": 9,
+   "wall_door_3m": 2,
+   "wall_window_3m": 3,
+   "corner_post": 4,
+   "door_security": 1,
+   "door_maintenance": 1,
+   "containment_chamber": 1,
+   "research_station": 3,
+   "electrical_cabinet": 3,
+   "storage_rack": 4,
+   "pipe_straight_3m": 4,
+   "vent_duct_3m": 4,
+   "valve_wheel": 2,
+   "emergency_light": 6,
+   "warning_sign": 3
+  },
+  "triangles": 5992,
+  "objects": 106,
+  "colliders": 81,
+  "layout": [
+   {
+    "piece": "floor_3x3",
+    "x": 0,
+    "y": 0,
+    "rot": 0,
+    "tag": "floor_0_0"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 0,
+    "y": 0,
+    "rot": 0,
+    "tag": "ceil_0_0"
+   },
+   {
+    "piece": "floor_3x3",
+    "x": 0,
+    "y": 3,
+    "rot": 0,
+    "tag": "floor_0_1"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 0,
+    "y": 3,
+    "rot": 0,
+    "tag": "ceil_0_1"
+   },
+   {
+    "piece": "floor_3x3",
+    "x": 0,
+    "y": 6,
+    "rot": 0,
+    "tag": "floor_0_2"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 0,
+    "y": 6,
+    "rot": 0,
+    "tag": "ceil_0_2"
+   },
+   {
+    "piece": "floor_3x3",
+    "x": 3,
+    "y": 0,
+    "rot": 0,
+    "tag": "floor_1_0"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 3,
+    "y": 0,
+    "rot": 0,
+    "tag": "ceil_1_0"
+   },
+   {
+    "piece": "floor_drain_3x3",
+    "x": 3,
+    "y": 3,
+    "rot": 0,
+    "tag": "floor_1_1"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 3,
+    "y": 3,
+    "rot": 0,
+    "tag": "ceil_1_1"
+   },
+   {
+    "piece": "floor_3x3",
+    "x": 3,
+    "y": 6,
+    "rot": 0,
+    "tag": "floor_1_2"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 3,
+    "y": 6,
+    "rot": 0,
+    "tag": "ceil_1_2"
+   },
+   {
+    "piece": "floor_3x3",
+    "x": 6,
+    "y": 0,
+    "rot": 0,
+    "tag": "floor_2_0"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 6,
+    "y": 0,
+    "rot": 0,
+    "tag": "ceil_2_0"
+   },
+   {
+    "piece": "floor_drain_3x3",
+    "x": 6,
+    "y": 3,
+    "rot": 0,
+    "tag": "floor_2_1"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 6,
+    "y": 3,
+    "rot": 0,
+    "tag": "ceil_2_1"
+   },
+   {
+    "piece": "floor_3x3",
+    "x": 6,
+    "y": 6,
+    "rot": 0,
+    "tag": "floor_2_2"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 6,
+    "y": 6,
+    "rot": 0,
+    "tag": "ceil_2_2"
+   },
+   {
+    "piece": "floor_3x3",
+    "x": 9,
+    "y": 0,
+    "rot": 0,
+    "tag": "floor_3_0"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 9,
+    "y": 0,
+    "rot": 0,
+    "tag": "ceil_3_0"
+   },
+   {
+    "piece": "floor_3x3",
+    "x": 9,
+    "y": 3,
+    "rot": 0,
+    "tag": "floor_3_1"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 9,
+    "y": 3,
+    "rot": 0,
+    "tag": "ceil_3_1"
+   },
+   {
+    "piece": "floor_3x3",
+    "x": 9,
+    "y": 6,
+    "rot": 0,
+    "tag": "floor_3_2"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 9,
+    "y": 6,
+    "rot": 0,
+    "tag": "ceil_3_2"
+   },
+   {
+    "piece": "wall_3m",
+    "x": 0,
+    "y": -0.3,
+    "rot": 0,
+    "tag": "south_0"
+   },
+   {
+    "piece": "wall_door_3m",
+    "x": 3,
+    "y": -0.3,
+    "rot": 0,
+    "tag": "south_1"
+   },
+   {
+    "piece": "wall_3m",
+    "x": 6,
+    "y": -0.3,
+    "rot": 0,
+    "tag": "south_2"
+   },
+   {
+    "piece": "wall_3m",
+    "x": 9,
+    "y": -0.3,
+    "rot": 0,
+    "tag": "south_3"
+   },
+   {
+    "piece": "wall_3m",
+    "x": 3,
+    "y": 9.3,
+    "rot": 180,
+    "tag": "north_0"
+   },
+   {
+    "piece": "wall_window_3m",
+    "x": 6,
+    "y": 9.3,
+    "rot": 180,
+    "tag": "north_1"
+   },
+   {
+    "piece": "wall_window_3m",
+    "x": 9,
+    "y": 9.3,
+    "rot": 180,
+    "tag": "north_2"
+   },
+   {
+    "piece": "wall_3m",
+    "x": 12,
+    "y": 9.3,
+    "rot": 180,
+    "tag": "north_3"
+   },
+   {
+    "piece": "wall_3m",
+    "x": -0.3,
+    "y": 3,
+    "rot": -90,
+    "tag": "west_0"
+   },
+   {
+    "piece": "wall_window_3m",
+    "x": -0.3,
+    "y": 6,
+    "rot": -90,
+    "tag": "west_1"
+   },
+   {
+    "piece": "wall_3m",
+    "x": -0.3,
+    "y": 9,
+    "rot": -90,
+    "tag": "west_2"
+   },
+   {
+    "piece": "wall_3m",
+    "x": 12.3,
+    "y": 0,
+    "rot": 90,
+    "tag": "east_0"
+   },
+   {
+    "piece": "wall_3m",
+    "x": 12.3,
+    "y": 3,
+    "rot": 90,
+    "tag": "east_1"
+   },
+   {
+    "piece": "wall_door_3m",
+    "x": 12.3,
+    "y": 6,
+    "rot": 90,
+    "tag": "east_2"
+   },
+   {
+    "piece": "corner_post",
+    "x": -0.3,
+    "y": -0.3,
+    "rot": 0,
+    "tag": "corner"
+   },
+   {
+    "piece": "corner_post",
+    "x": 12.0,
+    "y": -0.3,
+    "rot": 0,
+    "tag": "corner"
+   },
+   {
+    "piece": "corner_post",
+    "x": -0.3,
+    "y": 9.0,
+    "rot": 0,
+    "tag": "corner"
+   },
+   {
+    "piece": "corner_post",
+    "x": 12.0,
+    "y": 9.0,
+    "rot": 0,
+    "tag": "corner"
+   },
+   {
+    "piece": "door_security",
+    "x": 4.5,
+    "y": -0.15,
+    "rot": 0,
+    "tag": "door_security"
+   },
+   {
+    "piece": "door_maintenance",
+    "x": 12.15,
+    "y": 7.5,
+    "rot": 90,
+    "tag": "door_maintenance"
+   },
+   {
+    "piece": "containment_chamber",
+    "x": 6,
+    "y": 4,
+    "rot": 0,
+    "tag": "chamber"
+   },
+   {
+    "piece": "research_station",
+    "x": 1.0,
+    "y": 8.5,
+    "rot": 0
+   },
+   {
+    "piece": "research_station",
+    "x": 3.0,
+    "y": 8.5,
+    "rot": 0
+   },
+   {
+    "piece": "research_station",
+    "x": 0.5,
+    "y": 5.0,
+    "rot": 90
+   },
+   {
+    "piece": "electrical_cabinet",
+    "x": 11.7,
+    "y": 3.5,
+    "rot": -90,
+    "tag": "cabinet"
+   },
+   {
+    "piece": "electrical_cabinet",
+    "x": 11.7,
+    "y": 4.5,
+    "rot": -90,
+    "tag": "cabinet"
+   },
+   {
+    "piece": "electrical_cabinet",
+    "x": 11.7,
+    "y": 5.5,
+    "rot": -90,
+    "tag": "cabinet"
+   },
+   {
+    "piece": "storage_rack",
+    "x": 1.0,
+    "y": 0.3,
+    "rot": 180,
+    "tag": "rack_sw"
+   },
+   {
+    "piece": "storage_rack",
+    "x": 9.0,
+    "y": 0.3,
+    "rot": 180,
+    "tag": "rack_se"
+   },
+   {
+    "piece": "storage_rack",
+    "x": 3.0,
+    "y": 5.5,
+    "rot": 90,
+    "tag": "rack_free"
+   },
+   {
+    "piece": "storage_rack",
+    "x": 10.0,
+    "y": 8.7,
+    "rot": 180,
+    "tag": "rack_ne"
+   },
+   {
+    "piece": "pipe_straight_3m",
+    "x": 0.0,
+    "y": 8.6,
+    "rot": 0,
+    "tag": "pipe_0"
+   },
+   {
+    "piece": "pipe_straight_3m",
+    "x": 3.0,
+    "y": 8.6,
+    "rot": 0,
+    "tag": "pipe_3"
+   },
+   {
+    "piece": "pipe_straight_3m",
+    "x": 6.0,
+    "y": 8.6,
+    "rot": 0,
+    "tag": "pipe_6"
+   },
+   {
+    "piece": "pipe_straight_3m",
+    "x": 9.0,
+    "y": 8.6,
+    "rot": 0,
+    "tag": "pipe_9"
+   },
+   {
+    "piece": "vent_duct_3m",
+    "x": 0.0,
+    "y": 1.0,
+    "rot": 0,
+    "tag": "duct_0"
+   },
+   {
+    "piece": "vent_duct_3m",
+    "x": 3.0,
+    "y": 1.0,
+    "rot": 0,
+    "tag": "duct_3"
+   },
+   {
+    "piece": "vent_duct_3m",
+    "x": 6.0,
+    "y": 1.0,
+    "rot": 0,
+    "tag": "duct_6"
+   },
+   {
+    "piece": "vent_duct_3m",
+    "x": 9.0,
+    "y": 1.0,
+    "rot": 0,
+    "tag": "duct_9"
+   },
+   {
+    "piece": "valve_wheel",
+    "x": 6.0,
+    "y": 8.3,
+    "rot": 0,
+    "tag": "valve"
+   },
+   {
+    "piece": "valve_wheel",
+    "x": 9.5,
+    "y": 8.3,
+    "rot": 0,
+    "tag": "valve"
+   },
+   {
+    "piece": "emergency_light",
+    "x": 1.8,
+    "y": 0.0,
+    "rot": 0,
+    "tag": "elight"
+   },
+   {
+    "piece": "emergency_light",
+    "x": 5.8,
+    "y": 0.0,
+    "rot": 0,
+    "tag": "elight"
+   },
+   {
+    "piece": "emergency_light",
+    "x": 9.8,
+    "y": 0.0,
+    "rot": 0,
+    "tag": "elight"
+   },
+   {
+    "piece": "emergency_light",
+    "x": 2.2,
+    "y": 9.0,
+    "rot": 180,
+    "tag": "elight"
+   },
+   {
+    "piece": "emergency_light",
+    "x": 6.2,
+    "y": 9.0,
+    "rot": 180,
+    "tag": "elight"
+   },
+   {
+    "piece": "emergency_light",
+    "x": 10.200000000000001,
+    "y": 9.0,
+    "rot": 180,
+    "tag": "elight"
+   },
+   {
+    "piece": "warning_sign",
+    "x": 3.2,
+    "y": 0.0,
+    "rot": 0,
+    "tag": "sign"
+   },
+   {
+    "piece": "warning_sign",
+    "x": 7.2,
+    "y": 0.0,
+    "rot": 0,
+    "tag": "sign"
+   },
+   {
+    "piece": "warning_sign",
+    "x": 12.0,
+    "y": 6.0,
+    "rot": 90,
+    "tag": "sign"
+   }
+  ],
+  "files": [
+   "lab_operational.glb",
+   "lab_operational.fbx"
+  ],
+  "seconds": 0.4
+ },
+ "abandoned": {
+  "variant": "abandoned",
+  "state": {
+   "door_deg": 55,
+   "door_m_deg": 30,
+   "indicator": [
+    0.1,
+    0.9,
+    0.2
+   ],
+   "ind_strength": 0.0,
+   "lights": "dark",
+   "cab_open": 70
+  },
+  "placements": 76,
+  "per_piece": {
+   "floor_3x3": 9,
+   "ceiling_3x3": 12,
+   "floor_damaged_3x3": 1,
+   "floor_drain_3x3": 2,
+   "wall_3m": 9,
+   "wall_door_3m": 2,
+   "wall_window_3m": 3,
+   "corner_post": 4,
+   "door_security": 1,
+   "door_maintenance": 1,
+   "containment_chamber": 1,
+   "research_station": 3,
+   "electrical_cabinet": 3,
+   "storage_rack": 4,
+   "pipe_straight_3m": 4,
+   "vent_duct_3m": 4,
+   "valve_wheel": 2,
+   "emergency_light": 6,
+   "warning_sign": 3,
+   "debris_pile": 2
+  },
+  "triangles": 6076,
+  "objects": 108,
+  "colliders": 83,
+  "layout": [
+   {
+    "piece": "floor_3x3",
+    "x": 0,
+    "y": 0,
+    "rot": 0,
+    "tag": "floor_0_0"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 0,
+    "y": 0,
+    "rot": 0,
+    "tag": "ceil_0_0"
+   },
+   {
+    "piece": "floor_3x3",
+    "x": 0,
+    "y": 3,
+    "rot": 0,
+    "tag": "floor_0_1"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 0,
+    "y": 3,
+    "rot": 0,
+    "tag": "ceil_0_1"
+   },
+   {
+    "piece": "floor_damaged_3x3",
+    "x": 0,
+    "y": 6,
+    "rot": 0,
+    "tag": "floor_0_2"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 0,
+    "y": 6,
+    "rot": 0,
+    "tag": "ceil_0_2"
+   },
+   {
+    "piece": "floor_3x3",
+    "x": 3,
+    "y": 0,
+    "rot": 0,
+    "tag": "floor_1_0"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 3,
+    "y": 0,
+    "rot": 0,
+    "tag": "ceil_1_0"
+   },
+   {
+    "piece": "floor_drain_3x3",
+    "x": 3,
+    "y": 3,
+    "rot": 0,
+    "tag": "floor_1_1"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 3,
+    "y": 3,
+    "rot": 0,
+    "tag": "ceil_1_1"
+   },
+   {
+    "piece": "floor_3x3",
+    "x": 3,
+    "y": 6,
+    "rot": 0,
+    "tag": "floor_1_2"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 3,
+    "y": 6,
+    "rot": 0,
+    "tag": "ceil_1_2"
+   },
+   {
+    "piece": "floor_3x3",
+    "x": 6,
+    "y": 0,
+    "rot": 0,
+    "tag": "floor_2_0"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 6,
+    "y": 0,
+    "rot": 0,
+    "tag": "ceil_2_0"
+   },
+   {
+    "piece": "floor_drain_3x3",
+    "x": 6,
+    "y": 3,
+    "rot": 0,
+    "tag": "floor_2_1"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 6,
+    "y": 3,
+    "rot": 0,
+    "tag": "ceil_2_1"
+   },
+   {
+    "piece": "floor_3x3",
+    "x": 6,
+    "y": 6,
+    "rot": 0,
+    "tag": "floor_2_2"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 6,
+    "y": 6,
+    "rot": 0,
+    "tag": "ceil_2_2"
+   },
+   {
+    "piece": "floor_3x3",
+    "x": 9,
+    "y": 0,
+    "rot": 0,
+    "tag": "floor_3_0"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 9,
+    "y": 0,
+    "rot": 0,
+    "tag": "ceil_3_0"
+   },
+   {
+    "piece": "floor_3x3",
+    "x": 9,
+    "y": 3,
+    "rot": 0,
+    "tag": "floor_3_1"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 9,
+    "y": 3,
+    "rot": 0,
+    "tag": "ceil_3_1"
+   },
+   {
+    "piece": "floor_3x3",
+    "x": 9,
+    "y": 6,
+    "rot": 0,
+    "tag": "floor_3_2"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 9,
+    "y": 6,
+    "rot": 0,
+    "tag": "ceil_3_2"
+   },
+   {
+    "piece": "wall_3m",
+    "x": 0,
+    "y": -0.3,
+    "rot": 0,
+    "tag": "south_0"
+   },
+   {
+    "piece": "wall_door_3m",
+    "x": 3,
+    "y": -0.3,
+    "rot": 0,
+    "tag": "south_1"
+   },
+   {
+    "piece": "wall_3m",
+    "x": 6,
+    "y": -0.3,
+    "rot": 0,
+    "tag": "south_2"
+   },
+   {
+    "piece": "wall_3m",
+    "x": 9,
+    "y": -0.3,
+    "rot": 0,
+    "tag": "south_3"
+   },
+   {
+    "piece": "wall_3m",
+    "x": 3,
+    "y": 9.3,
+    "rot": 180,
+    "tag": "north_0"
+   },
+   {
+    "piece": "wall_window_3m",
+    "x": 6,
+    "y": 9.3,
+    "rot": 180,
+    "tag": "north_1"
+   },
+   {
+    "piece": "wall_window_3m",
+    "x": 9,
+    "y": 9.3,
+    "rot": 180,
+    "tag": "north_2"
+   },
+   {
+    "piece": "wall_3m",
+    "x": 12,
+    "y": 9.3,
+    "rot": 180,
+    "tag": "north_3"
+   },
+   {
+    "piece": "wall_3m",
+    "x": -0.3,
+    "y": 3,
+    "rot": -90,
+    "tag": "west_0"
+   },
+   {
+    "piece": "wall_window_3m",
+    "x": -0.3,
+    "y": 6,
+    "rot": -90,
+    "tag": "west_1"
+   },
+   {
+    "piece": "wall_3m",
+    "x": -0.3,
+    "y": 9,
+    "rot": -90,
+    "tag": "west_2"
+   },
+   {
+    "piece": "wall_3m",
+    "x": 12.3,
+    "y": 0,
+    "rot": 90,
+    "tag": "east_0"
+   },
+   {
+    "piece": "wall_3m",
+    "x": 12.3,
+    "y": 3,
+    "rot": 90,
+    "tag": "east_1"
+   },
+   {
+    "piece": "wall_door_3m",
+    "x": 12.3,
+    "y": 6,
+    "rot": 90,
+    "tag": "east_2"
+   },
+   {
+    "piece": "corner_post",
+    "x": -0.3,
+    "y": -0.3,
+    "rot": 0,
+    "tag": "corner"
+   },
+   {
+    "piece": "corner_post",
+    "x": 12.0,
+    "y": -0.3,
+    "rot": 0,
+    "tag": "corner"
+   },
+   {
+    "piece": "corner_post",
+    "x": -0.3,
+    "y": 9.0,
+    "rot": 0,
+    "tag": "corner"
+   },
+   {
+    "piece": "corner_post",
+    "x": 12.0,
+    "y": 9.0,
+    "rot": 0,
+    "tag": "corner"
+   },
+   {
+    "piece": "door_security",
+    "x": 4.5,
+    "y": -0.15,
+    "rot": 0,
+    "tag": "door_security"
+   },
+   {
+    "piece": "door_maintenance",
+    "x": 12.15,
+    "y": 7.5,
+    "rot": 90,
+    "tag": "door_maintenance"
+   },
+   {
+    "piece": "containment_chamber",
+    "x": 6,
+    "y": 4,
+    "rot": 0,
+    "tag": "chamber"
+   },
+   {
+    "piece": "research_station",
+    "x": 1.0,
+    "y": 8.5,
+    "rot": 0
+   },
+   {
+    "piece": "research_station",
+    "x": 3.0,
+    "y": 8.5,
+    "rot": 0
+   },
+   {
+    "piece": "research_station",
+    "x": 0.5,
+    "y": 5.0,
+    "rot": 90
+   },
+   {
+    "piece": "electrical_cabinet",
+    "x": 11.7,
+    "y": 3.5,
+    "rot": -90,
+    "tag": "cabinet"
+   },
+   {
+    "piece": "electrical_cabinet",
+    "x": 11.7,
+    "y": 4.5,
+    "rot": -90,
+    "tag": "cabinet"
+   },
+   {
+    "piece": "electrical_cabinet",
+    "x": 11.7,
+    "y": 5.5,
+    "rot": -90,
+    "tag": "cabinet"
+   },
+   {
+    "piece": "storage_rack",
+    "x": 1.0,
+    "y": 0.3,
+    "rot": 180,
+    "tag": "rack_sw"
+   },
+   {
+    "piece": "storage_rack",
+    "x": 9.0,
+    "y": 0.3,
+    "rot": 180,
+    "tag": "rack_se"
+   },
+   {
+    "piece": "storage_rack",
+    "x": 3.0,
+    "y": 5.5,
+    "rot": 90,
+    "tag": "rack_free"
+   },
+   {
+    "piece": "storage_rack",
+    "x": 10.0,
+    "y": 8.7,
+    "rot": 180,
+    "tag": "rack_ne"
+   },
+   {
+    "piece": "pipe_straight_3m",
+    "x": 0.0,
+    "y": 8.6,
+    "rot": 0,
+    "tag": "pipe_0"
+   },
+   {
+    "piece": "pipe_straight_3m",
+    "x": 3.0,
+    "y": 8.6,
+    "rot": 0,
+    "tag": "pipe_3"
+   },
+   {
+    "piece": "pipe_straight_3m",
+    "x": 6.0,
+    "y": 8.6,
+    "rot": 0,
+    "tag": "pipe_6"
+   },
+   {
+    "piece": "pipe_straight_3m",
+    "x": 9.0,
+    "y": 8.6,
+    "rot": 0,
+    "tag": "pipe_9"
+   },
+   {
+    "piece": "vent_duct_3m",
+    "x": 0.0,
+    "y": 1.0,
+    "rot": 0,
+    "tag": "duct_0"
+   },
+   {
+    "piece": "vent_duct_3m",
+    "x": 3.0,
+    "y": 1.0,
+    "rot": 0,
+    "tag": "duct_3"
+   },
+   {
+    "piece": "vent_duct_3m",
+    "x": 6.0,
+    "y": 1.0,
+    "rot": 0,
+    "tag": "duct_6"
+   },
+   {
+    "piece": "vent_duct_3m",
+    "x": 9.0,
+    "y": 1.0,
+    "rot": 0,
+    "tag": "duct_9"
+   },
+   {
+    "piece": "valve_wheel",
+    "x": 6.0,
+    "y": 8.3,
+    "rot": 0,
+    "tag": "valve"
+   },
+   {
+    "piece": "valve_wheel",
+    "x": 9.5,
+    "y": 8.3,
+    "rot": 0,
+    "tag": "valve"
+   },
+   {
+    "piece": "emergency_light",
+    "x": 1.8,
+    "y": 0.0,
+    "rot": 0,
+    "tag": "elight"
+   },
+   {
+    "piece": "emergency_light",
+    "x": 5.8,
+    "y": 0.0,
+    "rot": 0,
+    "tag": "elight"
+   },
+   {
+    "piece": "emergency_light",
+    "x": 9.8,
+    "y": 0.0,
+    "rot": 0,
+    "tag": "elight"
+   },
+   {
+    "piece": "emergency_light",
+    "x": 2.2,
+    "y": 9.0,
+    "rot": 180,
+    "tag": "elight"
+   },
+   {
+    "piece": "emergency_light",
+    "x": 6.2,
+    "y": 9.0,
+    "rot": 180,
+    "tag": "elight"
+   },
+   {
+    "piece": "emergency_light",
+    "x": 10.200000000000001,
+    "y": 9.0,
+    "rot": 180,
+    "tag": "elight"
+   },
+   {
+    "piece": "warning_sign",
+    "x": 3.2,
+    "y": 0.0,
+    "rot": 0,
+    "tag": "sign"
+   },
+   {
+    "piece": "warning_sign",
+    "x": 7.2,
+    "y": 0.0,
+    "rot": 0,
+    "tag": "sign"
+   },
+   {
+    "piece": "warning_sign",
+    "x": 12.0,
+    "y": 6.0,
+    "rot": 90,
+    "tag": "sign"
+   },
+   {
+    "piece": "debris_pile",
+    "x": 2.0,
+    "y": 3.0,
+    "rot": 20
+   },
+   {
+    "piece": "debris_pile",
+    "x": 9.8,
+    "y": 2.0,
+    "rot": 70
+   }
+  ],
+  "files": [
+   "lab_abandoned.glb",
+   "lab_abandoned.fbx"
+  ],
+  "seconds": 0.4
+ },
+ "breach": {
+  "variant": "breach",
+  "state": {
+   "door_deg": 95,
+   "door_m_deg": 0.0,
+   "indicator": [
+    0.9,
+    0.2,
+    0.1
+   ],
+   "ind_strength": 0.5,
+   "lights": "emergency",
+   "cab_open": 0.0
+  },
+  "placements": 77,
+  "per_piece": {
+   "floor_3x3": 9,
+   "ceiling_3x3": 12,
+   "floor_drain_3x3": 2,
+   "floor_damaged_3x3": 1,
+   "wall_3m": 9,
+   "wall_door_3m": 2,
+   "wall_window_broken_3m": 1,
+   "wall_window_3m": 2,
+   "corner_post": 4,
+   "door_security": 1,
+   "door_maintenance": 1,
+   "containment_chamber": 1,
+   "research_station": 3,
+   "electrical_cabinet": 3,
+   "storage_rack": 4,
+   "pipe_straight_3m": 3,
+   "pipe_broken": 1,
+   "vent_duct_3m": 4,
+   "valve_wheel": 2,
+   "emergency_light": 6,
+   "warning_sign": 3,
+   "debris_pile": 3
+  },
+  "triangles": 5960,
+  "objects": 108,
+  "colliders": 84,
+  "layout": [
+   {
+    "piece": "floor_3x3",
+    "x": 0,
+    "y": 0,
+    "rot": 0,
+    "tag": "floor_0_0"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 0,
+    "y": 0,
+    "rot": 0,
+    "tag": "ceil_0_0"
+   },
+   {
+    "piece": "floor_3x3",
+    "x": 0,
+    "y": 3,
+    "rot": 0,
+    "tag": "floor_0_1"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 0,
+    "y": 3,
+    "rot": 0,
+    "tag": "ceil_0_1"
+   },
+   {
+    "piece": "floor_3x3",
+    "x": 0,
+    "y": 6,
+    "rot": 0,
+    "tag": "floor_0_2"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 0,
+    "y": 6,
+    "rot": 0,
+    "tag": "ceil_0_2"
+   },
+   {
+    "piece": "floor_3x3",
+    "x": 3,
+    "y": 0,
+    "rot": 0,
+    "tag": "floor_1_0"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 3,
+    "y": 0,
+    "rot": 0,
+    "tag": "ceil_1_0"
+   },
+   {
+    "piece": "floor_drain_3x3",
+    "x": 3,
+    "y": 3,
+    "rot": 0,
+    "tag": "floor_1_1"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 3,
+    "y": 3,
+    "rot": 0,
+    "tag": "ceil_1_1"
+   },
+   {
+    "piece": "floor_damaged_3x3",
+    "x": 3,
+    "y": 6,
+    "rot": 0,
+    "tag": "floor_1_2"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 3,
+    "y": 6,
+    "rot": 0,
+    "tag": "ceil_1_2"
+   },
+   {
+    "piece": "floor_3x3",
+    "x": 6,
+    "y": 0,
+    "rot": 0,
+    "tag": "floor_2_0"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 6,
+    "y": 0,
+    "rot": 0,
+    "tag": "ceil_2_0"
+   },
+   {
+    "piece": "floor_drain_3x3",
+    "x": 6,
+    "y": 3,
+    "rot": 0,
+    "tag": "floor_2_1"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 6,
+    "y": 3,
+    "rot": 0,
+    "tag": "ceil_2_1"
+   },
+   {
+    "piece": "floor_3x3",
+    "x": 6,
+    "y": 6,
+    "rot": 0,
+    "tag": "floor_2_2"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 6,
+    "y": 6,
+    "rot": 0,
+    "tag": "ceil_2_2"
+   },
+   {
+    "piece": "floor_3x3",
+    "x": 9,
+    "y": 0,
+    "rot": 0,
+    "tag": "floor_3_0"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 9,
+    "y": 0,
+    "rot": 0,
+    "tag": "ceil_3_0"
+   },
+   {
+    "piece": "floor_3x3",
+    "x": 9,
+    "y": 3,
+    "rot": 0,
+    "tag": "floor_3_1"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 9,
+    "y": 3,
+    "rot": 0,
+    "tag": "ceil_3_1"
+   },
+   {
+    "piece": "floor_3x3",
+    "x": 9,
+    "y": 6,
+    "rot": 0,
+    "tag": "floor_3_2"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 9,
+    "y": 6,
+    "rot": 0,
+    "tag": "ceil_3_2"
+   },
+   {
+    "piece": "wall_3m",
+    "x": 0,
+    "y": -0.3,
+    "rot": 0,
+    "tag": "south_0"
+   },
+   {
+    "piece": "wall_door_3m",
+    "x": 3,
+    "y": -0.3,
+    "rot": 0,
+    "tag": "south_1"
+   },
+   {
+    "piece": "wall_3m",
+    "x": 6,
+    "y": -0.3,
+    "rot": 0,
+    "tag": "south_2"
+   },
+   {
+    "piece": "wall_3m",
+    "x": 9,
+    "y": -0.3,
+    "rot": 0,
+    "tag": "south_3"
+   },
+   {
+    "piece": "wall_3m",
+    "x": 3,
+    "y": 9.3,
+    "rot": 180,
+    "tag": "north_0"
+   },
+   {
+    "piece": "wall_window_broken_3m",
+    "x": 6,
+    "y": 9.3,
+    "rot": 180,
+    "tag": "north_1"
+   },
+   {
+    "piece": "wall_window_3m",
+    "x": 9,
+    "y": 9.3,
+    "rot": 180,
+    "tag": "north_2"
+   },
+   {
+    "piece": "wall_3m",
+    "x": 12,
+    "y": 9.3,
+    "rot": 180,
+    "tag": "north_3"
+   },
+   {
+    "piece": "wall_3m",
+    "x": -0.3,
+    "y": 3,
+    "rot": -90,
+    "tag": "west_0"
+   },
+   {
+    "piece": "wall_window_3m",
+    "x": -0.3,
+    "y": 6,
+    "rot": -90,
+    "tag": "west_1"
+   },
+   {
+    "piece": "wall_3m",
+    "x": -0.3,
+    "y": 9,
+    "rot": -90,
+    "tag": "west_2"
+   },
+   {
+    "piece": "wall_3m",
+    "x": 12.3,
+    "y": 0,
+    "rot": 90,
+    "tag": "east_0"
+   },
+   {
+    "piece": "wall_3m",
+    "x": 12.3,
+    "y": 3,
+    "rot": 90,
+    "tag": "east_1"
+   },
+   {
+    "piece": "wall_door_3m",
+    "x": 12.3,
+    "y": 6,
+    "rot": 90,
+    "tag": "east_2"
+   },
+   {
+    "piece": "corner_post",
+    "x": -0.3,
+    "y": -0.3,
+    "rot": 0,
+    "tag": "corner"
+   },
+   {
+    "piece": "corner_post",
+    "x": 12.0,
+    "y": -0.3,
+    "rot": 0,
+    "tag": "corner"
+   },
+   {
+    "piece": "corner_post",
+    "x": -0.3,
+    "y": 9.0,
+    "rot": 0,
+    "tag": "corner"
+   },
+   {
+    "piece": "corner_post",
+    "x": 12.0,
+    "y": 9.0,
+    "rot": 0,
+    "tag": "corner"
+   },
+   {
+    "piece": "door_security",
+    "x": 4.5,
+    "y": -0.15,
+    "rot": 0,
+    "tag": "door_security"
+   },
+   {
+    "piece": "door_maintenance",
+    "x": 12.15,
+    "y": 7.5,
+    "rot": 90,
+    "tag": "door_maintenance"
+   },
+   {
+    "piece": "containment_chamber",
+    "x": 6,
+    "y": 4,
+    "rot": 0,
+    "tag": "chamber",
+    "breached": true
+   },
+   {
+    "piece": "research_station",
+    "x": 1.0,
+    "y": 8.5,
+    "rot": 0
+   },
+   {
+    "piece": "research_station",
+    "x": 3.0,
+    "y": 8.5,
+    "rot": 0
+   },
+   {
+    "piece": "research_station",
+    "x": 0.5,
+    "y": 5.0,
+    "rot": 90
+   },
+   {
+    "piece": "electrical_cabinet",
+    "x": 11.7,
+    "y": 3.5,
+    "rot": -90,
+    "tag": "cabinet"
+   },
+   {
+    "piece": "electrical_cabinet",
+    "x": 11.7,
+    "y": 4.5,
+    "rot": -90,
+    "tag": "cabinet"
+   },
+   {
+    "piece": "electrical_cabinet",
+    "x": 11.7,
+    "y": 5.5,
+    "rot": -90,
+    "tag": "cabinet"
+   },
+   {
+    "piece": "storage_rack",
+    "x": 1.0,
+    "y": 0.3,
+    "rot": 180,
+    "tag": "rack_sw"
+   },
+   {
+    "piece": "storage_rack",
+    "x": 9.0,
+    "y": 0.3,
+    "rot": 180,
+    "tag": "rack_se"
+   },
+   {
+    "piece": "storage_rack",
+    "x": 3.0,
+    "y": 5.5,
+    "rot": 90,
+    "tag": "rack_free"
+   },
+   {
+    "piece": "storage_rack",
+    "x": 10.0,
+    "y": 8.7,
+    "rot": 180,
+    "tag": "rack_ne"
+   },
+   {
+    "piece": "pipe_straight_3m",
+    "x": 0.0,
+    "y": 8.6,
+    "rot": 0,
+    "tag": "pipe_0"
+   },
+   {
+    "piece": "pipe_broken",
+    "x": 3.0,
+    "y": 8.6,
+    "rot": 0,
+    "tag": "pipe_3"
+   },
+   {
+    "piece": "pipe_straight_3m",
+    "x": 6.0,
+    "y": 8.6,
+    "rot": 0,
+    "tag": "pipe_6"
+   },
+   {
+    "piece": "pipe_straight_3m",
+    "x": 9.0,
+    "y": 8.6,
+    "rot": 0,
+    "tag": "pipe_9"
+   },
+   {
+    "piece": "vent_duct_3m",
+    "x": 0.0,
+    "y": 1.0,
+    "rot": 0,
+    "tag": "duct_0"
+   },
+   {
+    "piece": "vent_duct_3m",
+    "x": 3.0,
+    "y": 1.0,
+    "rot": 0,
+    "tag": "duct_3"
+   },
+   {
+    "piece": "vent_duct_3m",
+    "x": 6.0,
+    "y": 1.0,
+    "rot": 0,
+    "tag": "duct_6"
+   },
+   {
+    "piece": "vent_duct_3m",
+    "x": 9.0,
+    "y": 1.0,
+    "rot": 0,
+    "tag": "duct_9"
+   },
+   {
+    "piece": "valve_wheel",
+    "x": 6.0,
+    "y": 8.3,
+    "rot": 0,
+    "tag": "valve"
+   },
+   {
+    "piece": "valve_wheel",
+    "x": 9.5,
+    "y": 8.3,
+    "rot": 0,
+    "tag": "valve"
+   },
+   {
+    "piece": "emergency_light",
+    "x": 1.8,
+    "y": 0.0,
+    "rot": 0,
+    "tag": "elight"
+   },
+   {
+    "piece": "emergency_light",
+    "x": 5.8,
+    "y": 0.0,
+    "rot": 0,
+    "tag": "elight"
+   },
+   {
+    "piece": "emergency_light",
+    "x": 9.8,
+    "y": 0.0,
+    "rot": 0,
+    "tag": "elight"
+   },
+   {
+    "piece": "emergency_light",
+    "x": 2.2,
+    "y": 9.0,
+    "rot": 180,
+    "tag": "elight"
+   },
+   {
+    "piece": "emergency_light",
+    "x": 6.2,
+    "y": 9.0,
+    "rot": 180,
+    "tag": "elight"
+   },
+   {
+    "piece": "emergency_light",
+    "x": 10.200000000000001,
+    "y": 9.0,
+    "rot": 180,
+    "tag": "elight"
+   },
+   {
+    "piece": "warning_sign",
+    "x": 3.2,
+    "y": 0.0,
+    "rot": 0,
+    "tag": "sign"
+   },
+   {
+    "piece": "warning_sign",
+    "x": 7.2,
+    "y": 0.0,
+    "rot": 0,
+    "tag": "sign"
+   },
+   {
+    "piece": "warning_sign",
+    "x": 12.0,
+    "y": 6.0,
+    "rot": 90,
+    "tag": "sign"
+   },
+   {
+    "piece": "debris_pile",
+    "x": 5.0,
+    "y": 7.0,
+    "rot": 10
+   },
+   {
+    "piece": "debris_pile",
+    "x": 7.6,
+    "y": 7.6,
+    "rot": 100
+   },
+   {
+    "piece": "debris_pile",
+    "x": 6.0,
+    "y": 0.9,
+    "rot": 0
+   }
+  ],
+  "files": [
+   "lab_breach.glb",
+   "lab_breach.fbx"
+  ],
+  "seconds": 0.4
+ },
+ "emergency_power": {
+  "variant": "emergency_power",
+  "state": {
+   "door_deg": 0.0,
+   "door_m_deg": 0.0,
+   "indicator": [
+    0.95,
+    0.12,
+    0.08
+   ],
+   "ind_strength": 6.0,
+   "lights": "emergency",
+   "cab_open": 0.0
+  },
+  "placements": 74,
+  "per_piece": {
+   "floor_3x3": 10,
+   "ceiling_3x3": 12,
+   "floor_drain_3x3": 2,
+   "wall_3m": 9,
+   "wall_door_3m": 2,
+   "wall_window_3m": 3,
+   "corner_post": 4,
+   "door_security": 1,
+   "door_maintenance": 1,
+   "containment_chamber": 1,
+   "research_station": 3,
+   "electrical_cabinet": 3,
+   "storage_rack": 4,
+   "pipe_straight_3m": 4,
+   "vent_duct_3m": 4,
+   "valve_wheel": 2,
+   "emergency_light": 6,
+   "warning_sign": 3
+  },
+  "triangles": 5992,
+  "objects": 106,
+  "colliders": 81,
+  "layout": [
+   {
+    "piece": "floor_3x3",
+    "x": 0,
+    "y": 0,
+    "rot": 0,
+    "tag": "floor_0_0"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 0,
+    "y": 0,
+    "rot": 0,
+    "tag": "ceil_0_0"
+   },
+   {
+    "piece": "floor_3x3",
+    "x": 0,
+    "y": 3,
+    "rot": 0,
+    "tag": "floor_0_1"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 0,
+    "y": 3,
+    "rot": 0,
+    "tag": "ceil_0_1"
+   },
+   {
+    "piece": "floor_3x3",
+    "x": 0,
+    "y": 6,
+    "rot": 0,
+    "tag": "floor_0_2"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 0,
+    "y": 6,
+    "rot": 0,
+    "tag": "ceil_0_2"
+   },
+   {
+    "piece": "floor_3x3",
+    "x": 3,
+    "y": 0,
+    "rot": 0,
+    "tag": "floor_1_0"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 3,
+    "y": 0,
+    "rot": 0,
+    "tag": "ceil_1_0"
+   },
+   {
+    "piece": "floor_drain_3x3",
+    "x": 3,
+    "y": 3,
+    "rot": 0,
+    "tag": "floor_1_1"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 3,
+    "y": 3,
+    "rot": 0,
+    "tag": "ceil_1_1"
+   },
+   {
+    "piece": "floor_3x3",
+    "x": 3,
+    "y": 6,
+    "rot": 0,
+    "tag": "floor_1_2"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 3,
+    "y": 6,
+    "rot": 0,
+    "tag": "ceil_1_2"
+   },
+   {
+    "piece": "floor_3x3",
+    "x": 6,
+    "y": 0,
+    "rot": 0,
+    "tag": "floor_2_0"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 6,
+    "y": 0,
+    "rot": 0,
+    "tag": "ceil_2_0"
+   },
+   {
+    "piece": "floor_drain_3x3",
+    "x": 6,
+    "y": 3,
+    "rot": 0,
+    "tag": "floor_2_1"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 6,
+    "y": 3,
+    "rot": 0,
+    "tag": "ceil_2_1"
+   },
+   {
+    "piece": "floor_3x3",
+    "x": 6,
+    "y": 6,
+    "rot": 0,
+    "tag": "floor_2_2"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 6,
+    "y": 6,
+    "rot": 0,
+    "tag": "ceil_2_2"
+   },
+   {
+    "piece": "floor_3x3",
+    "x": 9,
+    "y": 0,
+    "rot": 0,
+    "tag": "floor_3_0"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 9,
+    "y": 0,
+    "rot": 0,
+    "tag": "ceil_3_0"
+   },
+   {
+    "piece": "floor_3x3",
+    "x": 9,
+    "y": 3,
+    "rot": 0,
+    "tag": "floor_3_1"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 9,
+    "y": 3,
+    "rot": 0,
+    "tag": "ceil_3_1"
+   },
+   {
+    "piece": "floor_3x3",
+    "x": 9,
+    "y": 6,
+    "rot": 0,
+    "tag": "floor_3_2"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 9,
+    "y": 6,
+    "rot": 0,
+    "tag": "ceil_3_2"
+   },
+   {
+    "piece": "wall_3m",
+    "x": 0,
+    "y": -0.3,
+    "rot": 0,
+    "tag": "south_0"
+   },
+   {
+    "piece": "wall_door_3m",
+    "x": 3,
+    "y": -0.3,
+    "rot": 0,
+    "tag": "south_1"
+   },
+   {
+    "piece": "wall_3m",
+    "x": 6,
+    "y": -0.3,
+    "rot": 0,
+    "tag": "south_2"
+   },
+   {
+    "piece": "wall_3m",
+    "x": 9,
+    "y": -0.3,
+    "rot": 0,
+    "tag": "south_3"
+   },
+   {
+    "piece": "wall_3m",
+    "x": 3,
+    "y": 9.3,
+    "rot": 180,
+    "tag": "north_0"
+   },
+   {
+    "piece": "wall_window_3m",
+    "x": 6,
+    "y": 9.3,
+    "rot": 180,
+    "tag": "north_1"
+   },
+   {
+    "piece": "wall_window_3m",
+    "x": 9,
+    "y": 9.3,
+    "rot": 180,
+    "tag": "north_2"
+   },
+   {
+    "piece": "wall_3m",
+    "x": 12,
+    "y": 9.3,
+    "rot": 180,
+    "tag": "north_3"
+   },
+   {
+    "piece": "wall_3m",
+    "x": -0.3,
+    "y": 3,
+    "rot": -90,
+    "tag": "west_0"
+   },
+   {
+    "piece": "wall_window_3m",
+    "x": -0.3,
+    "y": 6,
+    "rot": -90,
+    "tag": "west_1"
+   },
+   {
+    "piece": "wall_3m",
+    "x": -0.3,
+    "y": 9,
+    "rot": -90,
+    "tag": "west_2"
+   },
+   {
+    "piece": "wall_3m",
+    "x": 12.3,
+    "y": 0,
+    "rot": 90,
+    "tag": "east_0"
+   },
+   {
+    "piece": "wall_3m",
+    "x": 12.3,
+    "y": 3,
+    "rot": 90,
+    "tag": "east_1"
+   },
+   {
+    "piece": "wall_door_3m",
+    "x": 12.3,
+    "y": 6,
+    "rot": 90,
+    "tag": "east_2"
+   },
+   {
+    "piece": "corner_post",
+    "x": -0.3,
+    "y": -0.3,
+    "rot": 0,
+    "tag": "corner"
+   },
+   {
+    "piece": "corner_post",
+    "x": 12.0,
+    "y": -0.3,
+    "rot": 0,
+    "tag": "corner"
+   },
+   {
+    "piece": "corner_post",
+    "x": -0.3,
+    "y": 9.0,
+    "rot": 0,
+    "tag": "corner"
+   },
+   {
+    "piece": "corner_post",
+    "x": 12.0,
+    "y": 9.0,
+    "rot": 0,
+    "tag": "corner"
+   },
+   {
+    "piece": "door_security",
+    "x": 4.5,
+    "y": -0.15,
+    "rot": 0,
+    "tag": "door_security"
+   },
+   {
+    "piece": "door_maintenance",
+    "x": 12.15,
+    "y": 7.5,
+    "rot": 90,
+    "tag": "door_maintenance"
+   },
+   {
+    "piece": "containment_chamber",
+    "x": 6,
+    "y": 4,
+    "rot": 0,
+    "tag": "chamber"
+   },
+   {
+    "piece": "research_station",
+    "x": 1.0,
+    "y": 8.5,
+    "rot": 0
+   },
+   {
+    "piece": "research_station",
+    "x": 3.0,
+    "y": 8.5,
+    "rot": 0
+   },
+   {
+    "piece": "research_station",
+    "x": 0.5,
+    "y": 5.0,
+    "rot": 90
+   },
+   {
+    "piece": "electrical_cabinet",
+    "x": 11.7,
+    "y": 3.5,
+    "rot": -90,
+    "tag": "cabinet"
+   },
+   {
+    "piece": "electrical_cabinet",
+    "x": 11.7,
+    "y": 4.5,
+    "rot": -90,
+    "tag": "cabinet"
+   },
+   {
+    "piece": "electrical_cabinet",
+    "x": 11.7,
+    "y": 5.5,
+    "rot": -90,
+    "tag": "cabinet"
+   },
+   {
+    "piece": "storage_rack",
+    "x": 1.0,
+    "y": 0.3,
+    "rot": 180,
+    "tag": "rack_sw"
+   },
+   {
+    "piece": "storage_rack",
+    "x": 9.0,
+    "y": 0.3,
+    "rot": 180,
+    "tag": "rack_se"
+   },
+   {
+    "piece": "storage_rack",
+    "x": 3.0,
+    "y": 5.5,
+    "rot": 90,
+    "tag": "rack_free"
+   },
+   {
+    "piece": "storage_rack",
+    "x": 10.0,
+    "y": 8.7,
+    "rot": 180,
+    "tag": "rack_ne"
+   },
+   {
+    "piece": "pipe_straight_3m",
+    "x": 0.0,
+    "y": 8.6,
+    "rot": 0,
+    "tag": "pipe_0"
+   },
+   {
+    "piece": "pipe_straight_3m",
+    "x": 3.0,
+    "y": 8.6,
+    "rot": 0,
+    "tag": "pipe_3"
+   },
+   {
+    "piece": "pipe_straight_3m",
+    "x": 6.0,
+    "y": 8.6,
+    "rot": 0,
+    "tag": "pipe_6"
+   },
+   {
+    "piece": "pipe_straight_3m",
+    "x": 9.0,
+    "y": 8.6,
+    "rot": 0,
+    "tag": "pipe_9"
+   },
+   {
+    "piece": "vent_duct_3m",
+    "x": 0.0,
+    "y": 1.0,
+    "rot": 0,
+    "tag": "duct_0"
+   },
+   {
+    "piece": "vent_duct_3m",
+    "x": 3.0,
+    "y": 1.0,
+    "rot": 0,
+    "tag": "duct_3"
+   },
+   {
+    "piece": "vent_duct_3m",
+    "x": 6.0,
+    "y": 1.0,
+    "rot": 0,
+    "tag": "duct_6"
+   },
+   {
+    "piece": "vent_duct_3m",
+    "x": 9.0,
+    "y": 1.0,
+    "rot": 0,
+    "tag": "duct_9"
+   },
+   {
+    "piece": "valve_wheel",
+    "x": 6.0,
+    "y": 8.3,
+    "rot": 0,
+    "tag": "valve"
+   },
+   {
+    "piece": "valve_wheel",
+    "x": 9.5,
+    "y": 8.3,
+    "rot": 0,
+    "tag": "valve"
+   },
+   {
+    "piece": "emergency_light",
+    "x": 1.8,
+    "y": 0.0,
+    "rot": 0,
+    "tag": "elight"
+   },
+   {
+    "piece": "emergency_light",
+    "x": 5.8,
+    "y": 0.0,
+    "rot": 0,
+    "tag": "elight"
+   },
+   {
+    "piece": "emergency_light",
+    "x": 9.8,
+    "y": 0.0,
+    "rot": 0,
+    "tag": "elight"
+   },
+   {
+    "piece": "emergency_light",
+    "x": 2.2,
+    "y": 9.0,
+    "rot": 180,
+    "tag": "elight"
+   },
+   {
+    "piece": "emergency_light",
+    "x": 6.2,
+    "y": 9.0,
+    "rot": 180,
+    "tag": "elight"
+   },
+   {
+    "piece": "emergency_light",
+    "x": 10.200000000000001,
+    "y": 9.0,
+    "rot": 180,
+    "tag": "elight"
+   },
+   {
+    "piece": "warning_sign",
+    "x": 3.2,
+    "y": 0.0,
+    "rot": 0,
+    "tag": "sign"
+   },
+   {
+    "piece": "warning_sign",
+    "x": 7.2,
+    "y": 0.0,
+    "rot": 0,
+    "tag": "sign"
+   },
+   {
+    "piece": "warning_sign",
+    "x": 12.0,
+    "y": 6.0,
+    "rot": 90,
+    "tag": "sign"
+   }
+  ],
+  "files": [
+   "lab_emergency_power.glb",
+   "lab_emergency_power.fbx"
+  ],
+  "seconds": 0.4
+ },
+ "damaged": {
+  "variant": "damaged",
+  "state": {
+   "door_deg": 20,
+   "door_m_deg": 0.0,
+   "indicator": [
+    0.9,
+    0.6,
+    0.1
+   ],
+   "ind_strength": 1.5,
+   "lights": "emergency",
+   "cab_open": 0.0
+  },
+  "placements": 75,
+  "per_piece": {
+   "floor_3x3": 9,
+   "ceiling_3x3": 12,
+   "floor_drain_3x3": 2,
+   "floor_damaged_3x3": 1,
+   "wall_3m": 9,
+   "wall_door_3m": 2,
+   "wall_window_3m": 2,
+   "wall_window_broken_3m": 1,
+   "corner_post": 4,
+   "door_security": 1,
+   "door_maintenance": 1,
+   "containment_chamber": 1,
+   "research_station": 3,
+   "electrical_cabinet_damaged": 2,
+   "electrical_cabinet": 1,
+   "storage_rack": 4,
+   "pipe_straight_3m": 3,
+   "pipe_broken": 1,
+   "vent_duct_3m": 4,
+   "valve_wheel": 2,
+   "emergency_light": 6,
+   "warning_sign": 3,
+   "debris_pile": 1
+  },
+  "triangles": 5948,
+  "objects": 107,
+  "colliders": 82,
+  "layout": [
+   {
+    "piece": "floor_3x3",
+    "x": 0,
+    "y": 0,
+    "rot": 0,
+    "tag": "floor_0_0"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 0,
+    "y": 0,
+    "rot": 0,
+    "tag": "ceil_0_0"
+   },
+   {
+    "piece": "floor_3x3",
+    "x": 0,
+    "y": 3,
+    "rot": 0,
+    "tag": "floor_0_1"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 0,
+    "y": 3,
+    "rot": 0,
+    "tag": "ceil_0_1"
+   },
+   {
+    "piece": "floor_3x3",
+    "x": 0,
+    "y": 6,
+    "rot": 0,
+    "tag": "floor_0_2"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 0,
+    "y": 6,
+    "rot": 0,
+    "tag": "ceil_0_2"
+   },
+   {
+    "piece": "floor_3x3",
+    "x": 3,
+    "y": 0,
+    "rot": 0,
+    "tag": "floor_1_0"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 3,
+    "y": 0,
+    "rot": 0,
+    "tag": "ceil_1_0"
+   },
+   {
+    "piece": "floor_drain_3x3",
+    "x": 3,
+    "y": 3,
+    "rot": 0,
+    "tag": "floor_1_1"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 3,
+    "y": 3,
+    "rot": 0,
+    "tag": "ceil_1_1"
+   },
+   {
+    "piece": "floor_3x3",
+    "x": 3,
+    "y": 6,
+    "rot": 0,
+    "tag": "floor_1_2"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 3,
+    "y": 6,
+    "rot": 0,
+    "tag": "ceil_1_2"
+   },
+   {
+    "piece": "floor_damaged_3x3",
+    "x": 6,
+    "y": 0,
+    "rot": 0,
+    "tag": "floor_2_0"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 6,
+    "y": 0,
+    "rot": 0,
+    "tag": "ceil_2_0"
+   },
+   {
+    "piece": "floor_drain_3x3",
+    "x": 6,
+    "y": 3,
+    "rot": 0,
+    "tag": "floor_2_1"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 6,
+    "y": 3,
+    "rot": 0,
+    "tag": "ceil_2_1"
+   },
+   {
+    "piece": "floor_3x3",
+    "x": 6,
+    "y": 6,
+    "rot": 0,
+    "tag": "floor_2_2"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 6,
+    "y": 6,
+    "rot": 0,
+    "tag": "ceil_2_2"
+   },
+   {
+    "piece": "floor_3x3",
+    "x": 9,
+    "y": 0,
+    "rot": 0,
+    "tag": "floor_3_0"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 9,
+    "y": 0,
+    "rot": 0,
+    "tag": "ceil_3_0"
+   },
+   {
+    "piece": "floor_3x3",
+    "x": 9,
+    "y": 3,
+    "rot": 0,
+    "tag": "floor_3_1"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 9,
+    "y": 3,
+    "rot": 0,
+    "tag": "ceil_3_1"
+   },
+   {
+    "piece": "floor_3x3",
+    "x": 9,
+    "y": 6,
+    "rot": 0,
+    "tag": "floor_3_2"
+   },
+   {
+    "piece": "ceiling_3x3",
+    "x": 9,
+    "y": 6,
+    "rot": 0,
+    "tag": "ceil_3_2"
+   },
+   {
+    "piece": "wall_3m",
+    "x": 0,
+    "y": -0.3,
+    "rot": 0,
+    "tag": "south_0"
+   },
+   {
+    "piece": "wall_door_3m",
+    "x": 3,
+    "y": -0.3,
+    "rot": 0,
+    "tag": "south_1"
+   },
+   {
+    "piece": "wall_3m",
+    "x": 6,
+    "y": -0.3,
+    "rot": 0,
+    "tag": "south_2"
+   },
+   {
+    "piece": "wall_3m",
+    "x": 9,
+    "y": -0.3,
+    "rot": 0,
+    "tag": "south_3"
+   },
+   {
+    "piece": "wall_3m",
+    "x": 3,
+    "y": 9.3,
+    "rot": 180,
+    "tag": "north_0"
+   },
+   {
+    "piece": "wall_window_3m",
+    "x": 6,
+    "y": 9.3,
+    "rot": 180,
+    "tag": "north_1"
+   },
+   {
+    "piece": "wall_window_3m",
+    "x": 9,
+    "y": 9.3,
+    "rot": 180,
+    "tag": "north_2"
+   },
+   {
+    "piece": "wall_3m",
+    "x": 12,
+    "y": 9.3,
+    "rot": 180,
+    "tag": "north_3"
+   },
+   {
+    "piece": "wall_3m",
+    "x": -0.3,
+    "y": 3,
+    "rot": -90,
+    "tag": "west_0"
+   },
+   {
+    "piece": "wall_window_broken_3m",
+    "x": -0.3,
+    "y": 6,
+    "rot": -90,
+    "tag": "west_1"
+   },
+   {
+    "piece": "wall_3m",
+    "x": -0.3,
+    "y": 9,
+    "rot": -90,
+    "tag": "west_2"
+   },
+   {
+    "piece": "wall_3m",
+    "x": 12.3,
+    "y": 0,
+    "rot": 90,
+    "tag": "east_0"
+   },
+   {
+    "piece": "wall_3m",
+    "x": 12.3,
+    "y": 3,
+    "rot": 90,
+    "tag": "east_1"
+   },
+   {
+    "piece": "wall_door_3m",
+    "x": 12.3,
+    "y": 6,
+    "rot": 90,
+    "tag": "east_2"
+   },
+   {
+    "piece": "corner_post",
+    "x": -0.3,
+    "y": -0.3,
+    "rot": 0,
+    "tag": "corner"
+   },
+   {
+    "piece": "corner_post",
+    "x": 12.0,
+    "y": -0.3,
+    "rot": 0,
+    "tag": "corner"
+   },
+   {
+    "piece": "corner_post",
+    "x": -0.3,
+    "y": 9.0,
+    "rot": 0,
+    "tag": "corner"
+   },
+   {
+    "piece": "corner_post",
+    "x": 12.0,
+    "y": 9.0,
+    "rot": 0,
+    "tag": "corner"
+   },
+   {
+    "piece": "door_security",
+    "x": 4.5,
+    "y": -0.15,
+    "rot": 0,
+    "tag": "door_security"
+   },
+   {
+    "piece": "door_maintenance",
+    "x": 12.15,
+    "y": 7.5,
+    "rot": 90,
+    "tag": "door_maintenance"
+   },
+   {
+    "piece": "containment_chamber",
+    "x": 6,
+    "y": 4,
+    "rot": 0,
+    "tag": "chamber"
+   },
+   {
+    "piece": "research_station",
+    "x": 1.0,
+    "y": 8.5,
+    "rot": 0
+   },
+   {
+    "piece": "research_station",
+    "x": 3.0,
+    "y": 8.5,
+    "rot": 0
+   },
+   {
+    "piece": "research_station",
+    "x": 0.5,
+    "y": 5.0,
+    "rot": 90
+   },
+   {
+    "piece": "electrical_cabinet_damaged",
+    "x": 11.7,
+    "y": 3.5,
+    "rot": -90,
+    "tag": "cabinet"
+   },
+   {
+    "piece": "electrical_cabinet",
+    "x": 11.7,
+    "y": 4.5,
+    "rot": -90,
+    "tag": "cabinet"
+   },
+   {
+    "piece": "electrical_cabinet_damaged",
+    "x": 11.7,
+    "y": 5.5,
+    "rot": -90,
+    "tag": "cabinet"
+   },
+   {
+    "piece": "storage_rack",
+    "x": 1.0,
+    "y": 0.3,
+    "rot": 180,
+    "tag": "rack_sw"
+   },
+   {
+    "piece": "storage_rack",
+    "x": 9.0,
+    "y": 0.3,
+    "rot": 180,
+    "tag": "rack_se"
+   },
+   {
+    "piece": "storage_rack",
+    "x": 3.0,
+    "y": 5.5,
+    "rot": 90,
+    "tag": "rack_free"
+   },
+   {
+    "piece": "storage_rack",
+    "x": 10.0,
+    "y": 8.7,
+    "rot": 180,
+    "tag": "rack_ne"
+   },
+   {
+    "piece": "pipe_straight_3m",
+    "x": 0.0,
+    "y": 8.6,
+    "rot": 0,
+    "tag": "pipe_0"
+   },
+   {
+    "piece": "pipe_straight_3m",
+    "x": 3.0,
+    "y": 8.6,
+    "rot": 0,
+    "tag": "pipe_3"
+   },
+   {
+    "piece": "pipe_broken",
+    "x": 6.0,
+    "y": 8.6,
+    "rot": 0,
+    "tag": "pipe_6"
+   },
+   {
+    "piece": "pipe_straight_3m",
+    "x": 9.0,
+    "y": 8.6,
+    "rot": 0,
+    "tag": "pipe_9"
+   },
+   {
+    "piece": "vent_duct_3m",
+    "x": 0.0,
+    "y": 1.0,
+    "rot": 0,
+    "tag": "duct_0"
+   },
+   {
+    "piece": "vent_duct_3m",
+    "x": 3.0,
+    "y": 1.0,
+    "rot": 0,
+    "tag": "duct_3"
+   },
+   {
+    "piece": "vent_duct_3m",
+    "x": 6.0,
+    "y": 1.0,
+    "rot": 0,
+    "tag": "duct_6"
+   },
+   {
+    "piece": "vent_duct_3m",
+    "x": 9.0,
+    "y": 1.0,
+    "rot": 0,
+    "tag": "duct_9"
+   },
+   {
+    "piece": "valve_wheel",
+    "x": 6.0,
+    "y": 8.3,
+    "rot": 0,
+    "tag": "valve"
+   },
+   {
+    "piece": "valve_wheel",
+    "x": 9.5,
+    "y": 8.3,
+    "rot": 0,
+    "tag": "valve"
+   },
+   {
+    "piece": "emergency_light",
+    "x": 1.8,
+    "y": 0.0,
+    "rot": 0,
+    "tag": "elight"
+   },
+   {
+    "piece": "emergency_light",
+    "x": 5.8,
+    "y": 0.0,
+    "rot": 0,
+    "tag": "elight"
+   },
+   {
+    "piece": "emergency_light",
+    "x": 9.8,
+    "y": 0.0,
+    "rot": 0,
+    "tag": "elight"
+   },
+   {
+    "piece": "emergency_light",
+    "x": 2.2,
+    "y": 9.0,
+    "rot": 180,
+    "tag": "elight"
+   },
+   {
+    "piece": "emergency_light",
+    "x": 6.2,
+    "y": 9.0,
+    "rot": 180,
+    "tag": "elight"
+   },
+   {
+    "piece": "emergency_light",
+    "x": 10.200000000000001,
+    "y": 9.0,
+    "rot": 180,
+    "tag": "elight"
+   },
+   {
+    "piece": "warning_sign",
+    "x": 3.2,
+    "y": 0.0,
+    "rot": 0,
+    "tag": "sign"
+   },
+   {
+    "piece": "warning_sign",
+    "x": 7.2,
+    "y": 0.0,
+    "rot": 0,
+    "tag": "sign"
+   },
+   {
+    "piece": "warning_sign",
+    "x": 12.0,
+    "y": 6.0,
+    "rot": 90,
+    "tag": "sign"
+   },
+   {
+    "piece": "debris_pile",
+    "x": 1.5,
+    "y": 6.8,
+    "rot": 40
+   }
+  ],
+  "files": [
+   "lab_damaged.glb",
+   "lab_damaged.fbx"
+  ],
+  "seconds": 0.4
+ }
+}

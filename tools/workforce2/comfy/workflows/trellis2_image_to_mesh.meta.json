@@ -1,0 +1,143 @@
+{
+ "id": "trellis2_image_to_mesh",
+ "version": 2,
+ "engine": "comfyui",
+ "sha256": "32ff7a1355fda8a281a598a33860459e57f36abe47735fee7d2340315ac70da9",
+ "source": "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/3d_pixal3d_trellis2_image_to_model.json (TRELLIS.2 branch)",
+ "models": [
+  "trellis_2_int8_convrot.safetensors",
+  "trellis_2_shape_vae_bf16.safetensors",
+  "trellis_2_texture_vae_bf16.safetensors",
+  "dino_v3_L_naf_fp32.safetensors",
+  "birefnet.safetensors"
+ ],
+ "output_node": "322",
+ "slots": {
+  "image": {
+   "type": "str",
+   "max_len": 128,
+   "where": [
+    [
+     "122",
+     "image"
+    ]
+   ]
+  },
+  "prefix": {
+   "type": "str",
+   "max_len": 96,
+   "where": [
+    [
+     "322",
+     "filename_prefix"
+    ]
+   ]
+  },
+  "seed": {
+   "type": "int",
+   "min": 0,
+   "max": 2147483647,
+   "default": 56,
+   "where": [
+    [
+     "3",
+     "seed"
+    ]
+   ]
+  },
+  "seed_shape": {
+   "type": "int",
+   "min": 0,
+   "max": 2147483647,
+   "default": 42,
+   "where": [
+    [
+     "18",
+     "seed"
+    ],
+    [
+     "23",
+     "seed"
+    ]
+   ]
+  },
+  "seed_texture": {
+   "type": "int",
+   "min": 0,
+   "max": 2147483647,
+   "default": 43,
+   "where": [
+    [
+     "12",
+     "seed"
+    ]
+   ]
+  },
+  "steps_structure": {
+   "type": "int",
+   "min": 4,
+   "max": 24,
+   "default": 12,
+   "where": [
+    [
+     "3",
+     "steps"
+    ]
+   ]
+  },
+  "steps_shape": {
+   "type": "int",
+   "min": 4,
+   "max": 30,
+   "default": 20,
+   "where": [
+    [
+     "18",
+     "steps"
+    ]
+   ]
+  },
+  "remesh_resolution": {
+   "type": "int",
+   "min": 256,
+   "max": 1024,
+   "default": 768,
+   "where": [
+    [
+     "241",
+     "resolution"
+    ]
+   ]
+  },
+  "decimate_faces": {
+   "type": "int",
+   "min": 20000,
+   "max": 1000000,
+   "default": 200000,
+   "where": [
+    [
+     "186",
+     "target_face_count"
+    ]
+   ]
+  },
+  "target_resolution": {
+   "type": "int",
+   "min": 1024,
+   "max": 2048,
+   "default": 1024,
+   "choices": [
+    1024,
+    1536,
+    2048
+   ],
+   "where": [
+    [
+     "94",
+     "target_resolution"
+    ]
+   ]
+  }
+ },
+ "min_vram_mb_estimate": 8000
+}

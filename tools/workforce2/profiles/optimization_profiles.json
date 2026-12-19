@@ -1,0 +1,202 @@
+{
+ "schema": 1,
+ "note": "Initial budgets from the owner's 2026-12-18 performance assignment. Starting targets, not hard limits; exceptions must be recorded with a reason.",
+ "categories": {
+  "major_creature": {
+   "lod_tris": [
+    35000,
+    18000,
+    7000,
+    2000
+   ],
+   "texture": [
+    2048,
+    4096
+   ],
+   "skinned": true,
+   "max_bones": 80,
+   "max_influences": 4
+  },
+  "standard_creature": {
+   "lod_tris": [
+    20000,
+    10000,
+    4000,
+    1000
+   ],
+   "texture": [
+    1024,
+    2048
+   ],
+   "skinned": true,
+   "max_bones": 64,
+   "max_influences": 4
+  },
+  "player_character": {
+   "lod_tris": [
+    25000,
+    12000,
+    5000,
+    1500
+   ],
+   "texture": [
+    2048,
+    2048
+   ],
+   "skinned": true,
+   "max_bones": 80,
+   "max_influences": 4
+  },
+  "large_machinery": {
+   "lod_tris": [
+    12000,
+    6000,
+    2000,
+    500
+   ],
+   "texture": [
+    1024,
+    2048
+   ],
+   "skinned": false
+  },
+  "medium_prop": {
+   "lod_tris": [
+    3000,
+    1500,
+    500,
+    150
+   ],
+   "texture": [
+    512,
+    1024
+   ],
+   "skinned": false
+  },
+  "small_prop": {
+   "lod_tris": [
+    800,
+    400,
+    150,
+    null
+   ],
+   "texture": [
+    256,
+    512
+   ],
+   "skinned": false,
+   "lod3": "cull"
+  },
+  "modular_wall": {
+   "lod_tris": [
+    500,
+    250,
+    100,
+    null
+   ],
+   "texture": [
+    "tiling",
+    "trim"
+   ],
+   "skinned": false,
+   "lod3": "as_needed"
+  },
+  "equipment": {
+   "lod_tris": [
+    6000,
+    3000,
+    1200,
+    null
+   ],
+   "texture": [
+    512,
+    1024
+   ],
+   "skinned": false,
+   "lod3": "cull"
+  },
+  "environment_station": {
+   "lod_tris": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "texture": [
+    1024,
+    2048
+   ],
+   "skinned": false,
+   "lod3": "cull"
+  }
+ },
+ "overrides": {
+  "CS-0003": {
+   "category": "major_creature",
+   "lod_tris": [
+    25000,
+    12000,
+    5000,
+    1500
+   ],
+   "reason": "owner-stated Marionette targets",
+   "texture": [
+    2048,
+    2048
+   ]
+  }
+ },
+ "profiles": {
+  "automatic": {
+   "pick": "category + expected instance count + intended use"
+  },
+  "maximum_visual_quality": {
+   "lod_scale": 1.4,
+   "texture_step": 1
+  },
+  "balanced": {
+   "lod_scale": 1.0,
+   "texture_step": 0
+  },
+  "performance_focused": {
+   "lod_scale": 0.6,
+   "texture_step": -1
+  },
+  "background_asset": {
+   "lod_scale": 0.4,
+   "texture_step": -2
+  },
+  "custom": {}
+ },
+ "graphics_presets_metadata": {
+  "Low": {
+   "max_lod": 0,
+   "lod_bias": 2,
+   "texture_mip_skip": 1,
+   "shadow": "proxy_or_lod2",
+   "anim_update": "distance_scaled"
+  },
+  "Medium": {
+   "max_lod": 0,
+   "lod_bias": 1,
+   "texture_mip_skip": 0,
+   "shadow": "lod1",
+   "anim_update": "distance_scaled"
+  },
+  "High": {
+   "max_lod": 0,
+   "lod_bias": 0,
+   "texture_mip_skip": 0,
+   "shadow": "lod0",
+   "anim_update": "full_near"
+  },
+  "Ultra": {
+   "max_lod": 0,
+   "lod_bias": -0.5,
+   "texture_mip_skip": 0,
+   "shadow": "lod0",
+   "anim_update": "full"
+  },
+  "rules": "Client-side visuals only. Never alters collision, hit detection, networked simulation or creature behaviour. Ultra uses the approved LOD0 production mesh, not the source mesh."
+ }
+}

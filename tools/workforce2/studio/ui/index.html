@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Containment Shift — Asset Studio</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#15171a;--panel:#1e2126;--panel2:#262a31;--line:#343a43;--text:#e6e8eb;--dim:#9aa3ad;--accent:#e08a2c;--ok:#4caf7a;--warn:#d9a53a;--bad:#d9534f;--blue:#4b8fd9}
+*{box-sizing:border-box}body{margin:0;font:14px/1.4 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text)}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:#0f1113;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+header h1{font-size:16px;margin:0 12px 0 0;font-weight:600}header h1 span{color:var(--accent)}
+.pill{padding:3px 10px;border-radius:12px;font-weight:600;font-size:12px;background:var(--panel2)}
+.pill.running{background:#1f4d33;color:#9fe3bb}.pill.paused{background:#5a4718;color:#f3d48c}.pill.stopped{background:#3a3f47}.pill.stopping{background:#5a3418;color:#f3b68c}
+button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer;font:inherit}
+button:hover{border-color:#566070}button.primary{background:var(--accent);border-color:var(--accent);color:#1a1205;font-weight:600}
+button.big{padding:8px 16px;font-weight:600}button.danger{background:#6b2523;border-color:#8a2f2c}button.ok{background:#245a3c;border-color:#2e7550}
+button:disabled{opacity:.45;cursor:default}
+nav{display:flex;gap:2px;padding:0 16px;background:#0f1113;border-bottom:1px solid var(--line)}
+nav a{padding:10px 14px;color:var(--dim);text-decoration:none;border-bottom:2px solid transparent;cursor:pointer}nav a.on{color:var(--text);border-color:var(--accent)}
+nav a .n{background:var(--accent);color:#000;border-radius:8px;padding:0 6px;font-size:11px;margin-left:4px}
+main{padding:16px;max-width:1600px;margin:auto}.tab{display:none}.tab.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:15px}.card h3{margin:12px 0 6px;font-size:13px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em}
+.row{display:flex;gap:14px;flex-wrap:wrap}.col{flex:1;min-width:300px}
+.drop{border:2px dashed #4a525e;border-radius:10px;padding:34px;text-align:center;color:var(--dim)}.drop.over{border-color:var(--accent);color:var(--text);background:#2a2319}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px}.thumb{width:140px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:4px;font-size:11px;word-break:break-all}
+.thumb img{width:100%;height:100px;object-fit:contain;background:#0c0d0f;border-radius:4px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--dim);font-weight:500}
+tr.sel{background:#2b2419}
+input[type=text],input[type=number],textarea,select{background:#111316;color:var(--text);border:1px solid var(--line);border-radius:5px;padding:6px;font:inherit;width:100%}
+textarea{min-height:70px;resize:vertical}label{display:block;color:var(--dim);font-size:12px;margin:8px 0 3px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 10px}
+.badge{display:inline-block;padding:1px 7px;border-radius:9px;font-size:11px;background:var(--panel2);border:1px solid var(--line)}
+.badge.ok{background:#1f4d33;border-color:#2e7550}.badge.warn{background:#5a4718;border-color:#7a6020}.badge.bad{background:#5a2321;border-color:#7a302d}.badge.blue{background:#1d3a5c;border-color:#2b5687}.badge.fav{background:#5a4718}.badge.practice{background:#3f2d5c;border-color:#5b4185}
+.muted{color:var(--dim)}.small{font-size:12px}.mono{font-family:Consolas,monospace;font-size:12px;white-space:pre-wrap;word-break:break-word}
+.list .it{padding:8px;border-bottom:1px solid var(--line);cursor:pointer}.list .it:hover{background:var(--panel2)}.list .it.on{background:#2b2419}
+.imgs img{max-height:260px;max-width:100%;border-radius:6px;background:#0c0d0f;margin:0 6px 6px 0;cursor:zoom-in}
+.renders{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.renders figure{margin:0}.renders img{width:100%;border-radius:4px;background:#0c0d0f;cursor:zoom-in}.renders figcaption{font-size:11px;color:var(--dim);text-align:center}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:13px}.kv div:nth-child(odd){color:var(--dim)}
+.stat{display:inline-block;min-width:150px;background:var(--panel2);border-radius:8px;padding:10px 12px;margin:0 8px 8px 0}.stat b{display:block;font-size:20px}
+.toast{position:fixed;right:16px;bottom:16px;max-width:520px;background:#222;border:1px solid var(--line);border-left:4px solid var(--accent);padding:10px 14px;border-radius:6px;display:none;z-index:20;white-space:pre-wrap}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;z-index:30}.modal.on{display:flex}
+.modal .box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;max-width:92vw;max-height:92vh;overflow:auto}
+#zoom img{max-width:90vw;max-height:86vh}
+#cropwrap{position:relative;display:inline-block;cursor:crosshair}#cropwrap img{max-width:80vw;max-height:70vh;display:block}#croprect{position:absolute;border:2px solid var(--accent);background:rgba(224,138,44,.15);display:none}
+.mode{display:inline-block;margin-right:10px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);cursor:pointer;width:250px;vertical-align:top}
+.mode.on{border-color:var(--accent);background:#2b2419}.mode b{display:block}
+.stage{font-size:18px;font-weight:600;color:var(--accent)}
+.ext td:first-child{color:var(--dim);white-space:nowrap}.conf{color:#f3b68c}
+button.pressed{transform:translateY(1px);filter:brightness(1.3);box-shadow:inset 0 0 0 2px var(--accent)}
+button.busy{position:relative;color:transparent!important;pointer-events:none;cursor:progress}
+button.busy::after{content:"";position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-8px 0 0 -8px;border:2px solid var(--text);border-top-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+button:disabled{cursor:not-allowed}
+#ack{position:fixed;left:16px;bottom:16px;max-width:560px;background:#1b2027;border:1px solid var(--line);border-left:4px solid var(--blue);padding:8px 12px;border-radius:6px;display:none;z-index:25;font-size:13px}
+#ack.info{border-left-color:var(--blue)}#ack.cancel{border-left-color:#8a8f98}#ack.ok{border-left-color:var(--ok)}#ack.warn{border-left-color:var(--warn)}#ack.err{border-left-color:var(--bad)}
+#nowbar{display:none;background:#14181d;border-bottom:1px solid var(--line);padding:6px 16px;font-size:12px;cursor:pointer}
+.pbar{position:relative;height:18px;background:#0c0d0f;border:1px solid var(--line);border-radius:9px;overflow:hidden;margin:4px 0}
+.pbar .pfill{height:100%;background:linear-gradient(90deg,#2e7550,#4caf7a);transition:width .6s}
+.pbar .pfill.indet{width:35%;background:linear-gradient(90deg,transparent,#e08a2c,transparent);animation:slide 1.4s linear infinite}
+@keyframes slide{from{margin-left:-35%}to{margin-left:100%}}
+.pbar span{position:absolute;inset:0;text-align:center;font-size:11px;line-height:18px;color:#fff;text-shadow:0 0 3px #000}
+.warnline{color:#f3d48c;font-size:12px}
+</style></head><body>
+<header>
+ <h1>Containment Shift — <span>Asset Studio</span></h1>
+ <span id="wstate" class="pill stopped">worker: …</span><span id="wstage" class="small muted"></span>
+ <span style="flex:1"></span>
+ <button class="big primary" id="bStart" onclick="startWorker()">▶ Start</button>
+ <button class="big" id="bPause" onclick="act('pause')">❚❚ Pause</button>
+ <button class="big" id="bResume" onclick="act('resume')">▶ Resume</button>
+ <button class="big" id="bStop" onclick="act('stop')">■ Safe stop</button>
+ <button class="big danger" id="bEmerg" onclick="emergency()">⚠ Emergency stop</button>
+</header>
+<div id="nowbar" onclick="show('prod')"></div>
+<nav id="nav"></nav>
+<main>
+<!-- IMPORT -->
+<section class="tab" id="t-import">
+ <div class="card"><h2>1. Import concept artwork and descriptions</h2>
+  <div class="drop" id="drop">Drag images (PNG, JPEG, WEBP), descriptions (TXT, MD, JSON), ZIP packages or whole folders here<br><br>
+   <button onclick="fileIn.click()">Choose files…</button> <button onclick="dirIn.click()">Choose a folder…</button>
+   <div class="small" style="margin-top:10px">Tip: in ChatGPT, right-click an image → <i>Copy image</i>, then press <b>Ctrl+V</b> here.</div></div>
+  <input type="file" id="fileIn" multiple accept=".png,.jpg,.jpeg,.webp,.txt,.md,.json,.zip" style="display:none">
+  <input type="file" id="dirIn" webkitdirectory multiple style="display:none">
+  <div id="upmsg" class="small muted" style="margin-top:8px"></div>
+ </div>
+ <div class="card" id="batchCard" style="display:none"><h2>2. Group the files into concepts <span class="muted small" id="batchName"></span></h2>
+  <div>How do these files relate?
+   <label style="display:inline"><input type="radio" name="gmode" value="auto" checked> Suggest automatically</label> &nbsp;
+   <label style="display:inline"><input type="radio" name="gmode" value="one"> Multiple views of ONE asset</label> &nbsp;
+   <label style="display:inline"><input type="radio" name="gmode" value="independent"> Each image is a DIFFERENT asset</label>
+   &nbsp; <button onclick="suggest()">Apply</button> <button onclick="visionGroup()">Ask Ollama to suggest grouping</button></div>
+  <div id="gnote" class="small muted" style="margin:6px 0"></div>
+  <div id="groups"></div>
+  <div style="margin-top:10px"><button onclick="addGroup()">+ Add empty group</button> <button class="primary" onclick="createConcepts()">Create concepts from these groups</button>
+   <span class="small muted">Creating concepts does NOT authorize production. Originals are stored unchanged.</span></div>
+ </div>
+</section>
+<!-- REVIEW -->
+<section class="tab" id="t-review"><div class="row">
+ <div class="card" style="flex:0 0 330px"><h2>Concepts</h2>
+  <div class="small"><input type="text" id="cSearch" placeholder="Search name, ID, category…" oninput="loadConcepts()" style="width:100%;margin-bottom:4px">
+   <select id="cFilter" onchange="loadConcepts()" style="width:100%"><option value="active">Active concepts</option><option value="awaiting_approval">Awaiting approval</option><option value="approved">Approved</option><option value="in_production">In production / review</option>
+   <option value="rejected">Rejected</option><option value="failed">Failed</option><option value="archived">Archived</option><option value="practice">Practice assets</option><option value="creature">Creatures</option><option value="environment">Environmental assets</option>
+   <option value="interactive">Interactive objects</option><option value="recent">Recently generated</option><option value="favorites">Favorites</option><option value="all">All (including hidden)</option></select>
+   <label style="display:inline"><input type="checkbox" id="selAll" onchange="selAllC(this.checked)"> select all shown</label>
+   <button onclick="batchApprove()" style="float:right">Approve selected…</button>
+   <div style="margin-top:4px"><button onclick="bulk('archive')">Archive</button> <button onclick="bulk('restore_archive')">Restore</button> <button onclick="bulk('favorite')">★</button> <button onclick="bulk('protect')">Protect</button> <button class="danger" onclick="bulk('trash')">Delete…</button></div></div>
+  <div class="list" id="clist" style="margin-top:6px"></div></div>
+ <div class="col" id="cdetail"><div class="card muted">Select a concept.</div></div>
+</div></section>
+<!-- PRODUCTION -->
+<section class="tab" id="t-prod">
+ <div class="card" id="briefCard"><h2>New job from a written brief</h2><div class="small muted">Describe the asset. The application chooses the workflow (character, prop, environment), whether it needs rigging, and the polygon budget. Nothing else to fill in.</div><label class="small muted">Category <select id="briefCat"><option value="auto">Automatic (recommended)</option><option value="equipment">Tool / mechanical equipment / pipe part</option><option value="station">Industrial environment (pumping station)</option><option value="prop">Prop</option><option value="environment">Modular room</option><option value="character">Character</option></select></label> <textarea id="briefTxt" rows="5" style="width:100%" placeholder="e.g. A 2.5 m tall original horror creature, unnaturally thin humanoid, long arms and legs, pale smooth face…"></textarea><button id="briefBtn" onclick="submitBrief()">Submit job</button> <span id="briefMsg" class="small"></span><div id="jobsOut" class="small"></div></div>
+ <div class="card" id="optCard"><h2>Optimization reports</h2><div class="small muted">Measured values from each optimization run. Unmeasured items are listed, never estimated silently.</div><button id="optBtn" onclick="loadOpt()">Load reports</button><div id="optOut" class="small"></div></div>
+ <div class="card" id="progCard"><h2>Live progress</h2><div id="prog" class="small muted">Waiting for the first update…</div></div>
+ <div class="card"><h2>Viewing mode and run settings</h2>
+  <div id="modes"></div>
+  <div class="grid3" style="max-width:900px;margin-top:8px">
+   <div><label>Maximum runtime (hours)</label><input type="number" id="rHours" step="0.5" min="0.05" max="24"></div>
+   <div><label>Concepts this run (0 = all approved)</label><input type="number" id="rTasks" min="0" max="1000"></div>
+   <div><label>Candidate variants per concept</label><input type="number" id="rVar" min="1" max="6"></div>
+   <div><label>Max automatic repair attempts</label><input type="number" id="rRep" min="0" max="8"></div>
+   <div><label>Ollama model</label><select id="rModel"></select></div>
+   <div><label>Quality level</label><select id="rQual"><option value="fast">Fast (2 attempts)</option><option value="balanced">Balanced (4 attempts)</option><option value="quality">Quality (about 12 attempts, keeps the best)</option><option value="maximum">Maximum quality (30 attempts)</option></select></div>
+   <div><label>Generation attempts override (0 = use quality level)</label><input type="number" id="rAtt" min="0" max="60"></div>
+   <div><label>Production engine</label><select id="rEngine"><option value="auto">Automatic</option><option value="modify">Existing asset modification</option><option value="parametric">Parametric Blender</option><option value="comfy_i2m">ComfyUI image-to-3D</option><option value="comfy_mv">ComfyUI multi-view (not yet available)</option><option value="hybrid">Hybrid</option></select></div>
+   <div><label>Live Blender delay between stages (s)</label><input type="number" id="rDelay" step="0.1" min="0" max="10"></div>
+  </div>
+  <div class="card" id="comfyCard" style="margin:8px 0"><b>ComfyUI</b> <span id="comfyState" class="small muted"></span><div id="comfyCur" class="small"></div>
+   <button onclick="comfyAct('open')">Open ComfyUI</button> <button onclick="post('/api/open',{kind:'blender_app'}).then(()=>toast('Opening Blender…'))">Open Blender</button> <button class="danger" onclick="comfyAct('stop')">Stop ComfyUI</button></div>
+  <label style="display:inline"><input type="checkbox" id="rExit" checked> Stop automatically when the approved queue is empty (no filler assets)</label>
+ </div>
+ <div class="row"><div class="col card"><h2>Live preview</h2><div id="livebox" class="muted">Worker is idle.</div></div></div>
+ <div class="card"><h2>Production queue</h2>
+  <div style="margin-bottom:8px">Selected: <button onclick="q('up')">↑ Up</button> <button onclick="q('down')">↓ Down</button> <button onclick="q('hold')">Pause job</button>
+   <button onclick="q('release')">Release job</button> <button onclick="q('retry')">Retry</button> <button onclick="q('skip')">Skip</button> <button onclick="q('remove')">Remove</button>
+   &nbsp; <label style="display:inline"><input type="checkbox" id="showDone"> show finished</label></div>
+  <table id="qtab"></table>
+ </div>
+ <div class="card"><h2>Worker log</h2><div id="logbox" class="mono small" style="max-height:260px;overflow:auto"></div></div>
+</section>
+<!-- GALLERY -->
+<section class="tab" id="t-gallery">
+ <div class="card">Show: <select id="gfilter" onchange="renderGallery()"><option value="final">Game assets</option><option value="practice">Practice (disposable)</option><option value="all">All</option></select>
+  <button onclick="compareSel()">Compare selected candidates</button> <span class="small muted">Accepting a candidate never imports it into Unity.</span></div>
+ <div id="gal"></div>
+</section>
+<section class="tab" id="t-out">
+ <div class="card"><h2>All outputs</h2><span class="small muted">Every task, including failed ones. Nothing here is ever deleted or overwritten; earlier runs stay listed.</span>
+  <table id="otab" style="margin-top:8px"></table></div>
+ <div id="obox"></div>
+</section>
+<!-- MONITOR -->
+<section class="tab" id="t-game"><div class="card"><h2>Play the game &amp; test assets in Unity</h2>
+<p class="small muted">Every button runs a real action (Unity 6000.6.7f1 on this computer). Development builds only; not play-tested unless the report says so.</p>
+<div class="row"><button class="big primary" onclick="unityDo('play',this)">▶ Play latest game</button><button class="big" onclick="unityDo('open_playground',this)">Launch Asset Playground</button><button class="big" onclick="unityDo('open_project',this)">Open Unity project</button></div>
+<div class="row" style="margin-top:8px;border-top:1px solid #333;padding-top:8px"><b>Experimental (Astra field-shift branch)</b> <small>not the stable game; nothing runs until you press a button</small></div><div class="row"><button class="big" onclick="buildExp(this)">Build experimental (~3+ min)</button><select id="expSel"><option value="">no experimental builds yet</option></select><button class="big" onclick="playExp(this)">Play experimental (checks full SHA)</button></div><div id="expMsg" class="muted"></div>
+<div class="row" style="margin-top:8px"><button class="big" onclick="unityDo('build_playground',this)">Rebuild playground with staged assets (~3 min)</button><button class="big" onclick="unityDo('build_game',this)">Build game from baseline branch (~3 min)</button><button class="big" onclick="unityDo('benchmark',this)">Run performance benchmark (~10 min)</button><button class="big" onclick="restartStudio(this)">Restart Studio (apply updated files)</button></div>
+<div id="gameMsg" class="small" style="margin-top:6px"></div></div>
+<div class="card"><h2>Send an asset to the playground</h2><p class="small muted">Folder of a finished job (kind: job) or a review candidate folder (kind: candidate).</p>
+<input id="pgPath" style="width:60%" placeholder="C:\\...\\production\\awaiting_review\\CS-0002_r001\\candidate_1"> <select id="pgKind"><option value="candidate">candidate</option><option value="job">job</option></select> <input id="pgId" placeholder="asset id"> <button onclick="sendPg(this)">Stage</button></div>
+<div class="card"><h2>Status</h2><div id="gameBox"></div></div></section>
+<section class="tab" id="t-store">
+ <div class="card"><h2>Storage</h2><div id="stoSummary" class="muted">Loading…</div><div style="margin-top:6px"><button onclick="loadStore()">Refresh storage figures</button> <span class="small muted">Measured from the real folders; AI model weights and Unity builds are shown for information only and are never touched.</span></div></div>
+ <div class="card"><h2>Manual clean-up <span class="small muted">(always previewed first; everything goes to recoverable Trash)</span></h2>
+  <button onclick="bulk('delete_rejected')">Delete rejected concepts…</button> <button onclick="bulk('delete_practice')">Delete disposable practice assets…</button> <button onclick="bulk('remove_failed')">Remove failed generation attempts…</button>
+  <button onclick="bulk('remove_outdated_revisions')">Remove outdated revisions…</button> <button onclick="bulk('remove_unselected_candidates')">Remove unselected candidates…</button></div>
+ <div class="card"><h2>Automatic retention</h2><div id="stoRet" class="muted">Loading…</div></div>
+ <div class="card"><h2>Clean-up preview</h2><button onclick="loadPreview()">Preview what retention would do now</button> <button class="danger" onclick="runCleanup()">Run clean-up now (to Trash)…</button><div id="stoPrev" style="margin-top:6px"></div></div>
+ <div class="card"><h2>Trash <span class="small muted">(recoverable)</span></h2><div id="stoTrash" class="muted">Loading…</div></div>
+ <div class="card"><h2>Assets by size</h2><div class="small"><label style="display:inline">Sort by <select id="stoSort" onchange="paintAssets()"><option value="bytes">size</option><option value="age_days">age</option><option value="category">category</option><option value="state">status</option></select></label></div><div id="stoAssets" class="muted"></div></div>
+ <div class="card"><h2>Production knowledge kept <span class="small muted">(small records that survive deletion)</span></h2><div id="stoKnow" class="muted"></div></div>
+</section>
+<section class="tab" id="t-mon"><div class="card"><h2>System</h2><div id="mon"></div>
+ <button onclick="post('/api/worker',{action:'stop_ollama'}).then(r=>toast(r.detail||JSON.stringify(r)))">Stop workforce Ollama (frees VRAM; worker must be stopped)</button></div></section>
+<!-- SUPERVISOR -->
+<section class="tab" id="t-sup"><div class="card"><h2>Claude supervisor</h2><div id="sup"></div></div></section>
+<!-- SETTINGS -->
+<section class="tab" id="t-set"><div class="card"><h2>Settings (advanced)</h2><div id="setbox"></div></div></section>
+<!-- SETUP -->
+<section class="tab" id="t-setup"><div class="card"><h2>Setup check</h2><button onclick="runSetup()">Run checks again</button><div id="setupbox" style="margin-top:10px"></div></div></section>
+</main>
+<div class="toast" id="toast"></div><div id="ack"></div>
+<div class="modal" id="zoom" onclick="this.classList.remove('on')"><div class="box"><img id="zimg"></div></div>
+<div class="modal" id="cropm"><div class="box"><h2>Select a region of the board</h2><div id="cropwrap"><img id="cimg"><div id="croprect"></div></div>
+ <div style="margin-top:10px"><button class="primary" onclick="cropSave('add')">Add as clean reference to this concept</button> <button onclick="cropSave('new')">Create a separate concept from this region</button> <button onclick="cropm.classList.remove('on')">Cancel</button></div></div></div>
+<div class="modal" id="cmpm" onclick="if(event.target===this)this.classList.remove('on')"><div class="box"><div id="cmpbox"></div><button onclick="cmpm.classList.remove('on')">Close</button></div></div>
+<script>
+const TOKEN="__TOKEN__";
+const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const F=p=>"/file?t="+TOKEN+"&p="+encodeURIComponent(p);
+// ---------- responsiveness layer: instant pressed state, busy spinner, duplicate-submit guard, visible result of every action
+let LASTBTN=null,LASTT=0;const INFLIGHT=new Map();
+document.addEventListener("click",ev=>{const b=ev.target.closest&&ev.target.closest("button");if(!b)return;
+ if(+b.dataset.busy>0){ev.stopImmediatePropagation();ev.preventDefault();return}
+ if(b.disabled)return;LASTBTN=b;LASTT=Date.now();b.classList.add("pressed");setTimeout(()=>b.classList.remove("pressed"),180)},true);
+function setBusy(b,on){if(!b)return;const n=Math.max(0,(+b.dataset.busy||0)+(on?1:-1));b.dataset.busy=n;b.classList.toggle("busy",n>0)}
+function ack(m,kind){const a=$("#ack");a.textContent=m;a.className=kind||"";a.style.display="block";clearTimeout(a._h);a._h=setTimeout(()=>a.style.display="none",kind=="err"?15000:kind=="warn"?9000:kind=="info"?90000:5000)}
+async function get(u){const r=await fetch(u,{headers:{"X-Studio-Token":TOKEN}});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j}
+function post(u,b){const key=u+"|"+JSON.stringify(b||{});
+ if(INFLIGHT.has(key)){ack("Still working on that, one request is enough…","warn");return INFLIGHT.get(key)}
+ const btn=(Date.now()-LASTT<1500)?LASTBTN:null,label=btn?btn.textContent.trim().replace(/\s+/g," ").slice(0,48):u,t0=performance.now();
+ setBusy(btn,true);ack("… "+label+" (sent)");
+ const p=(async()=>{try{const r=await fetch(u,{method:"POST",headers:{"X-Studio-Token":TOKEN,"Content-Type":"application/json"},body:JSON.stringify(b||{})});
+   const j=await r.json().catch(()=>({error:"unreadable reply"}));
+   if(!r.ok){ack("Failed: "+label+" — "+(j.error||r.status),"err");toast("Error: "+(j.error||r.status));throw new Error(j.error||r.status)}
+   const secs=" ("+((performance.now()-t0)/1000).toFixed(1)+" s)",bad=j&&j.ok===false;
+   if(j&&j.job&&j.status===undefined){ack("Request received, processing: "+label+" (not finished yet)","info");return j}   // a background job: success is only announced when it really finishes (see waitJob)
+   if(bad)ack("Not done: "+label+(j.detail?" — "+String(j.detail).slice(0,140):"")+secs,"warn");
+   else if(j&&(j.preview===true||j.blocked>0||(j.warnings&&j.warnings.length)))ack((j.preview?"Preview ready: ":"Completed with warnings: ")+label+secs,"warn");
+   else ack("Succeeded: "+label+(j&&j.detail?" — "+String(j.detail).slice(0,140):"")+secs,"ok");
+   return j}
+  catch(e){if(e instanceof TypeError)ack("Failed: "+label+" — cannot reach Asset Studio ("+e.message+"). Is it still running?","err");throw e}
+  finally{setBusy(btn,false);INFLIGHT.delete(key)}})();
+ INFLIGHT.set(key,p);return p}
+function toast(m,ms=6000){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",ms)}
+function zoom(src){$("#zimg").src=src;$("#zoom").classList.add("on")}
+const TABS=[["import","1 Import"],["review","2 Review & approve"],["prod","3 Production"],["gallery","4 Finished models"],["out","5 All outputs"],["game","6 Game & Unity"],["store","7 Storage & cleanup"],["mon","Monitor"],["sup","Claude supervisor"],["set","Settings"],["setup","Setup check"]];
+let TAB=localStorage.getItem("tab")||"import";
+function nav(){$("#nav").innerHTML=TABS.map(([k,l])=>`<a class="${k==TAB?"on":""}" onclick="show('${k}')">${l}<span id="n-${k}"></span></a>`).join("")}
+function show(k){TAB=k;localStorage.setItem("tab",k);nav();document.querySelectorAll(".tab").forEach(s=>s.classList.toggle("on",s.id=="t-"+k));refresh(true)}
+
+// ---------- live progress panel (real percentages only when measured; otherwise an indeterminate indicator)
+const fmtS=s=>s==null?"-":fmtT(s);
+function bar(pct,label){return `<div class="pbar"><div class="pfill ${pct==null?"indet":""}" ${pct==null?"":`style="width:${pct}%"`}></div><span>${esc(label)}</span></div>`}
+async function loadOpt(){const b=$("#optBtn");b.disabled=true;b.textContent="Loading…";try{const r=await get("/api/optimization_reports");const rs=r.reports||[];$("#optOut").innerHTML=rs.length?rs.map(x=>{if(x.error)return `<p class="warnline">${esc(x.file)}: ${esc(x.error)}</p>`;const q=x.report;return `<h3>${esc(x.file)}</h3><table class="small"><tr><th>LOD</th><th>Triangles</th><th>Reduction</th><th>Texture</th></tr>${(q.lods||[]).map(l=>`<tr><td>${esc(l.name)}</td><td>${l.triangles}</td><td>${l.reduction_pct}%</td><td>${l.texture_size||"-"}</td></tr>`).join("")}</table><div>Source: ${q.source_triangles} tris. Bones: ${q.rig?q.rig.bones:"not rigged"}. Deformation: ${q.rig?q.rig.deformation.passed+"/"+q.rig.deformation.tests:"-"}. Not measured: ${esc((q.not_measured||[]).join("; "))}</div>`}).join(""):"No optimization reports found yet."}catch(e){$("#optOut").innerHTML=`<span class="warnline">Cannot load reports: ${esc(e.message)}</span>`}finally{b.disabled=false;b.textContent="Load reports"}}
+async function unityDo(a,b){b.disabled=true;try{const r=await post("/api/unity/"+a,{});$("#gameMsg").textContent=r.launched?("Launched "+r.launched):(r.note||"Started");ack("Request received. Progress and result appear under Status (a build is only reported as done when it really finished).","info");setTimeout(loadGame,2500)}catch(e){$("#gameMsg").innerHTML='<span class="warnline">'+esc(e.message)+'</span>'}finally{b.disabled=false}}
+async function restartStudio(b){b.disabled=true;try{const r=await post("/api/studio/restart",{});$("#gameMsg").textContent=r.note;setTimeout(()=>location.reload(),8000)}catch(e){$("#gameMsg").innerHTML='<span class="warnline">'+esc(e.message)+'</span>'}finally{b.disabled=false}}
+async function sendPg(b){b.disabled=true;try{const r=await post("/api/unity/send_to_playground",{path:$("#pgPath").value,kind:$("#pgKind").value,id:$("#pgId").value||undefined});$("#gameMsg").textContent="Staged. Now press 'Rebuild playground with staged assets'.";loadGame()}catch(e){$("#gameMsg").innerHTML='<span class="warnline">'+esc(e.message)+'</span>'}finally{b.disabled=false}}
+async function buildExp(b){if(!confirm("Build the EXPERIMENTAL game from branch astra/field-shift? It is separate from the stable game and uses CPU/GPU for several minutes."))return;b.disabled=true;try{const r=await post("/api/unity/build_experimental",{confirm:true});$("#expMsg").textContent=r.note;ack("Request received. Experimental build started; it is only reported as built when it really finished.","info");setTimeout(loadGame,2500)}catch(e){$("#expMsg").innerHTML='<span class="warnline">'+esc(e.message)+"</span>"}finally{b.disabled=false}}
+async function playExp(b){const v=$("#expSel").value;if(!v){$("#expMsg").textContent="Choose an experimental build first.";return}const o=$("#expSel").selectedOptions[0];b.disabled=true;try{const r=await post("/api/unity/play_experimental",{dir:v,sha:o.dataset.sha});$("#expMsg").textContent="Launched experimental build, commit "+r.commit;ack("Launched experimental build "+r.commit.slice(0,7)+" (full SHA verified).","ok")}catch(e){$("#expMsg").innerHTML='<span class="warnline">'+esc(e.message)+"</span>"}finally{b.disabled=false}}
+async function loadGame(){try{const r=await get("/api/unity");try{const xb=(r.experimental&&r.experimental.builds)||[];$("#expSel").innerHTML=xb.length?xb.map(x=>`<option value="${esc(x.dir)}" data-sha="${esc(x.commit||"")}" ${x.launchable?"":"disabled"}>${esc((x.commit||"?").slice(0,7))} · ${esc(x.built||"")}${x.launchable?"":" (not launchable: "+esc(x.reason)+")"}</option>`).join(""):"<option value=\"\">no experimental builds yet</option>"}catch(_){}const run=Object.values(r.status_files).some(v=>v.result==="running");const sf=Object.entries(r.status_files).map(([k,v])=>"<div><b>"+esc(k)+"</b>: "+esc(v.result||v.error)+(v.started?" · started "+esc(v.started):"")+(v.finished?" · finished "+esc(v.finished):"")+(v.steps&&v.result==="running"?"<br><small>"+esc(v.steps.slice(-2).join(" | "))+"</small>":"")+(v.compile_errors?"<div class='warnline'>Compiler/build errors (last good build kept): <br>"+v.compile_errors.map(esc).join("<br>")+"<br><small>log: "+esc(v.log||"")+"</small></div>":"")+"</div>").join("");$("#gameBox").innerHTML="<b>Builds</b><br>"+(r.builds.length?r.builds.map(x=>esc(x.built||"")+" · "+esc(x.kind||"?")+" · "+esc((x.commit||"").slice(0,7))+" · "+(x.exe?"exe present":"NO EXE")).join("<br>"):"none yet")+"<br><br><b>Playground build (what shortcut 04 runs)</b><br>"+(r.playground?esc("built "+(r.playground.built||"?")+" · base "+(r.playground.commit_base||"?").slice(0,7)+" · Unity "+(r.playground.unity||"?")+" · "+(r.playground.assets||[]).join(", ")):"not built")+"<br><br><b>Staged assets</b><br>"+(r.staged_assets.map(a=>esc(a.id)+" ("+esc(a.status)+")").join("<br>")||"none")+"<br><br><b>Last Unity runs</b>"+sf+"<br><b>Validation screenshots</b> (reports\\unity\\playground-shots): "+r.playground_shots.length;clearTimeout(window._gameT);if(run)window._gameT=setTimeout(loadGame,5000)}catch(e){$("#gameBox").textContent=e.message}}
+async function submitBrief(){const b=$("#briefBtn");const t=$("#briefTxt").value;b.disabled=true;b.textContent="Submitting…";$("#briefMsg").textContent="";try{const r=await post("/api/jobs/submit_brief",{brief:t,category_override:($("#briefCat")||{value:"auto"}).value});$("#briefMsg").textContent="Started "+r.job_id+" as "+r.interpretation.workflow+" / "+r.interpretation.category+(r.interpretation.rig_template?" (rig: "+r.interpretation.rig_template+")":" (no rigging)")+". Stages: "+r.stages.join(" → ")+(r.interpretation.equipment?". Interpreted: "+r.interpretation.equipment.family+" "+JSON.stringify(r.interpretation.equipment.params)+". Features: "+(r.interpretation.equipment.features.map(function(f){return f.feature+" ["+f.status+"]"}).join(", ")||"none named")+". Result appears in Gallery (awaiting review) when QA passes; a failed generation is never approved.":"");toast("Job started");loadJobs()}catch(e){$("#briefMsg").innerHTML='<span class="warnline">'+esc(e.message)+'</span>'}finally{b.disabled=false;b.textContent="Submit job"}}
+async function loadJobs(){try{const r=await get("/api/pipeline_jobs");$("#jobsOut").innerHTML=(r.jobs||[]).map(j=>j.error?"":`<div><b>${esc(j.job_id)}</b> · ${esc(j.state)} · ${esc(j.workflow)}/${esc(j.category)}<br>${j.stages.map(s=>`<span class="pill">${esc(s.name)}: ${esc(s.status)}${s.attempts>1?" ×"+s.attempts:""}</span>`).join(" ")}${j.verdict?`<br>${(j.verdict.technical_qa_passed??j.verdict.gameplay_ready)?"Technical QA passed (owner approval is separate)":"Technical QA NOT passed: "+esc(j.verdict.blockers.join("; "))}`:""}</div>`).join("")}catch(e){}}
+setInterval(loadJobs,5000);
+async function cancelTask(id){if(!confirm("Cancel the current task? The attempt in progress stops; candidates already produced are kept and you can retry later."))return;const r=await post("/api/progress/cancel",{task_id:id});toast(r.detail)}
+function paintProgress(p){
+ const run=p.worker!="stopped"&&p.task_id&&p.stage&&p.stage!="idle";
+ const nb=$("#nowbar");
+ if(run){nb.style.display="block";nb.innerHTML=`<b>${esc(p.concept_id||"")}</b> · ${esc(p.stage)}${p.attempt?` · attempt ${p.attempt}/${p.max_attempts||"?"}`:""}${p.percent!=null?` · ${p.percent}%`:""} · ${fmtS(p.stage_elapsed_s)} in this step`}
+ else if(p.worker!="stopped"){nb.style.display="block";nb.innerHTML=`worker ${esc(p.worker)} · ${esc(p.stage||"idle")}${p.worker=="running"?" · waiting for approved concepts":""}`}
+ else nb.style.display="none";
+ let h="";
+ if(p.worker=="stopped"){h=`<span class="muted">The worker is stopped. Press <b>Start</b> to begin production. Finished attempts of interrupted tasks are kept and the task restarts from the queue.</span>`}
+ else if(!run){h=`<span class="muted">Worker ${esc(p.worker)}: ${esc(p.stage||"idle")}. Nothing is being produced right now.</span>`}
+ else{
+  h+=`<div class="grid2"><div class="kv"><div>Job</div><div><b>${esc(p.concept_id)}</b> (task ${p.task_id}${p.task_kind&&p.task_kind!="produce"?", "+esc(p.task_kind):""}, ${esc(p.task_state||"")})</div>
+   <div>Engine / quality</div><div>${esc(p.engine||"-")} · ${esc(p.profile||"-")} · view ${esc(p.view_mode||"-")}</div>
+   <div>Candidate</div><div>${p.attempt?`attempt ${p.attempt} of ${p.max_attempts||"?"}`:"-"}${p.reference?` · reference ${esc(p.reference)}`:""}${p.seed!=null?` · seed ${p.seed}`:""}${p.best?` · best so far #${p.best}`:""}</div>
+   <div>Stage</div><div class="stage" style="font-size:15px">${esc(p.stage)}</div>
+   <div>Elapsed</div><div>this step ${fmtS(p.stage_elapsed_s)} · this task ${fmtS(p.task_elapsed_s)} · worker ${fmtS(p.worker_elapsed_s)}</div></div>
+   <div>${p.percent!=null?bar(p.percent,p.percent+"% — "+p.percent_basis):bar(null,"working (no measurable percentage for this step)")}
+   ${p.attempts_total?bar(Math.round(100*p.attempts_done/p.attempts_total),`${p.attempts_done} of up to ${p.attempts_total} attempts finished (budget; it may stop early on a strong result)`):""}
+   ${p.cancelable?`<button class="danger" onclick="cancelTask(${p.task_id})">Cancel this task</button> <span class="small muted">keeps what is already made</span>`:""}</div></div>`;
+  if(p.stages_done&&p.stages_done.length)h+=`<h3>Completed steps (this run)</h3><table>${p.stages_done.map(x=>`<tr><td>${esc(x.stage)}</td><td>${fmtS(x.seconds)}</td></tr>`).join("")}</table>`;
+  if(p.attempts&&p.attempts.length)h+=`<h3>Attempts</h3><table><tr><th>#</th><th>Reference</th><th>Seed</th><th>Status</th><th>Judge</th><th>Size error</th><th>Triangles</th><th>Generation</th></tr>${p.attempts.map(a=>`<tr><td>${a.attempt}</td><td>${esc(a.reference||"")}</td><td>${a.seed??""}</td><td>${esc(a.status||"")}</td><td>${a.score??"-"}</td><td>${a.dims_rel_err!=null?Math.round(a.dims_rel_err*100)+"%":"-"}</td><td>${a.tris??"-"}</td><td>${a.gen_seconds!=null?Math.round(a.gen_seconds)+" s":"-"}</td></tr>`).join("")}</table>`;
+ }
+ if(p.warnings&&p.warnings.length)h+=`<h3>Warnings</h3>${p.warnings.map(w=>`<div class="warnline">${esc(w)}</div>`).join("")}`;
+ if(p.log&&p.log.length)h+=`<details style="margin-top:8px"><summary class="small muted">Recent log (${p.log.length} lines)</summary><div class="mono small">${esc(p.log.join("\n"))}</div></details>`;
+ $("#prog").innerHTML=h}
+async function pollProgress(){try{paintProgress(await get("/api/progress"))}catch(e){$("#prog").innerHTML=`<span class="warnline">Cannot read progress: ${esc(e.message)}. Is Asset Studio still running?</span>`}finally{setTimeout(pollProgress,(W&&W.state&&W.state!="stopped")?2000:7000)}}
+pollProgress();
+// ---------- worker controls
+let W={state:"stopped"},CFG={};
+async function act(a){const r=await post("/api/worker",{action:a});toast((r.ok?"":"Not done: ")+r.detail);paintW(r.worker)}
+async function emergency(){if(!confirm("Emergency stop kills the workforce's own worker, its Blender jobs and its private Ollama now. Your other Blender/Unity/Ollama windows are not touched. Continue?"))return;act("emergency")}
+async function startWorker(){const s=runSettings();const r=await post("/api/worker",{action:"start",settings:s});toast(r.ok?"Worker started (pid "+r.worker.pid+"). Mode: "+s.view_mode:"Start failed: "+r.detail);paintW(r.worker)}
+async function comfyAct(a){const r=await post("/api/comfy",{action:a});toast((r.ok?"":"Not done: ")+r.detail);paintComfy(r.comfyui)}
+function paintComfy(c){if(!c)return;$("#comfyState").textContent=!c.installed?"not installed":(c.running?"running at "+c.url+" ("+c.listening+")":"stopped (starts on demand)");
+ const k=c.current||{};$("#comfyCur").textContent=Object.keys(k).length?Object.entries(k).map(([a,b])=>a+": "+b).join(" · "):""}
+setInterval(()=>{get("/api/monitor").then(m=>paintComfy(m.comfyui)).catch(()=>{})},4000);
+function runSettings(){return{quality_profile:$("#rQual").value,max_generation_attempts:+$("#rAtt").value||0,engine:$("#rEngine").value,view_mode:MODE,max_hours:+$("#rHours").value,max_tasks_per_run:+$("#rTasks").value,candidate_variants:+$("#rVar").value,max_repair_attempts:+$("#rRep").value,model:$("#rModel").value,live_step_delay_s:+$("#rDelay").value,exit_when_queue_empty:$("#rExit").checked}}
+function paintW(w){W=w;const p=$("#wstate");p.className="pill "+w.state;p.textContent="worker: "+w.state+(w.pid?" (pid "+w.pid+")":"");
+ const st=w.status||{};$("#wstage").textContent=w.state!="stopped"&&st.stage?("· "+st.stage+(st.concept_id?" · "+st.concept_id:"")+(w.elapsed_s!=null?" · "+fmtT(w.elapsed_s):"")):"";
+ $("#bStart").disabled=w.state!="stopped";$("#bPause").disabled=w.state!="running";$("#bResume").disabled=w.state!="paused";$("#bStop").disabled=w.state=="stopped";$("#bEmerg").disabled=w.state=="stopped";
+ const why=(id,dis,t)=>{const b=$(id);if(b)b.title=dis?t:""};why("#bStart",w.state!="stopped","Already "+w.state+" — stop the worker first");why("#bPause",w.state!="running","Only a running worker can be paused");why("#bResume",w.state!="paused","The worker is not paused");why("#bStop",w.state=="stopped","The worker is not running");why("#bEmerg",w.state=="stopped","The worker is not running")}
+const fmtT=s=>{s=Math.round(s);return (s>=3600?Math.floor(s/3600)+"h ":"")+Math.floor(s%3600/60)+"m "+(s%60)+"s"};
+// ---------- import
+let BATCH=null,GROUPS=[];
+const drop=$("#drop");["dragenter","dragover"].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add("over")}));
+["dragleave","drop"].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove("over")}));
+drop.addEventListener("drop",async ev=>{const items=[...ev.dataTransfer.items].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);const files=[];for(const e of items)await walk(e,"",files);upload(files)});
+async function walk(entry,path,out){if(entry.isFile){const f=await new Promise(r=>entry.file(r));out.push([f,path+f.name])}else if(entry.isDirectory){const rd=entry.createReader();let ents=[];while(true){const b=await new Promise(r=>rd.readEntries(r));if(!b.length)break;ents=ents.concat(b)}for(const e of ents)await walk(e,path+entry.name+"/",out)}}
+$("#fileIn").onchange=e=>upload([...e.target.files].map(f=>[f,f.name]));$("#dirIn").onchange=e=>upload([...e.target.files].map(f=>[f,f.webkitRelativePath||f.name]));
+document.addEventListener("paste",e=>{if(TAB!="import")return;const fs=[...e.clipboardData.files];if(fs.length){upload(fs.map((f,i)=>[f,"pasted-"+Date.now()+"-"+i+"."+(f.type.split("/")[1]||"png")]))}});
+async function upload(list){if(!list.length)return;BATCH=BATCH||("batch-"+new Date().toISOString().replace(/[:T]/g,"-").slice(0,19));let n=0,errs=[];
+ for(const[f,rel]of list){$("#upmsg").textContent=`Uploading ${++n}/${list.length}: ${rel}`;
+  try{let r=await fetch(`/api/upload?batch=${BATCH}&path=${encodeURIComponent(rel)}`,{method:"POST",headers:{"X-Studio-Token":TOKEN},body:f});if(!r.ok)throw new Error((await r.json()).error);
+   if(/\.webp$/i.test(rel)){const png=await toPng(f);await fetch(`/api/upload?batch=${BATCH}&path=${encodeURIComponent(rel+".png")}`,{method:"POST",headers:{"X-Studio-Token":TOKEN},body:png})}}
+  catch(e){errs.push(rel+": "+e.message)}}
+ $("#upmsg").textContent=`Uploaded ${list.length-errs.length} file(s) to ${BATCH}.`+(errs.length?" Problems: "+errs.join("; "):"");suggest()}
+async function toPng(file){const bmp=await createImageBitmap(file);const c=document.createElement("canvas");c.width=bmp.width;c.height=bmp.height;c.getContext("2d").drawImage(bmp,0,0);return await new Promise(r=>c.toBlob(r,"image/png"))}
+let BFILES=[];
+async function suggest(){if(!BATCH)return;const mode=document.querySelector("input[name=gmode]:checked").value;const ib=await get("/api/inbox?batch="+BATCH);BFILES=ib.files;
+ const r=await post("/api/inbox/suggest",{batch:BATCH,mode});GROUPS=r.groups.map(g=>({...g,name:"",id:"",disposable:false}));$("#gnote").textContent=r.note||"";paintGroups()}
+async function visionGroup(){toast("Ollama is looking at the images (can take a minute)…",60000);const j=await post("/api/inbox/vision_group",{batch:BATCH});const r=await waitJob(j.job,"Group images with Ollama");if(r.status!="done")return toast("Ollama grouping failed: "+r.error);
+ GROUPS=r.result.groups.map(g=>({...g,name:"",id:"",disposable:false}));$("#gnote").textContent="Ollama suggestion — check it. "+(r.result.reasons||[]).join(" ");paintGroups();toast("Grouping suggested.")}
+async function waitJob(id,label){label=label||"background task";while(true){const j=await get("/api/job?id="+id);if(j.status!="running"){
+  if(j.status=="done"){const w=j.result&&j.result.result&&(j.result.result.conflicts||[]).length;ack((w?"Completed with warnings: ":"Succeeded: ")+label+" ("+(j.seconds??"?")+" s)"+(w?" - the reading lists conflicts to review":""),w?"warn":"ok")}
+  else if(j.status=="error")ack("Failed: "+label+" - "+String(j.error||"unknown error").slice(0,300),"err");
+  else ack("Not finished: "+label+" ("+j.status+")","warn");
+  return j}
+  ack("Processing: "+label+" ... "+Math.round((Date.now()/1000)-j.started)+" s","info");await new Promise(r=>setTimeout(r,1500))}}
+function paintGroups(){$("#batchCard").style.display="block";$("#batchName").textContent=BATCH;const byRel=Object.fromEntries(BFILES.map(f=>[f.rel,f]));
+ $("#groups").innerHTML=GROUPS.map((g,i)=>`<div class="card" style="background:var(--panel2)"><div class="grid3"><div><label>Concept name (optional)</label><input type="text" value="${esc(g.name)}" oninput="GROUPS[${i}].name=this.value"></div>
+ <div><label>Concept ID (optional, e.g. ENT-003; blank = automatic)</label><input type="text" value="${esc(g.id)}" oninput="GROUPS[${i}].id=this.value"></div>
+ <div><label>&nbsp;</label><label style="display:inline"><input type="checkbox" ${g.disposable?"checked":""} onchange="GROUPS[${i}].disposable=this.checked"> Disposable practice task (not a game asset)</label></div></div>
+ <div class="small muted">Group ${i+1}: ${esc(g.why||"")}</div><div class="thumbs">${g.files.map(rel=>{const f=byRel[rel]||{rel,kind:"?"};return `<div class="thumb">${f.kind=="image"?`<img src="${F(f.path)}">`:`<div style="height:100px;display:flex;align-items:center;justify-content:center">${esc(f.kind.toUpperCase())}</div>`}
+ ${esc(rel)}<br>Move to group <select onchange="moveFile('${esc(rel)}',${i},this.value)">${GROUPS.map((_,k)=>`<option ${k==i?"selected":""} value="${k}">${k+1}</option>`).join("")}<option value="new">new</option></select></div>`}).join("")}</div></div>`).join("")}
+function moveFile(rel,from,to){GROUPS[from].files=GROUPS[from].files.filter(x=>x!=rel);if(to=="new"){GROUPS.push({files:[rel],name:"",id:"",disposable:false,why:"moved by you"})}else GROUPS[+to].files.push(rel);GROUPS=GROUPS.filter(g=>g.files.length);paintGroups()}
+function addGroup(){GROUPS.push({files:[],name:"",id:"",disposable:false,why:"empty"});paintGroups()}
+async function createConcepts(){const gs=GROUPS.filter(g=>g.files.length);if(!gs.length)return;const r=await post("/api/concepts/create",{batch:BATCH,groups:gs});
+ toast("Created "+r.created.map(c=>c.id).join(", ")+". Review them, then approve.");BATCH=null;GROUPS=[];$("#batchCard").style.display="none";SELC=r.created[0]?.rev_dir;show("review")}
+// ---------- review
+let CONCEPTS=[],SELC=null,CHK=new Set(),DSIG="",DIRTY=false;
+document.addEventListener("input",e=>{if(e.target.closest&&e.target.closest("#cdetail"))DIRTY=true});
+function cMatch(c,f,q){const l=c.lifecycle||{},st=l.state;if(q){const h=((c.id||"")+" "+(c.concept?.name||"")+" "+(c.concept?.category||"")+" "+(c.method_detail?.label||"")).toLowerCase();if(!h.includes(q.toLowerCase()))return false}
+ if(f=="all")return true;if(f=="active")return !["rejected","archived","trashed"].includes(st);if(f=="in_production")return ["in_production","awaiting_review"].includes(st);
+ if(f=="practice"||f=="creature"||f=="environment"||f=="interactive")return l.kind==f;if(f=="recent")return l.recent;if(f=="favorites")return l.favorite;return st==f}
+function lcBadge(c){const l=c.lifecycle||{};return `<span class="badge ${({approved:"ok",awaiting_approval:"warn",rejected:"bad",failed:"bad",archived:"",in_production:"blue",awaiting_review:"blue",integrated:"ok"})[l.state]||""}">${esc(l.label||"")}</span>${l.favorite?' <span class="badge fav">★</span>':""}${l.protected?' <span class="badge">🔒</span>':""}`}
+async function loadConcepts(){CONCEPTS=await get("/api/concepts");const pend=CONCEPTS.filter(c=>c.status=="Awaiting owner approval").length;$("#n-review").innerHTML=pend?`<span class="n">${pend}</span>`:"";
+ const FLT=$("#cFilter")?.value||"active",Q=$("#cSearch")?.value||"";const SHOWN=CONCEPTS.filter(c=>c.error||cMatch(c,FLT,Q));window.SHOWN=SHOWN;const hidden=CONCEPTS.length-SHOWN.length;
+ $("#clist").innerHTML=(hidden?`<div class="small muted">${hidden} hidden by this filter (rejected, archived or not matching). Choose "All" to see them.</div>`:"")+SHOWN.map(c=>`<div class="it ${c.rev_dir==SELC?"on":""}" onclick="SELC='${esc(c.rev_dir).replace(/\\/g,"\\\\")}';DIRTY=false;DSIG='';loadConcepts()"><input type="checkbox" ${CHK.has(c.rev_dir)?"checked":""} onclick="event.stopPropagation();this.checked?CHK.add('${esc(c.rev_dir).replace(/\\/g,"\\\\")}'):CHK.delete('${esc(c.rev_dir).replace(/\\/g,"\\\\")}')">
+ <b>${esc(c.id)}</b> r${c.revision} ${esc(c.concept?.name||"")}<br>${stBadge(c.status)} ${c.lifecycle?lcBadge(c):""} <span class="small muted">${esc(c.method_detail?.label||"")}</span></div>`).join("")||'<div class="muted">Nothing matches this filter.</div>';
+ const c=CONCEPTS.find(x=>x.rev_dir==SELC);if(!c){$("#cdetail").innerHTML='<div class="card muted">Select a concept.</div>';DSIG="";return}
+ const sig=c.rev_dir+c.hash+c.status+(c.extraction?.ts||"")+JSON.stringify(c.decision||{});if(sig.split(c.hash)[0]!=DSIG.split(c.hash)[0])DIRTY=false;
+ if(sig!=DSIG&&!DIRTY){renderConcept(c);DSIG=sig}}
+function stBadge(s){const k={"Approved for production":"ok","Awaiting owner approval":"warn","Approval outdated":"bad","Rejected":"bad","Changes requested":"warn","Practice (disposable)":"practice"}[s]||"";return `<span class="badge ${k}">${esc(s)}</span>`}
+function selAllC(v){CHK=new Set(v?(window.SHOWN||CONCEPTS).map(c=>c.rev_dir):[]);loadConcepts()}
+const L=v=>Array.isArray(v)?v.join("\n"):(v??"");
+function renderConcept(c){const k=c.concept,d=k.dimensions_m||{};const ex=c.extraction?.result;
+ $("#cdetail").innerHTML=`<div class="card"><h2>${esc(c.id)} · revision ${c.revision} · ${esc(k.name||"(no name)")} ${stBadge(c.status)}</h2>
+ <div class="small muted">${esc(c.eligibility)} · hash ${c.hash.slice(0,12)}… · revisions: ${c.revisions.join(", ")}${c.latest?"":" (not the latest)"}</div>
+ <h3>Original artwork</h3><div class="imgs">${(c.original_images.length?c.original_images:c.images).map(p=>`<img src="${F(p)}" onclick="zoom(this.src)">`).join("")||'<span class="muted">no images</span>'}</div>
+ ${c.images.length?`<div class="small">${c.images.map(p=>`<button onclick="openCrop('${esc(p).replace(/\\/g,"\\\\")}')">Crop / split ${esc(p.split(/[\\/]/).pop())}</button>`).join(" ")}</div>`:""}
+ <h3>Production</h3>${methodCard(c)}<div class="kv"><div>Proposed method</div><div>${esc(c.proposed_method)}</div><div>Lifecycle</div><div>${lcBadge(c)} <button onclick="one('${esc(c.rev_dir).replace(/\\/g,"\\\\")}','${c.lifecycle?.state=="archived"?"restore_archive":"archive"}')">${c.lifecycle?.state=="archived"?"Restore from archive":"Archive"}</button> <button onclick="one('${esc(c.rev_dir).replace(/\\/g,"\\\\")}','${c.lifecycle?.favorite?"unfavorite":"favorite"}')">${c.lifecycle?.favorite?"Remove ★":"★ Favorite"}</button> <button onclick="one('${esc(c.rev_dir).replace(/\\/g,"\\\\")}','${c.lifecycle?.protected?"unprotect":"protect"}')">${c.lifecycle?.protected?"Unprotect":"🔒 Protect"}</button> <button class="danger" onclick="CHK=new Set([SELC]);bulk('trash')">Move to trash…</button></div><div>Candidate variants</div><div>${c.candidate_variants}</div><div>Approval</div><div>${c.approval?("by "+esc(c.approval.approved_by)+" via "+esc(c.approval.via||"")+" · "+(c.eligible?"valid for this exact content":"NOT valid for the current content")):"none"}</div></div>
+ <div style="margin-top:10px">${k.disposable_test?"":`<button class="ok" onclick="approve()">✔ Approve for production…</button>`}
+ <button onclick="decide('changes_requested')">Request changes…</button> <button onclick="decide('rejected')">Reject</button> <button onclick="decide('undecided')">Leave undecided</button>
+ <label style="display:inline;margin-left:8px"><input type="checkbox" id="fDisp" ${k.disposable_test?"checked":""}> Disposable practice (no approval needed, never a game asset)</label></div>
+ ${c.decision?.decision?`<div class="small conf">Owner decision: ${esc(c.decision.decision)} ${esc(c.decision.note||"")}</div>`:""}</div>
+ <div class="card"><h2>Requirements <span class="small muted">(edit freely; saving an approved revision creates a new revision that needs approval again)</span></h2>
+ <div class="grid2"><div><label>Name</label><input type="text" id="fName" value="${esc(k.name)}"></div><div><label>Asset category (e.g. equipment, prop, modular wall, creature)</label><input type="text" id="fCat" value="${esc(k.category)}"></div></div>
+ <div class="grid3"><div><label>Width X (m)</label><input type="number" step="0.01" id="fX" value="${d.x??""}"></div><div><label>Depth Y (m)</label><input type="number" step="0.01" id="fY" value="${d.y??""}"></div><div><label>Height Z (m)</label><input type="number" step="0.01" id="fZ" value="${d.z??""}"></div></div>
+ <label>Description / technical specification</label><textarea id="fDesc" style="min-height:120px">${esc(c.description)}</textarea>
+ <div class="grid2"><div><label>Required features (one per line)</label><textarea id="fFeat">${esc(L(k.required_features))}</textarea></div><div><label>Materials (one per line)</label><textarea id="fMat">${esc(L(k.materials))}</textarea></div>
+ <div><label>Permitted variations</label><textarea id="fVar">${esc(L(k.permitted_variations))}</textarea></div><div><label>Prohibited changes</label><textarea id="fProh">${esc(L(k.prohibited_changes))}</textarea></div>
+ <div><label>Backstory</label><textarea id="fBack">${esc(k.backstory)}</textarea></div><div><label>Gameplay purpose</label><textarea id="fGame">${esc(k.gameplay_purpose)}</textarea></div>
+ <div><label>Rigging requirements</label><input type="text" id="fRig" value="${esc(k.rigging)}"></div><div><label>Free-library search tags (optional)</label><input type="text" id="fTags" value="${esc(L(k.library_tags).replace(/\n/g,"; "))}"></div></div>
+ <div class="grid3"><div><label>Candidate variants</label><input type="number" id="fCV" min="1" max="6" value="${k.candidate_variants??""}"></div><div><label>Max triangles</label><input type="number" id="fTri" value="${k.max_triangles??""}"></div><div><label>Priority (1 first … 9 last)</label><input type="number" id="fPri" min="1" max="9" value="${k.priority??""}"></div></div>
+ <div style="margin-top:10px"><button class="primary" onclick="saveC()">Save requirements</button></div></div>
+ <div class="card"><h2>What Ollama read from the description and artwork <span class="small muted">(unverified; apply it field by field or all at once)</span></h2>
+ <button onclick="extractC()">${ex?"Read the requirements again":"Read the requirements with Ollama (text, TXT files and/or images)"}</button> ${ex?'<button class="primary" onclick="applyAll()">Fill empty fields from this reading</button>':""} <span class="small muted">${c.extraction?esc(c.extraction.model+" · "+(c.extraction.input||"images")+" · "+c.extraction.ts+" · "+c.extraction.seconds+" s"):""}</span>
+ ${riggingPanel(c,ex)}
+ ${ex?extTable(ex):""}</div>`}
+function extTable(ex){const rows=[["Name","concept_name","fName"],["Category","asset_category","fCat"],["Visual characteristics","visual_characteristics",null],["Required features","required_features","fFeat"],["Materials","materials","fMat"],["Colours","colors",null],["Backstory","backstory","fBack"],["Gameplay purpose","gameplay_purpose","fGame"],["Rigging","rigging_requirements","fRig"],["Permitted variations","permitted_variations","fVar"],["Prohibited changes","prohibited_changes","fProh"],["Triangle budget","triangle_budget",null],["Views in the image","views_present",null]];
+ const dm=ex.dimensions_m;return `<table class="ext">${rows.map(([l,k,f])=>`<tr><td>${l}</td><td>${esc(L(ex[k])).replace(/\n/g,"<br>")||'<span class="muted">not shown</span>'}</td><td>${f&&(Array.isArray(ex[k])?ex[k].length:ex[k])?`<button onclick="useF('${f}','${k}')">Use</button>`:""}</td></tr>`).join("")}
+ <tr><td>Dimensions (m)</td><td>${dm&&(dm.x||dm.y||dm.z)?`${dm.x??"?"} × ${dm.y??"?"} × ${dm.z??"?"} <span class="muted">${esc(ex.dimension_notes||"")}</span>`:'<span class="muted">not written</span>'}</td><td>${dm&&dm.x&&dm.y&&dm.z?`<button onclick="useDims()">Use</button>`:""}</td></tr>
+ <tr><td>Written text in image</td><td class="mono">${esc(ex.visible_text)}</td><td>${ex.visible_text?`<button onclick="appendDesc()">Append to description</button>`:""}</td></tr>
+ <tr><td>Several different assets?</td><td>${ex.multiple_distinct_assets?'<b class="conf">Yes — consider "Crop / split" to make separate concepts</b>':"no"}</td><td></td></tr>
+ <tr><td class="conf">Conflicts (not resolved)</td><td class="conf">${esc(L(ex.conflicts)).replace(/\n/g,"<br>")||"none reported"}</td><td></td></tr>
+ <tr><td>Unclear</td><td>${esc(L(ex.unclear)).replace(/\n/g,"<br>")||"none"}</td><td></td></tr></table>`}
+function curEx(){return CONCEPTS.find(x=>x.rev_dir==SELC).extraction.result}
+function useF(f,k){const v=curEx()[k];$("#"+f).value=Array.isArray(v)?v.join(f=="fTags"?"; ":"\n"):v;toast("Filled from Ollama's reading — check it, then Save.")}
+function useDims(){const d=curEx().dimensions_m;$("#fX").value=d.x;$("#fY").value=d.y;$("#fZ").value=d.z}
+function appendDesc(){$("#fDesc").value+="\n\n## Text read from the artwork (Ollama)\n"+curEx().visible_text}
+async function saveC(){const f={name:$("#fName").value,category:$("#fCat").value,description:$("#fDesc").value,dimensions_m:{x:$("#fX").value,y:$("#fY").value,z:$("#fZ").value},
+ required_features:$("#fFeat").value,materials:$("#fMat").value,permitted_variations:$("#fVar").value,prohibited_changes:$("#fProh").value,backstory:$("#fBack").value,gameplay_purpose:$("#fGame").value,
+ rigging:$("#fRig").value,rigging_spec:$("#ra_on")?{enabled:$("#ra_on").checked,skeleton_type:$("#ra_sk").value,articulation:Object.fromEntries(["fingers","eyes","eyelids","jaw","tongue","neck","tail"].map(k=>[k,$("#ra_"+k).checked])),body_regions:$("#ra_reg").value,specialized_structures:$("#ra_spec").value,facial_blend_shapes:$("#ra_bs").value,animation_clips:$("#ra_clips").value}:undefined,library_tags:$("#fTags").value,candidate_variants:$("#fCV").value,max_triangles:$("#fTri").value,priority:$("#fPri").value,disposable:$("#fDisp").checked};
+ const r=await post("/api/concepts/save",{rev_dir:SELC,fields:f});if(!r.ok)return toast("Not saved: "+r.message.join("; "));SELC=r.rev_dir;toast(r.message);DIRTY=false;DSIG="";loadConcepts()}
+async function extractC(){const j=await post("/api/concepts/extract",{rev_dir:SELC});await waitJob(j.job,"Read the requirements (text and/or images)");DSIG="";loadConcepts()}
+async function approve(){const c=CONCEPTS.find(x=>x.rev_dir==SELC);const t=prompt(`Approve ${c.id} revision ${c.revision} for FINAL production?\n\nThis approval is bound to the exact current content; any later edit needs a new approval.\nType the concept ID (${c.id}) to confirm:`);
+ if(t==null)return;const r=await post("/api/concepts/approve",{items:[{rev_dir:SELC,typed:t}]});toast("Approved "+r.approved.map(a=>a.id+" r"+a.revision).join(", "));loadConcepts()}
+async function batchApprove(){const ids=[...CHK].filter(r=>{const c=CONCEPTS.find(x=>x.rev_dir==r);return c&&!c.concept.disposable_test});if(!ids.length)return toast("Tick the concepts to approve first.");
+ const names=ids.map(r=>CONCEPTS.find(x=>x.rev_dir==r)).map(c=>c.id+" r"+c.revision).join(", ");const t=prompt(`Approve ${ids.length} concept(s) for FINAL production: ${names}\nType APPROVE ${ids.length} to confirm:`);if(t==null)return;
+ const r=await post("/api/concepts/approve",{items:ids.map(r=>({rev_dir:r})),confirm:t.trim()});toast("Approved "+r.approved.length);CHK.clear();loadConcepts()}
+async function decide(d){let note="";if(d!="undecided"){note=prompt(d=="rejected"?"Reason for rejecting (optional):":"What should change?");if(note==null)return}await post("/api/concepts/decision",{rev_dir:SELC,decision:d,note});loadConcepts()}
+// crop
+let CROP={};function openCrop(p){CROP={p};$("#cimg").src=F(p);$("#croprect").style.display="none";$("#cropm").classList.add("on")}
+(()=>{const w=$("#cropwrap");let s=null;w.onmousedown=e=>{const r=w.getBoundingClientRect();s=[e.clientX-r.left,e.clientY-r.top];e.preventDefault()};
+ w.onmousemove=e=>{if(!s)return;const r=w.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,b=$("#croprect");Object.assign(b.style,{display:"block",left:Math.min(x,s[0])+"px",top:Math.min(y,s[1])+"px",width:Math.abs(x-s[0])+"px",height:Math.abs(y-s[1])+"px"});CROP.box=[Math.min(x,s[0]),Math.min(y,s[1]),Math.abs(x-s[0]),Math.abs(y-s[1])]};
+ w.onmouseup=()=>s=null})();
+async function cropSave(mode){if(!CROP.box||CROP.box[2]<8)return toast("Drag a rectangle first.");const img=$("#cimg"),k=img.naturalWidth/img.clientWidth,[x,y,w,h]=CROP.box.map(v=>Math.round(v*k));
+ const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(img,x,y,w,h,0,0,w,h);const blob=await new Promise(r=>c.toBlob(r,"image/png"));
+ const r=await fetch(`/api/concepts/crop?rev_dir=${encodeURIComponent(SELC)}&mode=${mode}`,{method:"POST",headers:{"X-Studio-Token":TOKEN},body:blob});const j=await r.json();if(!r.ok)return toast(j.error);
+ $("#cropm").classList.remove("on");toast(mode=="new"?"New concept "+j.id+" created from the region.":"Added "+j.added+" (the original artwork is unchanged).");SELC=j.rev_dir;loadConcepts()}
+// ---------- production
+let MODE="preview";const MODES=[["live","Live Blender modeling","Opens a visible Blender window and builds each component step by step (parametric assets). Slower."],["preview","Live Preview (default)","Efficient background worker; this page shows renders, Ollama's instructions, validation and repairs as they happen."],["background","Background production","Maximum efficiency for overnight runs; Blender's window never opens. Progress and renders still appear here."]];
+function paintModes(){$("#modes").innerHTML=MODES.map(([k,t,d])=>`<div class="mode ${k==MODE?"on":""}" onclick="MODE='${k}';paintModes()"><b>${t}</b><span class="small muted">${d}</span></div>`).join("")}
+function fillRun(c){if(document.activeElement.closest?.("#t-prod .card"))return;MODE=localStorage.getItem("mode")||c.view_mode||"preview";if(!["live","preview","background"].includes(MODE))MODE="preview";paintModes();
+ $("#rEngine").value=c.engine||"auto";$("#rQual").value=c.quality_profile||"quality";$("#rAtt").value=(c.comfyui||{}).max_generation_attempts||0;$("#rHours").value=c.max_hours;$("#rTasks").value=c.max_tasks_per_run||0;$("#rVar").value=c.candidate_variants;$("#rRep").value=c.max_repair_attempts;$("#rDelay").value=c.live_step_delay_s??0.6;$("#rExit").checked=c.exit_when_queue_empty!==false}
+let QSEL=new Set();
+async function loadTasks(){const rows=await get("/api/tasks");const show=$("#showDone").checked;const vis=rows.filter(r=>show||!["completed","cancelled","rejected"].includes(r.state));
+ $("#qtab").innerHTML=`<tr><th></th><th>#</th><th>Concept</th><th>Kind</th><th>Priority</th><th>State</th><th>Stage</th><th>Repairs</th><th>Note</th></tr>`+vis.map(r=>`<tr class="${QSEL.has(r.id)?"sel":""}"><td><input type="checkbox" ${QSEL.has(r.id)?"checked":""} onchange="this.checked?QSEL.add(${r.id}):QSEL.delete(${r.id})"></td>
+ <td>${r.id}</td><td>${esc(r.concept_id)} r${r.revision}</td><td>${esc(r.kind||"produce")}</td><td>${r.priority}</td><td>${stateBadge(r.state)}</td><td>${esc(r.stage||"")}</td><td>${r.repair_attempts}</td><td class="small">${esc((r.error||"").slice(0,220))}</td></tr>`).join("")}
+function stateBadge(s){const k={awaiting_review:"blue",completed:"ok",failed:"bad",blocked:"warn",running:"ok",validating:"ok",repairing:"warn",held:"warn",rejected:"bad"}[s]||"";return `<span class="badge ${k}">${esc(s)}</span>`}
+async function q(op){if(!QSEL.size)return toast("Tick jobs in the queue first.");const r=await post("/api/queue",{op,ids:[...QSEL]});const bad=r.results.filter(x=>!x[1]);toast(bad.length?bad.map(x=>"#"+x[0]+": "+x[2]).join("\n"):"Done.");loadTasks()}
+async function loadLive(){const L2=await get("/api/live");const t=L2.task;if(!t){$("#livebox").innerHTML='<span class="muted">No active job. '+(W.state=="stopped"?"Press Start to process approved concepts.":"Waiting for the next approved concept…")+'</span>';return}
+ const st=L2.worker.status||{},val=L2.validation;
+ $("#livebox").innerHTML=`<div class="row"><div style="flex:0 0 280px"><div class="small muted">Concept artwork</div><div class="imgs">${(L2.concept_images||[]).slice(0,2).map(p=>`<img style="max-height:200px" src="${F(p)}" onclick="zoom(this.src)">`).join("")}</div></div>
+ <div class="col"><div class="stage">${esc(st.stage||"")}</div><div>${esc(t.concept_id)} r${t.revision} · ${esc(L2.concept_name||"")} · task #${t.id} (${esc(t.kind||"produce")}) · repairs ${t.repair_attempts}${st.variant?" · variant "+st.variant+"/"+st.of:""}${st.live_blender?' · <b>Blender window open</b>':""}</div>
+ <div class="renders" style="margin-top:8px">${(L2.renders||[]).filter(p=>/_(three_quarter|front|side|rear)\.png$/.test(p)).slice(0,4).map(p=>`<figure><img src="${F(p)}&v=${Date.now()>>14}" onclick="zoom(this.src)"><figcaption>${esc(p.split(/[\\/]/).pop())}</figcaption></figure>`).join("")||'<span class="muted small">renders appear after geometry is built</span>'}</div>
+ ${L2.live_stages?`<h3>Live Blender stages</h3><div class="mono small">${L2.live_stages.slice(-8).map(s=>esc(s.stage)).join("\n")}</div>`:""}
+ ${val?`<h3>Validation</h3>${val.checks.map(c=>`<span class="badge ${c.ok?"ok":"bad"}" title="${esc(c.detail)}">${esc(c.name)}</span>`).join(" ")} <span class="small muted">${esc((val.dims||[]).join(" × "))} m · ${val.tris||"?"} tris</span>`:""}
+ ${L2.method_decision?`<h3>Method decision</h3><div class="small">${esc(L2.method_decision.result||L2.method_decision.route?.why||"")} ${esc(L2.method_decision.model_confirmation?.reason||"")}</div>`:""}
+ ${L2.spec?`<h3>Ollama's structured modelling instructions</h3><div class="mono small" style="max-height:180px;overflow:auto">${esc(JSON.stringify(L2.spec,null,1))}</div>`:""}</div></div>`}
+async function loadLog(){const l=await get("/api/log?n=80");const b=$("#logbox");const atEnd=b.scrollTop+b.clientHeight>=b.scrollHeight-5;b.textContent=l.join("\n");if(atEnd)b.scrollTop=b.scrollHeight}
+// ---------- gallery
+let GAL=[],CMP=new Set();
+async function loadGallery(){GAL=await get("/api/gallery");const n=GAL.filter(g=>!g.candidates.some(c=>c.owner)).length;$("#n-gallery").innerHTML=n?`<span class="n">${n}</span>`:"";renderGallery()}
+function renderGallery(){const f=$("#gfilter").value;const items=GAL.filter(g=>f=="all"||(f=="practice")==g.practice);
+ $("#gal").innerHTML=items.map(g=>{const r=g.record;return `<div class="card"><h2>${esc(r.concept_id)} r${r.revision} · ${esc(r.name||"")} ${g.practice?'<span class="badge practice">PRACTICE — not a game asset</span>':""} <span class="badge">method ${esc(r.method||"C")}</span></h2>
+ <div class="row"><div style="flex:0 0 240px"><div class="small muted">Concept reference</div><div class="imgs">${g.reference_images.slice(0,2).map(p=>`<img style="max-height:180px" src="${F(p)}" onclick="zoom(this.src)">`).join("")}</div>
+ <div class="kv small"><div>Production time</div><div>${r.production_seconds?fmtT(r.production_seconds):"?"}</div><div>Repairs</div><div>${(r.repair_history||[]).length?r.repair_history.length-1:"0"}</div><div>Rigging</div><div>${esc(r.rigging||"none")}</div>
+ <div>Automated comparison</div><div>${r.reference_comparison?.score?r.reference_comparison.score+"/5 (preliminary)":"—"}</div></div>
+ ${r.reference_comparison?.mismatches?.length?`<div class="small conf">${esc(r.reference_comparison.mismatches.join("; "))}</div>`:""}
+ ${g.supervisor_review?`<h3>Claude review</h3><div class="mono small" style="max-height:160px;overflow:auto">${esc(g.supervisor_review.text)}</div>`:'<div class="small muted">No supervisor review yet.</div>'}</div>
+ <div class="col">${g.candidates.map(c=>`<div class="card" style="background:var(--panel2)"><b>${esc(c.name)}</b> ${c.valid?'<span class="badge ok">valid</span>':'<span class="badge bad">failed validation</span>'}
+ ${c.owner?`<span class="badge ${c.owner.decision=="accept"?"ok":"bad"}">owner: ${esc(c.owner.decision)}</span>`:""} ${c.feedback?`<span class="small muted">correction: “${esc(c.feedback)}”</span>`:""}
+ <span class="small muted"> · ${esc((c.dims_m||[]).map(x=>(+x).toFixed(2)).join(" × "))} m · ${c.tris??"?"} tris · ${c.seconds??"?"} s · ${esc(c.license?.license||c.license?.source_license||"")}</span>
+ <label style="display:inline;float:right"><input type="checkbox" onchange="this.checked?CMP.add('${esc(g.item)}|${esc(c.name)}'):CMP.delete('${esc(g.item)}|${esc(c.name)}')"> compare</label>
+ <div class="renders" style="margin-top:6px">${["front","side","rear","three_quarter"].map(v=>c.renders[v]?`<figure><img src="${F(c.renders[v])}" onclick="zoom(this.src)"><figcaption>${v.replace("_","-")}</figcaption></figure>`:`<figure class="muted small">${v}: —</figure>`).join("")}</div>
+ ${c.failures?.length?`<div class="small conf">${esc(c.failures.join("; "))}</div>`:""}
+ <div style="margin-top:6px">${c.blend?`<button onclick="openB('${js(c.base+"/"+c.blend)}')">Open in Blender</button>`:""} <button onclick="openF('${js(c.base)}')">Open folder</button>
+ <button class="ok" onclick="gdec('${js(g.item)}','${js(c.name)}','accept')">Accept</button> <button onclick="gdec('${js(g.item)}','${js(c.name)}','reject')">Reject</button>
+ <button onclick="corr('${js(g.item)}','${js(c.name)}')">Request correction…</button> <button onclick="regen('${js(g.item)}','${js(c.name)}')">Regenerate variation</button></div></div>`).join("")}
+ <button onclick="newRev('${js(g.item)}')">Creative change → new concept revision…</button></div></div></div>`}).join("")||'<div class="card muted">No finished models in this view yet.</div>'}
+const js=s=>String(s).replace(/\\/g,"\\\\").replace(/'/g,"\\'");
+async function openB(p){await post("/api/open",{kind:"blend",path:p});toast("Opening in Blender…")}
+async function openF(p){await post("/api/open",{kind:"folder",path:p})}
+async function gdec(item,c,d){const note=d=="reject"?prompt("Reason (optional):"):"";if(note==null)return;await post("/api/gallery/decision",{item,candidate:c,decision:d,note});loadGallery()}
+async function corr(item,c){const fb=prompt("Describe the correction (e.g. 'make the motor ribs denser', 'less shiny', 'more worn').\nOllama translates permitted changes into validated parameters; creative changes need a new concept revision.");if(!fb)return;
+ const r=await post("/api/gallery/correct",{item,candidate:c,feedback:fb});toast("Correction queued as task #"+r.task+". "+r.note)}
+async function regen(item,c){const r=await post("/api/gallery/regenerate",{item,candidate:c});toast("Regeneration queued as task #"+r.task+". "+r.note)}
+async function newRev(item){const fb=prompt("Describe the creative change. A new concept revision is created and needs your approval before production.");if(!fb)return;const r=await post("/api/gallery/new_revision",{item,feedback:fb});toast(r.note);SELC=r.rev_dir;show("review")}
+function compareSel(){if(CMP.size<2)return toast("Tick 'compare' on at least two candidates.");const sel=[...CMP].map(k=>{const[i,n]=k.split("|");const g=GAL.find(x=>x.item==i);return[g,g?.candidates.find(c=>c.name==n)]}).filter(x=>x[1]);
+ $("#cmpbox").innerHTML=`<table><tr><th>View</th>${sel.map(([g,c])=>`<th>${esc(g.item)} · ${esc(c.name)}</th>`).join("")}</tr>${["reference","front","side","rear","three_quarter"].map(v=>`<tr><td>${v}</td>${sel.map(([g,c])=>{const p=v=="reference"?g.reference_images[0]:c.renders[v];return `<td>${p?`<img style="max-width:340px" src="${F(p)}">`:"—"}</td>`}).join("")}</tr>`).join("")}
+ <tr><td>dims / tris</td>${sel.map(([g,c])=>`<td>${esc((c.dims_m||[]).join(" × "))} · ${c.tris}</td>`).join("")}</tr></table>`;$("#cmpm").classList.add("on")}
+// ---------- monitor / supervisor / settings / setup
+async function loadMon(){const m=await get("/api/monitor");const g=m.gpu,w=m.worker;
+ const A=m.app||{};$("#mon").innerHTML=[["Application version",(A.commit_running||"unknown (no VERSION.json)")+(A.branch?" · "+A.branch:"")+(A.deployed_at?" · deployed "+A.deployed_at:"")],["Version check",A.restart_required?"RESTART REQUIRED: disk has "+A.commit_on_disk+" but this process runs "+A.commit_running:"running code matches installed code"],["Rigging stage",A.rigging_enabled?"enabled":"disabled in config"],["SDXL concept model",A.sdxl_checkpoint_present==null?"unknown":(A.sdxl_checkpoint_present?"installed":"missing")],["Rollback copy",A.rollback||"none recorded"],["Worker",w.state+(w.pid?" (pid "+w.pid+")":"")],["Active task",(w.status?.concept_id||"—")+" "+(w.status?.stage||"")],["Elapsed runtime",w.elapsed_s!=null?fmtT(w.elapsed_s)+" of "+m.max_hours+" h":"—"],
+ ["Ollama (workforce, localhost)",m.ollama.private_version?"connected v"+m.ollama.private_version:"not running"],["Loaded model",m.ollama.loaded_models.join(", ")||"none"],["Selected model",m.model],
+ ["GPU",g.error?g.error:g.util_pct+"% · "+g.temp_c+"°C (pause at "+m.limits.gpu_temp_pause_c+"°C)"],["VRAM",g.error?"—":g.vram_used_mib+" / "+g.vram_total_mib+" MiB"],
+ ["System RAM free",m.ram.free_mb+" / "+m.ram.total_mb+" MB"],["Free storage",m.disk.free_gb+" GB (pause below "+m.limits.min_free_disk_gb+" GB)"],
+ ["Blender",(m.blender.installed?"installed":"NOT FOUND")+" · "+m.blender.blender_processes+" running, "+m.blender.workforce_blender_pids.length+" owned by the worker"],
+ ["Tasks completed",m.tasks_completed],["Tasks failed",m.tasks_failed],["Awaiting review",m.tasks_awaiting_review]].map(([k,v])=>`<div class="stat"><span class="small muted">${k}</span><b>${esc(v)}</b></div>`).join("")}
+async function loadSup(){const s=await get("/api/supervisor");
+ $("#sup").innerHTML=`<p>${esc(s.how)}</p><div class="kv"><div>Claude Code CLI</div><div>${esc(s.cli||"not found")}</div><div>Automatic reviews</div><div>${s.auto?"ON (while this app is open)":"off"}</div>
+ <div>Review interval</div><div><input type="number" id="supInt" value="${s.interval_min}" style="width:90px" min="15" max="1440"> min <button onclick="supA('interval',{minutes:+$('#supInt').value})">Set</button></div>
+ <div>Next scheduled review</div><div>${s.next_review?new Date(s.next_review*1000).toLocaleString():"—"}</div><div>Packages awaiting review</div><div>${s.awaiting}</div><div>Last result</div><div>${esc(s.last_result||"—")}</div></div>
+ <div style="margin:10px 0"><button class="primary" onclick="supA(${s.auto?"'disable'":"'enable'"})">${s.auto?"Stop supervisor":"Enable Claude Supervisor"}</button> <button onclick="supA('review_now')">Review now</button> <button onclick="supA('package_now')">Write a review package now</button></div>
+ <h3>Latest review</h3>${s.latest_review?`<div class="small muted">${esc(s.latest_review.package)}</div><div class="mono small" style="max-height:300px;overflow:auto">${esc(s.latest_review.text)}</div>`:'<div class="muted">none yet</div>'}
+ <h3>Review packages</h3><table><tr><th>Package</th><th>Created</th><th>Status</th><th>Items</th><th></th></tr>${s.packages.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.created)}</td><td>${p.status=="reviewed"?'<span class="badge ok">reviewed</span>':'<span class="badge warn">awaiting supervisor review</span>'}</td><td>${p.items}</td><td>${p.status!="reviewed"?`<button onclick="supA('mark_reviewed',{package:'${esc(p.name)}'})">Mark reviewed</button>`:""}</td></tr>`).join("")}</table>`}
+async function supA(a,x){const r=await post("/api/supervisor",{action:a,...(x||{})});toast(r.status?("Supervisor: "+r.status+(r.package?" ("+r.package+")":"")):"Updated.");loadSup()}
+async function loadSet(){const s=await get("/api/settings");const c=s.config,l=c.limits||{};CFG=c;
+ const opt=s.models.map(m=>`<option ${m==c.models.planner?"selected":""}>${esc(m)}</option>`).join("");$("#rModel").innerHTML=opt;fillRun(c);
+ if(document.activeElement.closest?.("#setbox"))return;
+ $("#setbox").innerHTML=`<div class="grid3"><div><label>Max runtime (h)</label><input type="number" id="sH" value="${c.max_hours}"></div><div><label>Candidate variants</label><input type="number" id="sV" value="${c.candidate_variants}"></div><div><label>Max repair attempts</label><input type="number" id="sR" value="${c.max_repair_attempts}"></div>
+ <div><label>Ollama model</label><select id="sM">${opt}</select></div><div><label>Default viewing mode</label><select id="sMode">${["preview","live","background"].map(m=>`<option ${m==c.view_mode?"selected":""}>${m}</option>`).join("")}</select></div><div><label>Supervisor interval (min)</label><input type="number" id="sS" value="${c.supervisor_interval_min}"></div>
+ <div><label>Pause if GPU ≥ (°C, max 87)</label><input type="number" id="sT" value="${l.gpu_temp_pause_c}"></div><div><label>Pause if free RAM &lt; (MB, min 1500)</label><input type="number" id="sRam" value="${l.min_free_ram_mb}"></div><div><label>Pause if VRAM &gt; (MiB, max 11800)</label><input type="number" id="sVr" value="${l.max_vram_mib}"></div>
+ <div><label>Pause if free disk &lt; (GB, min 5)</label><input type="number" id="sD" value="${l.min_free_disk_gb}"></div><div><label>Pause if production output &gt; (GB, 0 = off)</label><input type="number" id="sO" value="${l.max_output_gb||0}"></div><div><label>Blender timeout per job (s)</label><input type="number" id="sB" value="${c.blender_timeout_s}"></div></div>
+ <p class="small muted">Workspace: ${esc(c.workspace)} · Blender: ${esc(c.blender_exe)} · Ollama: ${esc(c.ollama_url)} (localhost only). Hardware protections can be tightened but not switched off.</p>
+ <button class="primary" onclick="saveSet()">Save settings</button>`}
+async function saveSet(){const v=id=>+$(id).value;const r=await post("/api/settings",{max_hours:v("#sH"),candidate_variants:v("#sV"),max_repair_attempts:v("#sR"),model:$("#sM").value,view_mode:$("#sMode").value,supervisor_interval_min:v("#sS"),blender_timeout_s:v("#sB"),
+ limits:{gpu_temp_pause_c:v("#sT"),min_free_ram_mb:v("#sRam"),max_vram_mib:v("#sVr"),min_free_disk_gb:v("#sD"),max_output_gb:v("#sO")}});toast("Settings saved.");document.activeElement.blur();loadSet()}
+async function runSetup(){$("#setupbox").innerHTML="Checking…";const r=await get("/api/setup");$("#setupbox").innerHTML=`<table>${r.map(c=>`<tr><td>${c.ok?'<span class="badge ok">OK</span>':'<span class="badge bad">Problem</span>'}</td><td><b>${esc(c.name)}</b></td><td class="small">${esc(c.detail)}</td><td class="small conf">${c.ok?"":esc(c.fix)}</td></tr>`).join("")}</table>`;localStorage.setItem("setupDone","1")}
+// ---------- refresh loop
+let busy=false;
+const TIER={failed:["bad","failed"],technically_validated:["","technically validated"],supervisor_reviewed:["","supervisor-reviewed"],owner_accepted:["ok","owner-accepted"],owner_rejected:["bad","owner-rejected"]};
+let OSEL=null;
+async function loadOut(){const rows=await get("/api/outputs");$("#otab").innerHTML="<tr><th>#</th><th>Concept</th><th>Kind</th><th>State</th><th>Meshes</th><th>Note</th><th></th></tr>"+rows.map(r=>`<tr class="${OSEL==r.id?"sel":""}"><td>${r.id}</td><td>${esc(r.concept_id)} r${r.revision}</td><td>${esc(r.kind)}</td><td>${stateBadge(r.state)}</td><td>${r.meshes}</td><td class="small">${esc(r.error)}</td><td>${r.meshes||r.outdir?`<button onclick="openOut(${r.id})">Show files</button>`:""}</td></tr>`).join("");if(OSEL)openOut(OSEL,true)}
+function fileBtns(p){const n=p.split(/[\\/]/).pop();const ext=n.split(".").pop().toLowerCase();return `<span class="small mono">${esc(n)}</span> ${ext=="glb"?`<button onclick="viewMesh('${js(p)}')">View</button>`:""}${["glb","fbx"].includes(ext)?` <button onclick="post('/api/open',{kind:'mesh',path:'${js(p)}'}).then(()=>toast('Opening in Blender…'))">Open in Blender</button>`:""}${ext=="blend"?` <button onclick="openB('${js(p)}')">Open in Blender</button>`:""} <button onclick="copyPath('${js(p)}')">Copy path</button>`}
+function attemptCard(a,refs){const tier=a.tier?TIER[a.tier]||["",a.tier]:(a.status=="validated"?["","technically validated"]:(a.status?["bad",a.status.replace("_"," ")]:["",""]));
+ return `<div class="card" style="background:var(--panel2)"><b>${esc(a.name)}</b> ${tier[1]?`<span class="badge ${tier[0]}">${esc(tier[1])}</span>`:""} ${a.score?`<span class="badge">judge ${a.score}/5 (preliminary)</span>`:""} <span class="small muted">${a.reference?"ref "+esc(a.reference):""} ${a.seed!=null?"seed "+a.seed:""} ${a.repairs?"· repairs "+a.repairs:""} ${a.dims_m?"· "+a.dims_m.map(x=>(+x).toFixed(2)).join("×")+" m":""} ${a.tris?"· "+a.tris+" tris":""}</span>
+ <div class="renders">${a.previews.filter(p=>/_(three_quarter|side|front)\.png$/.test(p)).slice(0,3).map(p=>`<figure><img src="${F(p)}" onclick="zoom(this.src)"></figure>`).join("")}${a.comfy_previews.slice(0,1).map(p=>`<figure><img src="${F(p)}" onclick="zoom(this.src)"><figcaption>ComfyUI input</figcaption></figure>`).join("")}</div>
+ ${a.failures?.length?`<div class="small conf">${esc(a.failures.join("; "))}</div>`:""}${a.warnings?.length?`<div class="small muted">${esc(a.warnings.join("; "))}</div>`:""}${a.judge?.missing_features?.length?`<div class="small muted">judge: missing ${esc(a.judge.missing_features.join(", "))}</div>`:""}
+ <div class="small">Raw mesh: ${a.raw_meshes.map(fileBtns).join("<br>")||"—"}</div><div class="small">Refined: ${a.refined_meshes.filter(p=>!/_LOD\d/.test(p)).map(fileBtns).join("<br>")||"—"}</div><div class="small">Blender: ${a.blends.map(fileBtns).join("<br>")||"—"}</div>
+ ${a.animations?.length?`<div class="small">Animation: ${a.animations.map(fileBtns).join("<br>")}</div>`:""}
+ <div style="margin-top:4px"><button onclick="openF('${js(a.dir)}')">Open output folder</button> <button onclick="copyPath('${js(a.dir)}')">Copy output path</button> ${refs?.length&&a.previews.length?`<button onclick="cmpRef('${js(refs[0])}','${js(a.previews.find(p=>p.includes("_three_quarter"))||a.previews[0])}')">Compare against reference</button>`:""}
+ ${a.tier&&a.raw_meshes.length?`<button onclick="repairCand('${js(a.dir)}')">Repair existing candidate…</button>`:""}</div>
+ ${(a.repair_versions||[]).length?`<details><summary>${a.repair_versions.length} repaired version(s)</summary>${a.repair_versions.map(x=>attemptCard(x,refs)).join("")}</details>`:""}</div>`}
+async function openOut(id,quiet){OSEL=id;const o=await get("/api/outputs/task?id="+id);const refs=o.reference_images||[];
+ $("#obox").innerHTML=`<div class="card"><h2>${esc(o.task.concept_id)} r${o.task.revision} · task ${o.task.id} ${stateBadge(o.task.state)}</h2>${o.task.error?`<div class="small conf">${esc(o.task.error)}</div>`:""}
+ <h3>Original reference</h3><div class="imgs">${refs.map(p=>`<img style="max-height:200px" src="${F(p)}" onclick="zoom(this.src)">`).join("")}</div>
+ ${o.review?`<h3>Kept candidates (${esc(o.review.status)}${o.review.profile?" · profile "+esc(o.review.profile):""}${o.review.generation_attempts?" · "+o.review.generation_attempts+" generation attempts, "+o.review.repair_attempts+" repairs":""})</h3>${o.review.candidates.map(c=>attemptCard(c,refs)).join("")||'<div class="small muted">No candidate passed validation; every attempt is listed below.</div>'}`:""}
+ ${o.runs.map(r=>`<details ${quiet?"":"open"}><summary><b>${esc(r.name)}</b> · ${r.attempts.length} attempt(s) <button onclick="openF('${js(r.dir)}')">Open folder</button></summary>${r.reference_crops.length?`<div class="small muted">Isolated references made from the upload (text and other views removed):</div><div class="imgs">${r.reference_crops.map(p=>`<img style="max-height:110px" src="${F(p)}" onclick="zoom(this.src)">`).join("")}</div>`:""}${r.attempts.map(a=>attemptCard(a,r.reference_crops.length?r.reference_crops:refs)).join("")}</details>`).join("")}
+ ${o.previous_reviews.length?`<h3>Previous review folders (kept)</h3>${o.previous_reviews.map(p=>`<div>${fileBtns(p)} <button onclick="openF('${js(p)}')">Open</button></div>`).join("")}`:""}</div>`}
+function copyPath(p){navigator.clipboard?.writeText(p).then(()=>toast("Path copied: "+p),()=>prompt("Copy this path:",p))}
+function viewMesh(p){const d=document.createElement("div");d.className="modal on";d.innerHTML=`<div class="card" style="max-width:900px;margin:40px auto"><button style="float:right" onclick="this.closest('.modal').remove()">Close</button><div class="small mono">${esc(p)}</div><model-viewer src="${F(p)}" camera-controls auto-rotate shadow-intensity="1" style="width:100%;height:600px;background:#333"></model-viewer></div>`;
+ if(!window.customElements.get("model-viewer")){const s=document.createElement("script");s.type="module";s.src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4/dist/model-viewer.min.js";document.head.appendChild(s)}document.body.appendChild(d)}
+function cmpRef(a,b){const d=document.createElement("div");d.className="modal on";d.innerHTML=`<div class="card" style="max-width:1400px;margin:30px auto"><button style="float:right" onclick="this.closest('.modal').remove()">Close</button><h3>Reference vs model</h3><div class="row"><img style="width:49%" src="${F(a)}"><img style="width:49%" src="${F(b)}"></div></div>`;document.body.appendChild(d)}
+async function repairCand(dir){const iso=confirm("Remove separate full-size duplicate bodies (e.g. extra creatures copied from a concept sheet)?\nTeeth, claws and spines that touch the body are always kept.\n\nOK = remove duplicates, Cancel = keep everything");
+ const sm=prompt("Surface smoothing level 0-3 (0 = none, 1 = light)","1");if(sm===null)return;const r=await post("/api/outputs/repair",{candidate_dir:dir,isolate:iso?"main_subject":"none",surface_smooth:+sm||0});toast("Repair queued as task "+r.task+". The original stays untouched; start the worker to run it.")}
+async function refresh(force){if(busy&&!force)return;busy=true;try{const s=await get("/api/state");paintW(s.worker);
+ if(TAB=="review")await loadConcepts();if(TAB=="prod"){await Promise.all([loadTasks(),loadLive(),loadLog()])}if(TAB=="gallery"&&force)await loadGallery();if(TAB=="game")await loadGame();if(TAB=="store"&&force)await loadStore();if(TAB=="mon")await loadMon();if(TAB=="out"&&force)await loadOut();if(TAB=="sup"&&force)await loadSup();
+ if((TAB=="set"||TAB=="prod")&&force)await loadSet();if(TAB=="setup"&&force)await runSetup()}catch(e){$("#wstate").textContent="app server not reachable";$("#wstate").className="pill stopped"}finally{busy=false}}
+
+// ---------- asset lifecycle, deletion, storage (asset management department)
+const fmtB=n=>{n=+n||0;const u=["B","KB","MB","GB","TB"];let i=0;while(n>=1024&&i<4){n/=1024;i++}return (i?n.toFixed(1):n)+" "+u[i]};
+function methodCard(c){const m=c.method_detail||{};return `<div class="card" style="border-left:4px solid ${m.supported?"var(--ok)":"var(--bad)"};margin:6px 0"><b>Detected type: ${esc(m.label||"?")}</b> <span class="small muted">(from the ${esc(m.source||"?")})</span><br><span class="small">${esc(m.method||"")}</span>${(m.notes||[]).map(n=>`<div class="small conf">${esc(n)}</div>`).join("")}
+ ${m.supported?`<div style="margin-top:4px"><button onclick="startFromConcept()">Start production with this method</button></div>`:`<div class="conf small">This workflow is unsupported, so no generator is chosen for you.</div>`}</div>`}
+async function startFromConcept(){const r=await post("/api/jobs/from_concept",{rev_dir:SELC});ack("Started job "+r.job_id+": "+r.detail+". Stages: "+r.stages.join(" > "),"info")}
+async function one(rd,a){await post("/api/assets/action",{action:a,items:[rd]});DSIG="";loadConcepts()}
+function bulkNames(items){return items.map(r=>{const c=CONCEPTS.find(x=>x.rev_dir==r);return c?c.id:r})}
+async function bulk(a){let items=[];if(["archive","restore_archive","favorite","protect","trash"].includes(a)){items=[...CHK];if(!items.length)return ack("Tick one or more concepts first.","warn")}
+ const pre=await post("/api/assets/action",{action:a,items});if(pre.results===undefined&&pre.preview===undefined)return loadConcepts();
+ if(!["trash","delete","delete_rejected","delete_practice","remove_failed","remove_outdated_revisions","remove_unselected_candidates"].includes(a)){return loadConcepts()}
+ if(!pre.items.length){return ack("Nothing matches (no "+a.replace(/_/g," ")+" items).","info")}
+ const lines=pre.items.map(i=>(i.allowed?"• ":"✖ BLOCKED ")+i.label+" - "+fmtB(i.bytes)+" ("+i.files+" files)"+(i.blockers.length?"\n     "+i.blockers.join("; "):"")+(i.error?"\n     "+i.error:"")).join("\n");
+ if(!pre.allowed)return alert("Nothing can be removed:\n\n"+lines);
+ if(!confirm(pre.allowed+" item(s) will move to the recoverable Trash, recovering about "+fmtB(pre.total_bytes)+" of disk space once the trash is emptied.\n\n"+lines+"\n\n"+pre.note+"\n\nContinue?"))return ack("Cancelled: nothing was changed.","cancel");
+ const r=await post("/api/assets/action",{action:a,items,confirm:true});CHK.clear();ack((r.blocked?"Completed with warnings: ":"Succeeded: ")+r.moved+" moved to Trash"+(r.blocked?", "+r.blocked+" blocked by dependencies":"")+".",r.blocked?"warn":"ok");DSIG="";loadConcepts();if(TAB=="store")loadStore()}
+function applyAll(){const ex=curEx(),set=(f,v)=>{const e=$("#"+f);if(e&&!String(e.value||"").trim()&&v&&(!Array.isArray(v)||v.length))e.value=Array.isArray(v)?v.join(f=="fTags"?"; ":"\n"):v};
+ set("fName",ex.concept_name);set("fCat",ex.asset_category);set("fFeat",ex.required_features);set("fMat",ex.materials);set("fBack",ex.backstory);set("fGame",ex.gameplay_purpose);set("fRig",ex.rigging_requirements);set("fVar",ex.permitted_variations);set("fProh",ex.prohibited_changes);
+ const d=ex.dimensions_m;if(d&&d.x&&d.y&&d.z&&!$("#fX").value&&!$("#fY").value&&!$("#fZ").value){$("#fX").value=d.x;$("#fY").value=d.y;$("#fZ").value=d.z}
+ const a=ex.articulation||{};["fingers","eyes","eyelids","jaw","tongue","neck","tail"].forEach(k=>{const e=$("#ra_"+k);if(e&&a[k])e.checked=true});
+ if(ex.rigging_enabled!=null&&$("#ra_on"))$("#ra_on").checked=!!ex.rigging_enabled;if(ex.skeleton_type&&$("#ra_sk")&&["humanoid","quadruped","none"].includes(ex.skeleton_type))$("#ra_sk").value=ex.skeleton_type;
+ const sp=(id,v)=>{const e=$("#"+id);if(e&&!e.value.trim()&&v&&v.length)e.value=v.join("\n")};sp("ra_reg",ex.body_regions);sp("ra_spec",ex.specialized_structures);sp("ra_bs",ex.facial_blend_shapes);sp("ra_clips",ex.animations_requested);
+ DIRTY=true;ack("Empty fields were filled from the reading. Nothing existing was overwritten. Review, then press Save requirements.","info")}
+function riggingPanel(c,ex){const r=c.rig||{},q=r.requested||{},e=r.estimated||{},a=q.articulation||q,x=(ex&&ex.articulation)||{},g=r.generated,v=r.validated;const ck=(k,l)=>`<label style="display:inline;margin-right:10px"><input type="checkbox" id="ra_${k}" ${(q[k]||false)?"checked":""}> ${l}</label>`;
+ return `<details style="margin-top:10px"><summary><b>Rigging and animation requirements</b> <span class="small muted">requested ${q.enabled===false?"off":q.enabled?"on":"not set"} · estimated ${e.bones||0} bones (${esc(e.complexity||"none")} complexity) · generated ${g?g.bones+" bones":"not yet"} · validated ${v?"see below":"not yet"}</span></summary>
+ <div class="small muted">Requested = what you set here. Estimated = a calculation. Generated and validated come only from a real rig report. Rigging on/off and the skeleton type configure production directly (Start production); articulation options are recorded with the job and checked against the report, but today's rig builder does not yet build separate jaw/tongue/finger/eyelid controls, so those will show as not generated.</div>
+ <div><label style="display:inline"><input type="checkbox" id="ra_on" ${q.enabled===false?"":"checked"}> Rigging enabled</label> &nbsp; Skeleton <select id="ra_sk">${["auto","humanoid","quadruped","none"].map(o=>`<option value="${o}" ${(q.skeleton_type||"auto")==o?"selected":""}>${o=="auto"?"auto from type":o}</option>`).join("")}</select></div>
+ <div>${ck("fingers","Fingers")}${ck("eyes","Eyes")}${ck("eyelids","Eyelids")}${ck("jaw","Jaw")}${ck("tongue","Tongue")}${ck("neck","Neck")}${ck("tail","Tail")}</div>
+ <div class="grid2"><div><label>Body regions</label><textarea id="ra_reg">${esc(L(q.body_regions))}</textarea></div><div><label>Specialized anatomical structures</label><textarea id="ra_spec">${esc(L(q.specialized_structures))}</textarea></div>
+ <div><label>Facial blend shapes</label><textarea id="ra_bs">${esc(L(q.facial_blend_shapes))}</textarea></div><div><label>Requested animation clips</label><textarea id="ra_clips">${esc(L(q.animation_clips))}</textarea></div></div>
+ ${g?`<div class="small">Generated: ${g.bones} bones, template ${esc(g.template||"?")}</div>`:""}${v?`<div class="small">Validated: ${esc(JSON.stringify(v).slice(0,600))}</div>`:""}
+</details>`}
+let STORE=null;
+async function loadStore(){const [s,r,t,k]=await Promise.all([get("/api/storage"),get("/api/retention"),get("/api/trash"),get("/api/knowledge")]);STORE=s;
+ const cat=s.categories,lab=s.categories_labels;$("#stoSummary").innerHTML=`<div>Disk free: <b>${fmtB(s.disk_free)}</b> of ${fmtB(s.disk_total)} · status <span class="badge ${s.disk_status=="ok"?"ok":s.disk_status=="low"?"warn":"bad"}">${s.disk_status}</span> ${s.disk_status=="blocked"?"<b class='conf'>New production jobs are paused until space is freed.</b>":s.disk_status=="low"?"<span class='conf'>Low disk space warning (below "+s.warn_gb+" GB).</span>":""}</div>
+ <div>Workforce storage: <b>${fmtB(s.workforce_total)}</b> · reclaimable now: <b>${fmtB(s.reclaimable)}</b></div>
+ <table style="margin-top:6px">${Object.keys(cat).map(k=>`<tr><td>${esc(lab[k]||k)}</td><td style="text-align:right">${fmtB(cat[k])}</td></tr>`).join("")}</table>`;
+ const pol=r.policies;$("#stoRet").innerHTML=`<table>${Object.entries(pol).map(([k,p])=>`<tr><td>${esc(p.label)}</td><td><input type="checkbox" id="rp_${k}" ${p.enabled?"checked":""}> enabled</td><td><input type="number" id="rd_${k}" min="0" step="0.5" value="${p.days}" style="width:70px"> days</td></tr>`).join("")}</table>
+ <div style="margin-top:6px"><label style="display:inline"><input type="checkbox" id="rp_perm" ${r.allow_permanent_delete?"checked":""}> <b>Allow automatic PERMANENT deletion</b> of items that have aged out of the Trash (off = never; eligible items only go to the recoverable Trash)</label></div>
+ <div><label style="display:inline"><input type="checkbox" id="rp_sched" ${r.scheduled_cleanup?"checked":""}> Run scheduled clean-up automatically (about every 6 hours while Studio is open)</label></div>
+ <div>Low-disk warning below <input type="number" id="rp_warn" value="${r.low_disk_warn_gb}" style="width:70px"> GB · pause new production below <input type="number" id="rp_block" value="${r.low_disk_block_gb}" style="width:70px"> GB</div>
+ <button class="primary" onclick="saveRet()" style="margin-top:6px">Save retention settings</button>`;
+ $("#stoTrash").innerHTML=(t.length?`<table>${t.map(x=>`<tr><td>${esc(x.concept_id||x.stored)}</td><td class="small">${esc(x.kind||"")} · ${esc(x.reason||"")}</td><td>${fmtB(x.bytes)}</td><td>${x.age_days} d</td><td><button onclick="restoreT('${esc(x.id)}')">Restore</button></td></tr>`).join("")}</table><button class="danger" onclick="emptyT()">Empty trash…</button>`:"Trash is empty.");
+ $("#stoKnow").innerHTML=k.length?k.map(x=>`${esc(x.concept_id)} <span class="small muted">${esc(x.recorded)}</span> <button onclick="rmKnow('${esc(x.concept_id)}')">Remove record</button>`).join("<br>"):"No records yet.";paintAssets()}
+function paintAssets(){if(!STORE)return;const k=$("#stoSort").value,a=[...STORE.assets].sort((x,y)=>k=="category"||k=="state"?String(x[k]).localeCompare(String(y[k])):y[k]-x[k]);
+ $("#stoAssets").innerHTML=a.length?`<table><tr><th>ID</th><th>Name</th><th>Type</th><th>Status</th><th>Size</th><th>Age</th></tr>${a.map(x=>`<tr><td>${esc(x.id)}${x.favorite?" ★":""}${x.protected?" 🔒":""}</td><td>${esc(x.name||"")}</td><td>${esc(x.category)}</td><td>${esc(x.state)}</td><td>${fmtB(x.bytes)}</td><td>${x.age_days} d</td></tr>`).join("")}</table>`:"No assets."}
+async function saveRet(){const p={};for(const k of Object.keys(STORE?{}:{})){};const keys=["rejected_concepts","practice_assets","failed_outputs","superseded_revisions","unselected_candidates","temp_files","trash"];keys.forEach(k=>p[k]={enabled:$("#rp_"+k).checked,days:+$("#rd_"+k).value});
+ if($("#rp_perm").checked&&!confirm("Allow automatic PERMANENT deletion?\n\nItems that have been in the Trash longer than the trash retention period will be deleted for good and cannot be recovered. Everything else still goes to the Trash first."))return ack("Cancelled: retention settings not changed.","cancel");
+ await post("/api/retention",{policies:p,allow_permanent_delete:$("#rp_perm").checked,scheduled_cleanup:$("#rp_sched").checked,low_disk_warn_gb:+$("#rp_warn").value,low_disk_block_gb:+$("#rp_block").value});loadStore()}
+async function loadPreview(){const r=await get("/api/cleanup/preview");$("#stoPrev").innerHTML=r.items.length?`<table><tr><th>Rule</th><th>Item</th><th>Age</th><th>Size</th><th>Action</th></tr>${r.items.map(i=>`<tr><td>${esc(i.policy)}</td><td class="small">${esc(i.concept_id||"")} ${esc(i.path.split(/[\\/]/).slice(-2).join("/"))}</td><td>${i.age_days} d</td><td>${fmtB(i.bytes)}</td><td>${esc(i.action)}${i.blockers&&i.blockers.length?" - "+esc(i.blockers.join("; ")):""}</td></tr>`).join("")}</table><div>Would reclaim about <b>${fmtB(r.reclaimable_bytes)}</b>. Permanent deletion is ${r.permanent_delete_enabled?"<b class='conf'>ENABLED</b> (trash items past their retention are deleted for good)":"off (nothing is deleted permanently)"}.</div>`:"Nothing is eligible right now."}
+async function runCleanup(){if(!confirm("Run clean-up now?\n\nEligible items move to the recoverable Trash (use the preview first). Protected and in-use items are skipped."))return ack("Cancelled: nothing was changed.","cancel");const r=await post("/api/cleanup/run",{confirm:true});ack((r.skipped.length?"Completed with warnings: ":"Succeeded: ")+r.moved_to_trash.length+" moved to Trash, "+r.skipped.length+" skipped"+(r.purged.deleted_items?", "+r.purged.deleted_items+" permanently deleted":"")+".",r.skipped.length?"warn":"ok");loadStore()}
+async function restoreT(id){await post("/api/trash/restore",{id});loadStore();loadConcepts()}
+async function emptyT(){const t=prompt("This PERMANENTLY deletes everything in the Trash and cannot be undone.\nType EMPTY TRASH to confirm:");if(t==null)return ack("Cancelled: Trash not emptied.","cancel");const r=await post("/api/trash/empty",{confirm:t.trim()});ack("Succeeded: "+r.deleted_items+" item(s) permanently deleted, "+fmtB(r.freed_bytes)+" freed.","ok");loadStore()}
+async function rmKnow(id){if(!confirm("Remove the saved production-knowledge records for "+id+"?"))return;await post("/api/knowledge/remove",{concept_id:id});loadStore()}
+$("#modes").addEventListener("click",()=>localStorage.setItem("mode",MODE));
+if(!localStorage.getItem("setupDone"))TAB="setup";nav();show(TAB);setInterval(()=>refresh(false),2500);setInterval(()=>{if(TAB=="gallery")loadGallery()},15000);
+if(location.hash.length>1){try{show(location.hash.slice(1).split("&")[0])}catch(e){}}
+if(location.hash.indexOf("&shot")>0){(new Image()).src="/api/shotwait?s=10&t="+TOKEN}  /* automated screenshots: hold the load event so async data renders before capture */
+</script></body></html>

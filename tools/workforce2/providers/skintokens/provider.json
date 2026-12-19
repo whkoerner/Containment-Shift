@@ -1,0 +1,119 @@
+{
+ "name": "skintokens",
+ "title": "SkinTokens / TokenRig (VAST-AI-Research)",
+ "capabilities": {
+  "anatomies": [
+   "humanoid",
+   "quadruped",
+   "other"
+  ],
+  "supports": [
+   "tail"
+  ],
+  "vram_mb": 4700,
+  "gpu": true,
+  "measured": "LOCAL RTX 5070 Ti: torch peak 3.8 GB, GPU delta 4.6 GB, ~90-120 s/mesh",
+  "limitations": "no fingers/face; generic bone names; remeshed output needs transfer"
+ },
+ "license": {
+  "code": "MIT (github.com/VAST-AI-Research/SkinTokens LICENSE)",
+  "weights": "MIT (huggingface.co/VAST-AI/SkinTokens model card)",
+  "bundled_llm_config": "Apache-2.0 (Qwen/Qwen3-0.6B config only; weights come from the SkinTokens checkpoint)",
+  "commercial_use": true
+ },
+ "upstream": {
+  "repo": "https://github.com/VAST-AI-Research/SkinTokens.git",
+  "commit": "273b691d35989d71cd17ff2895fdc735097b92d1"
+ },
+ "python": "3.11",
+ "torch": {
+  "version": "2.7.0",
+  "cuda_tag": "cu128",
+  "index": "https://download.pytorch.org/whl/cu128"
+ },
+ "pins": {
+  "torch": "2.7.0",
+  "diffusers": "0.42.1"
+ },
+ "extra_packages": [
+  "scipy",
+  "requests",
+  "tqdm"
+ ],
+ "known_fixes": {
+  "diffusers.models.normalization:LayerNorm": {
+   "package": "diffusers",
+   "version": "0.42.1",
+   "why": "diffusers 0.43.0 removed models.normalization.LayerNorm"
+  }
+ },
+ "patch": {
+  "file": "sdpa-fallback.patch",
+  "sha256": "841a84f785f626540e335c9781725cb00d406c30e3545e62cdd663180ea49163",
+  "files": [
+   "src/model/skin_vae_model.py",
+   "src/model/tokenrig.py",
+   "src/server/spec.py",
+   "src/server/bpy_server.py"
+  ],
+  "why": "flash-attn has no Windows wheel; fall back to torch SDPA (same maths) for the custom attention and for transformers attn_implementation; bind the Blender helper to 127.0.0.1 only (upstream listens on 0.0.0.0) and connect to it by 127.0.0.1"
+ },
+ "checkpoints": [
+  {
+   "path": "experiments/articulation_xl_quantization_256_token_4/grpo_1400.ckpt",
+   "bytes": 1131603979,
+   "sha256": "f4e4706a11cfb520cdde65156a0358545e4fbf8f36237aca01ea5e79d5cb5692"
+  },
+  {
+   "path": "experiments/skin_vae_2_10_32768/last.ckpt",
+   "bytes": 487311745,
+   "sha256": "4843f49e58afff88345806b94ca82e6cc9d8def6e7432e2853c677b154de0ed4"
+  }
+ ],
+ "required_files": [
+  "models/Qwen3-0.6B/config.json",
+  "models/Qwen3-0.6B/tokenizer.json"
+ ],
+ "imports": [
+  "torch",
+  "transformers",
+  "diffusers",
+  "lightning",
+  "trimesh",
+  "open3d",
+  "bpy",
+  "fast_simplification",
+  "gradio",
+  "bottle",
+  "tornado",
+  "omegaconf",
+  "einops",
+  "addict",
+  "box",
+  "huggingface_hub",
+  "scipy",
+  "requests",
+  "tqdm"
+ ],
+ "helper": {
+  "cmd": [
+   "bpy_server.py"
+  ],
+  "host": "127.0.0.1",
+  "port": 59876,
+  "ping": "/ping"
+ },
+ "documented_vram_gb": 14,
+ "gate_timeouts_s": {
+  "inference_gpu": 1500,
+  "inference_cpu": 5400
+ },
+ "requirements": "requirements.txt",
+ "download": [
+  "download.py",
+  "--model"
+ ],
+ "examples": {
+  "example": "examples/giraffe.glb"
+ }
+}

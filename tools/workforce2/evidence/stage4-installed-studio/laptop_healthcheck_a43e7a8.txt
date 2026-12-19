@@ -1,0 +1,17 @@
+PASS version file: {'commit': 'a43e7a8', 'branch': 'claude/local-workforce-v2', 'deployed_at': '2026-12-18T21:22:56Z', 'rollback_dir': 'backups/pre-update-20261218-210631', 'deployed_by': 'Claude via device_bash (git cl
+FAIL studio server runs installed commit (startup stamp): {'running_commit': 'ad961b0', 'installed_commit': 'a43e7a8', 'pid': 40336, 'started': '2026-12-18T13:14:54'}
+PASS studio server listening: port 8765 accepting connections
+PASS production modules import (same code the worker uses): worker, comfy_worker, character_stage, comfy, gpusched import
+PASS production directories writable: {'workspace': 'writable', 'concepts_root': 'writable', 'library_root': 'writable'}
+PASS disk space: 231.9 GB free (minimum 20)
+PASS Blender runs headless: Blender 5.3.1 executes Python headless
+PASS Blender python has numpy: numpy 2.3.4 inside Blender (rigging needs it)
+PASS workforce Ollama + required models: {'version': '0.40.24', 'required': ['qwen3.5:9b'], 'present': ['containment-workforce-4d579fcf9ef5:latest', 'containment-workforce-21ce86a9db2b:latest', 'containment-unity:latest', 'qwen3.5:9b', 'cont
+PASS GPU visible (nvidia-smi): NVIDIA GeForce RTX 5070 Ti Laptop GPU, 610.91, 12227 MiB, 1983 MiB, 46
+PASS ComfyUI installed: C:\Users\whkoe\Desktop\ContainmentShift-Workforce2\comfyui\portable\ComfyUI_windows_portable\ComfyUI
+PASS TRELLIS workflow model files present: {'referenced_by_workflows': 5, 'missing': []}
+PASS SDXL checkpoint present with expected size: sd_xl_base_1.0.safetensors
+PASS config has all keys the current code reads: {'missing_keys': []}
+PASS ComfyUI starts and reports a CUDA device: {'devices': [{'name': 'cuda:0 NVIDIA GeForce RTX 5070 Ti Laptop GPU : cudaMallocAsync', 'type': 'cuda', 'index': 0, 'vram_total': 12820480000, 'vram_free': 11578376192, 'torch_vram_total': 0, 'torch_v
+FAIL automated UI screenshots (headless Edge, no human click): exception: TimeoutExpired(['C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe', '--headless=new', '--disable-gpu', '--no-first-run', '--user-data-dir=C:\\Users\\whkoe\\Desktop\\Contain
+SOME FAILED

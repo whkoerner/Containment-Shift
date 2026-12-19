@@ -48,3 +48,10 @@ Thumbs.db
 *.pem
 id_rsa
 id_ed25519
+__pycache__/
+*.pyc
+tools/workforce2/production/
+tools/workforce2/library/originals/
+tools/workforce2/library/derivatives/
+tools/workforce2/studio/state/
+tools/workforce2/production-studio-acceptance/

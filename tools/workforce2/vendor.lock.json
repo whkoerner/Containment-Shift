@@ -1,0 +1,63 @@
+{
+ "schema": 1,
+ "purpose": "Third-party Python packages loaded INSIDE Blender (vendor/py<XY>, added to sys.path by blender/refine.py). Binaries are never committed; Install-Vendor.ps1 downloads, hash-verifies and extracts them.",
+ "packages": [
+  {
+   "name": "fast-simplification",
+   "import": "fast_simplification",
+   "version": "0.2.0",
+   "license": "MIT",
+   "license_verified": "METADATA License-Expression: MIT; LICENSE file in dist-info; upstream https://github.com/pyvista/fast-simplification (wraps sp4cerat/Fast-Quadric-Mesh-Simplification, MIT)",
+   "source": "https://pypi.org/project/fast-simplification/0.2.0/",
+   "requires": [
+    "numpy (bundled with Blender)"
+   ],
+   "used_by": [
+    "blender/refine.py decimate()"
+   ],
+   "fallback": "blender_collapse (Blender DECIMATE COLLAPSE); refine records decimator in the report and raises a decimation_stalled defect when a LOD misses its target, which blocks approval",
+   "files": [
+    {
+     "python_tag": "cp311",
+     "platform": "win_amd64",
+     "filename": "fast_simplification-0.2.0-cp311-cp311-win_amd64.whl",
+     "url": "https://files.pythonhosted.org/packages/83/d4/a5604279d507b3cb9f06868f2bb49b8d7d8fc9de197c624bc165222a8589/fast_simplification-0.2.0-cp311-cp311-win_amd64.whl",
+     "sha256": "c83791c8af1db1156753a3cb723e4eeffc2bf9fc46751894c90338d6fc7f779c",
+     "size": 347395
+    },
+    {
+     "python_tag": "cp312",
+     "platform": "win_amd64",
+     "filename": "fast_simplification-0.2.0-cp312-cp312-win_amd64.whl",
+     "url": "https://files.pythonhosted.org/packages/24/94/7f74a1e687e3560163200d071036816712d2d6ab8a083b5f22af84f23012/fast_simplification-0.2.0-cp312-cp312-win_amd64.whl",
+     "sha256": "ce22a6f015707eb1d6d431c4896a18eb15c5f3cbaf32533d90371ea1b06875ad",
+     "size": 343492
+    },
+    {
+     "python_tag": "cp313",
+     "platform": "manylinux_x86_64",
+     "filename": "fast_simplification-0.2.0-cp313-cp313-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl",
+     "url": "https://files.pythonhosted.org/packages/f9/5c/af20735fdc8c86d1cf36e419fbe5542c6883827c3e53ea347046abb042ed/fast_simplification-0.2.0-cp313-cp313-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl",
+     "sha256": "a8784fd759a69336f6886429905b3b12de3e40635fed0b6fded66abe2c7d20c4",
+     "size": 286813
+    },
+    {
+     "python_tag": "cp313",
+     "platform": "win_amd64",
+     "filename": "fast_simplification-0.2.0-cp313-cp313-win_amd64.whl",
+     "url": "https://files.pythonhosted.org/packages/9b/bb/93f22f95086c6a74072420aa6220912f124699a78c682e54e35cf0b7a66b/fast_simplification-0.2.0-cp313-cp313-win_amd64.whl",
+     "sha256": "fe735bd246d54cb7818695b0df68ce9abb1f7fabe8edd651559bda86466d8b3f",
+     "size": 343483
+    },
+    {
+     "python_tag": "cp314",
+     "platform": "win_amd64",
+     "filename": "fast_simplification-0.2.0-cp314-cp314-win_amd64.whl",
+     "url": "https://files.pythonhosted.org/packages/ea/ed/237b339027579f6aae2f8350bdca821b2ab88dac133f1f69c073efaf92a8/fast_simplification-0.2.0-cp314-cp314-win_amd64.whl",
+     "sha256": "5de2e8ab64898a0a298786c0a7e9fadfd0e7517f204bbd8bfc76fec368d5b5e8",
+     "size": 354789
+    }
+   ]
+  }
+ ]
+}

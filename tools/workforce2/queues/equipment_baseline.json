@@ -1,0 +1,99 @@
+[
+ {
+  "id": "CS-EQ-flashlight-01",
+  "family": "flashlight",
+  "params": {
+   "body_length": 0.22,
+   "body_radius": 0.03,
+   "head_radius": 0.045,
+   "head_length": 0.07,
+   "grip_rings": 6,
+   "switch_frac": 0.3,
+   "cells": 3,
+   "lumens": 900,
+   "beam_angle_deg": 35,
+   "wear": 0.3
+  }
+ },
+ {
+  "id": "CS-EQ-wrench-24mm-01",
+  "family": "wrench",
+  "params": {
+   "length": 0.3,
+   "jaw_opening": 0.024,
+   "thickness": 0.01,
+   "handle_width": 0.022,
+   "wear": 0.4
+  }
+ },
+ {
+  "id": "CS-EQ-valve-dn100-01",
+  "family": "valve",
+  "params": {
+   "dn": 100,
+   "turns": 6,
+   "wheel_radius": 0.14,
+   "wear": 0.2
+  }
+ },
+ {
+  "id": "CS-EQ-pipe-dn100-1500",
+  "family": "pipe_straight",
+  "params": {
+   "dn": 100,
+   "length": 1.5
+  }
+ },
+ {
+  "id": "CS-EQ-elbow-dn100-90",
+  "family": "pipe_elbow",
+  "params": {
+   "dn": 100,
+   "angle_deg": 90,
+   "bend_mult": 1.5
+  }
+ },
+ {
+  "id": "CS-EQ-tee-dn100",
+  "family": "pipe_tee",
+  "params": {
+   "dn": 100,
+   "run_length": 1.0,
+   "branch_length": 0.6
+  }
+ },
+ {
+  "id": "CS-EQ-reducer-150-100",
+  "family": "pipe_reducer",
+  "params": {
+   "dn": 150,
+   "dn_small": 100,
+   "length": 0.5
+  }
+ },
+ {
+  "id": "CS-EQ-support-dn100",
+  "family": "pipe_support",
+  "params": {
+   "dn": 100,
+   "height": 0.6
+  }
+ },
+ {
+  "id": "CS-EQ-gauge-16bar",
+  "family": "gauge",
+  "params": {
+   "dial_diameter": 0.1,
+   "max_bar": 16
+  }
+ },
+ {
+  "id": "CS-EQ-pump-dn100-80",
+  "family": "pump",
+  "params": {
+   "dn": 100,
+   "dn_out": 80,
+   "base_length": 1.0
+  }
+ }
+]

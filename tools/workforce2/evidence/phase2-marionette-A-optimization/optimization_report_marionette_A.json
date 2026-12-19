@@ -1,0 +1,319 @@
+{
+ "schema": 1,
+ "source_triangles": 199992,
+ "lods": [
+  {
+   "name": "LOD0",
+   "triangles": 25000,
+   "vertices": 12287,
+   "texture_size": 2048,
+   "reduction_pct": 87.5,
+   "texture_mem_mb_est": 42.56
+  },
+  {
+   "name": "LOD1",
+   "triangles": 12000,
+   "texture_size": 1024,
+   "reduction_pct": 94.0,
+   "texture_mem_mb_est": 10.64
+  },
+  {
+   "name": "LOD2",
+   "triangles": 5000,
+   "texture_size": 512,
+   "reduction_pct": 97.5,
+   "texture_mem_mb_est": 2.66
+  },
+  {
+   "name": "LOD3",
+   "triangles": 1500,
+   "texture_size": 512,
+   "reduction_pct": 99.25,
+   "texture_mem_mb_est": 2.66
+  },
+  {
+   "name": "LOD4",
+   "triangles": 2500,
+   "texture_size": 512,
+   "reduction_pct": 98.75,
+   "texture_mem_mb_est": 2.66
+  },
+  {
+   "name": "LOD5",
+   "triangles": 3500,
+   "texture_size": 512,
+   "reduction_pct": 98.25,
+   "texture_mem_mb_est": 2.66
+  }
+ ],
+ "texture_memory_mb_estimate_uncompressed_all_lods": 63.84,
+ "materials_per_lod": 1,
+ "submeshes_per_lod": 1,
+ "geometry_validation": {
+  "lod0_integrity": {
+   "vertices": 12287,
+   "edges": 37499,
+   "faces": 25000,
+   "non_manifold_edges": 1,
+   "loose_vertices": 0,
+   "components": 1
+  },
+  "nonmanifold_repair_on_source": {
+   "edges_with_more_than_2_faces": 1,
+   "faces_deleted": 2,
+   "faces_filled": 1,
+   "faces_before": 199992,
+   "faces_after": 199991
+  }
+ },
+ "timings_s": {
+  "import": 0.4,
+  "cleanup": 1.8,
+  "components": 2.7,
+  "lod0": 32.4,
+  "lods": 82.1,
+  "export": 82.4,
+  "done": 84.6
+ },
+ "bake_seconds_by_lod": {
+  "marionette_A_LOD0": {
+   "basecolor": 3.0,
+   "normal": 2.8,
+   "ao": 15.9
+  },
+  "marionette_A_LOD1": {
+   "basecolor": 1.2,
+   "normal": 1.2,
+   "ao": 6.1
+  },
+  "marionette_A_LOD2": {
+   "basecolor": 0.8,
+   "normal": 0.8,
+   "ao": 2.8
+  },
+  "marionette_A_LOD3": {
+   "basecolor": 0.9,
+   "normal": 0.8,
+   "ao": 2.9
+  },
+  "marionette_A_LOD4": {
+   "basecolor": 1.0,
+   "normal": 1.0,
+   "ao": 3.3
+  },
+  "marionette_A_LOD5": {
+   "basecolor": 0.8,
+   "normal": 0.7,
+   "ao": 3.4
+  }
+ },
+ "pbr_extra": {
+  "marionette_A_LOD0": {
+   "ao": "marionette_A_LOD0_ao.png",
+   "orm": "marionette_A_LOD0_orm.png",
+   "orm_channels": "R=AO(baked from source), G=roughness(HEURISTIC from albedo luminance and AO, not measured), B=metallic(0, organic, not measured)",
+   "emission": "not generated: generator output has no emissive data"
+  },
+  "marionette_A_LOD1": {
+   "ao": "marionette_A_LOD1_ao.png",
+   "orm": "marionette_A_LOD1_orm.png",
+   "orm_channels": "R=AO(baked from source), G=roughness(HEURISTIC from albedo luminance and AO, not measured), B=metallic(0, organic, not measured)",
+   "emission": "not generated: generator output has no emissive data"
+  },
+  "marionette_A_LOD2": {
+   "ao": "marionette_A_LOD2_ao.png",
+   "orm": "marionette_A_LOD2_orm.png",
+   "orm_channels": "R=AO(baked from source), G=roughness(HEURISTIC from albedo luminance and AO, not measured), B=metallic(0, organic, not measured)",
+   "emission": "not generated: generator output has no emissive data"
+  },
+  "marionette_A_LOD3": {
+   "ao": "marionette_A_LOD3_ao.png",
+   "orm": "marionette_A_LOD3_orm.png",
+   "orm_channels": "R=AO(baked from source), G=roughness(HEURISTIC from albedo luminance and AO, not measured), B=metallic(0, organic, not measured)",
+   "emission": "not generated: generator output has no emissive data"
+  },
+  "marionette_A_LOD4": {
+   "ao": "marionette_A_LOD4_ao.png",
+   "orm": "marionette_A_LOD4_orm.png",
+   "orm_channels": "R=AO(baked from source), G=roughness(HEURISTIC from albedo luminance and AO, not measured), B=metallic(0, organic, not measured)",
+   "emission": "not generated: generator output has no emissive data"
+  },
+  "marionette_A_LOD5": {
+   "ao": "marionette_A_LOD5_ao.png",
+   "orm": "marionette_A_LOD5_orm.png",
+   "orm_channels": "R=AO(baked from source), G=roughness(HEURISTIC from albedo luminance and AO, not measured), B=metallic(0, organic, not measured)",
+   "emission": "not generated: generator output has no emissive data"
+  }
+ },
+ "export_file_bytes": {
+  "marionette_A.fbx": 9766188,
+  "marionette_A_rear.png": 502619,
+  "marionette_A_LOD5_normal.png": 562314,
+  "marionette_A_side.png": 494057,
+  "marionette_A_three_quarter.png": 506312,
+  "marionette_A_LOD5_orm.png": 359828,
+  "marionette_A_LOD3_ao.png": 268047,
+  "marionette_A_LOD2_basecolor.png": 437518,
+  "marionette_A_LOD2_ao.png": 301359,
+  "marionette_A_LOD0_basecolor.png": 3660371,
+  "marionette_A_LOD4_orm.png": 366752,
+  "marionette_A_LOD1_orm.png": 1461489,
+  "marionette_A_LOD1.fbx": 3729404,
+  "marionette_A_LOD4_basecolor.png": 421959,
+  "marionette_A_LOD3_orm.png": 385656,
+  "marionette_A_LOD3_basecolor.png": 408442,
+  "marionette_A_LOD0_normal.png": 4919571,
+  "marionette_A_LOD4.fbx": 1140364,
+  "marionette_A_LOD0_ao.png": 3259511,
+  "marionette_A_LOD5.fbx": 1217836,
+  "marionette_A_LOD3.fbx": 1060412,
+  "marionette_A_LOD1_ao.png": 1089756,
+  "marionette_A_front.png": 506408,
+  "marionette_A_LOD5_basecolor.png": 432328,
+  "marionette_A_LOD2.fbx": 1308284,
+  "marionette_A_LOD0_orm.png": 4301902,
+  "marionette_A_LOD3.glb": 1098384,
+  "marionette_A_LOD2_normal.png": 571700,
+  "marionette_A_LOD2.glb": 1371184,
+  "marionette_A.glb": 9704808,
+  "marionette_A_LOD1_basecolor.png": 1326069,
+  "marionette_A_LOD5_ao.png": 220350,
+  "marionette_A_top.png": 472325,
+  "marionette_A_LOD1.glb": 3759300,
+  "marionette_A_LOD4_normal.png": 551047,
+  "marionette_A_LOD4_ao.png": 233774,
+  "marionette_A_LOD1_normal.png": 1781000,
+  "marionette_A_LOD5.glb": 1273384,
+  "marionette_A_LOD3_normal.png": 535804,
+  "marionette_A.blend": 26276817,
+  "marionette_A_LOD4.glb": 1181856,
+  "marionette_A_LOD2_orm.png": 422564
+ },
+ "not_measured": [
+  "GPU/CPU frame cost",
+  "Unity import",
+  "draw calls in engine",
+  "silhouette/surface-deviation numbers vs source",
+  "texture compression size"
+ ],
+ "rig": {
+  "bones": 53,
+  "max_influences": 4,
+  "mean_influences": 2.51,
+  "bones_without_vertices": [
+   "chest",
+   "index.1.L",
+   "ring.1.L",
+   "ring.2.L",
+   "middle.1.R",
+   "middle.2.R",
+   "ring.1.R"
+  ],
+  "deformation": {
+   "tests": 20,
+   "passed": 12,
+   "failed": [
+    "shoulder_raise_90_L",
+    "shoulder_forward_90_L",
+    "hip_flex_80_L",
+    "fingers_curl_80_L",
+    "shoulder_raise_90_R",
+    "shoulder_forward_90_R",
+    "hip_flex_80_R",
+    "fingers_curl_80_R"
+   ]
+  },
+  "clips": {
+   "authored": 8,
+   "passed": 2,
+   "failed": [
+    "walk",
+    "run",
+    "turn",
+    "attack",
+    "react",
+    "death"
+   ]
+  },
+  "lod_rigs": [
+   {
+    "lod": 1,
+    "file": "marionette_A_LOD1.glb",
+    "vertices": 13145,
+    "max_nearest_distance_mm": 20.16,
+    "same_bones": true,
+    "rest_matrices_equal": true
+   },
+   {
+    "lod": 2,
+    "file": "marionette_A_LOD2.glb",
+    "vertices": 7500,
+    "max_nearest_distance_mm": 28.83,
+    "same_bones": true,
+    "rest_matrices_equal": true
+   },
+   {
+    "lod": 3,
+    "file": "marionette_A_LOD3.glb",
+    "vertices": 3254,
+    "max_nearest_distance_mm": 23.75,
+    "same_bones": true,
+    "rest_matrices_equal": true
+   }
+  ]
+ },
+ "qa_mesh_items": [
+  {
+   "label": "SRC",
+   "uv": null
+  },
+  {
+   "label": "LOD0",
+   "uv": {
+    "faces_out_of_0_1": 0,
+    "islands": 1193,
+    "uv_area_total": 0.3733,
+    "coverage_pct": 39.6,
+    "overlap_pct_estimate": 0.0,
+    "texel_density_log_std": 0.663,
+    "texel_density_p5_p95_ratio": 8.69
+   }
+  },
+  {
+   "label": "LOD1",
+   "uv": {
+    "faces_out_of_0_1": 0,
+    "islands": 832,
+    "uv_area_total": 0.4108,
+    "coverage_pct": 42.9,
+    "overlap_pct_estimate": 0.0,
+    "texel_density_log_std": 0.709,
+    "texel_density_p5_p95_ratio": 10.12
+   }
+  },
+  {
+   "label": "LOD2",
+   "uv": {
+    "faces_out_of_0_1": 0,
+    "islands": 682,
+    "uv_area_total": 0.3521,
+    "coverage_pct": 38.7,
+    "overlap_pct_estimate": 0.0,
+    "texel_density_log_std": 0.748,
+    "texel_density_p5_p95_ratio": 11.56
+   }
+  },
+  {
+   "label": "LOD3",
+   "uv": {
+    "faces_out_of_0_1": 0,
+    "islands": 568,
+    "uv_area_total": 0.2703,
+    "coverage_pct": 30.8,
+    "overlap_pct_estimate": 0.0,
+    "texel_density_log_std": 0.831,
+    "texel_density_p5_p95_ratio": 15.06
+   }
+  }
+ ]
+}

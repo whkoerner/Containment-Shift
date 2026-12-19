@@ -1,0 +1,163 @@
+[
+ {
+  "id": "A1",
+  "name": "import one concept image",
+  "pass": true,
+  "detail": "CS-0001; original stored byte-identical",
+  "t": 2.7
+ },
+ {
+  "id": "A2",
+  "name": "multiple reference views of one asset grouped into one concept",
+  "pass": true,
+  "detail": "{'groups': [{'files': ['pump_front.png', 'pump_side.png', 'pump_three-quarter.png'], 'why': 'same base name'}], 'note': ''}",
+  "t": 2.8
+ },
+ {
+  "id": "A3",
+  "name": "batch of independent concepts -> separate jobs (generic ChatGPT names kept apart)",
+  "pass": true,
+  "detail": "{'auto': [['ChatGPT Image Dec 18_ 2026_ 01_00_00 AM.png'], ['ChatGPT Image Dec 18_ 2026_ 01_01_00 AM.png'], ['ChatGPT Image Dec 18_ 2026_ 01_02_00 AM.png']], 'note': \"3 image(s) have generic names (e.g. ChatGPT downloads); kept separate. Use 'Ask Ollama' or regroup by hand if they show the same asset.\"}",
+  "t": 2.9
+ },
+ {
+  "id": "A3b",
+  "name": "Ollama grouping suggestion (pump views together, wall apart)",
+  "pass": true,
+  "detail": "{'groups': [['a.png', 'c.png'], ['b.png']], 's': 11.5, 'err': None}",
+  "t": 15.0
+ },
+ {
+  "id": "A4",
+  "name": "extract description from a concept image with the local vision model",
+  "pass": true,
+  "detail": "{'seconds': 20.8, 'name': 'THE BELLOWS', 'category': 'Creature (Hostile)', 'text_chars': 3501, 'dims': {'x': 2.4, 'y': 1.4, 'z': 1.2}, 'conflicts': [], 'error': None}",
+  "t": 37.3
+ },
+ {
+  "id": "A5",
+  "name": "edit incorrect extracted information (saved, original artwork unchanged)",
+  "pass": true,
+  "detail": "{'before_category': None, 'after': 'creature'}",
+  "t": 37.3
+ },
+ {
+  "id": "A6",
+  "name": "owner approval (hash-bound; wrong typed ID refused) [TEST FIXTURE approval typed by the harness]",
+  "pass": true,
+  "detail": "approved for production by owner (hash verified)",
+  "t": 37.4
+ },
+ {
+  "id": "A8",
+  "name": "Start runs the real worker (Start-Workforce.ps1)",
+  "pass": true,
+  "detail": "Worker started, PID 41768. Log: C:\\Users\\whkoe\\Desktop\\ContainmentShift-Workforce2\\production-studio-acceptance\\prod\\logs\\worker.log\n",
+  "t": 39.3
+ },
+ {
+  "id": "A9",
+  "name": "pause and resume control the real worker",
+  "pass": true,
+  "detail": "{'state_while_paused': 'paused'}",
+  "t": 71.5
+ },
+ {
+  "id": "A16",
+  "name": "closing the app does not stop the worker; reopening recovers real status",
+  "pass": true,
+  "detail": "{'worker_pid': 41768, 'after_reopen': 'running', 'stage': 'selecting modeling method'}",
+  "t": 79.6
+ },
+ {
+  "id": "A13",
+  "name": "Live Preview data during production (stage, renders, Ollama instructions)",
+  "pass": true,
+  "detail": "{'stages': ['Blender refinement', 'ComfyUI: CLIPVisionLoader', 'ComfyUI: DecimateMesh', 'ComfyUI: KSampler', 'ComfyUI: MeshToFile3D', 'ComfyUI: PaintMesh', 'ComfyUI: RemeshMesh', 'ComfyUI: RemoveBackground', 'ComfyUI: RescaleCFG', 'ComfyUI: SaveGLB', 'ComfyUI: VaeDecodeShapeTrellis', 'ComfyUI: VaeDecodeTextureTrellis', 'preparing geometry', 'preparing reference (isolating one view)', 'reading references', 'reference comparison (Ollama)', 'selecting modeling method', 'validating']}",
+  "t": 510.9
+ },
+ {
+  "id": "A14",
+  "name": "background production of the approved concept",
+  "pass": true,
+  "detail": "{'id': 2, 'rev_dir': 'C:\\\\Users\\\\whkoe\\\\Desktop\\\\ContainmentShift-Workforce2\\\\production-studio-acceptance\\\\prod\\\\Concepts\\\\CS-0002\\\\revision-001', 'concept_id': 'CS-0002', 'revision': 1, 'content_hash': '6cf4a74381252e2a638bd6ca27aa91ebe77c96eea561add739a1d151a2072053', 'priority': 5, 'state': 'awaiting_review', 'attempts': 1, 'repair_attempts': 0, 'checkpoint': None, 'error': None, 'outdir': 'C:\\\\Users\\\\whkoe\\\\Desktop\\\\ContainmentShift-Workforce2\\\\production-studio-acceptance\\\\prod\\\\output\\\\CS-0002\\\\rev-001', 'result': '{\"dir\": \"C:\\\\\\\\Users\\\\\\\\whkoe\\\\\\\\Desktop\\\\\\\\ContainmentShift-Workforce2\\\\\\\\production-studio-acceptance\\\\\\\\prod\\\\\\\\awaiting_review\\\\\\\\CS-0002_r001\"}', 'created': 1797596464.0519192, 'updated': 1797596546.0270364, 'kind': 'produce', 'payload': None, 'comfy_prompt_id': None, 'stage': None}",
+  "t": 510.9
+ },
+ {
+  "id": "A7",
+  "name": "unapproved concept refused; practice concept runs without approval",
+  "pass": true,
+  "detail": "{'unapproved': 'rejected: no approval.json (preliminary creative feedback is not production approval)', 'practice_state': 'awaiting_review', 'practice_error': None}",
+  "t": 510.9
+ },
+ {
+  "id": "A17",
+  "name": "view completed assets (candidates with front/side/rear/three-quarter renders, dims, tris, validation)",
+  "pass": true,
+  "detail": "[{'name': 'candidate_1', 'valid': True, 'dims_m': [1.197, 1.6, 1.1953], 'tris': 1252, 'seconds': 18.2}, {'name': 'candidate_2', 'valid': True, 'dims_m': [1.197, 1.6, 1.1953], 'tris': 1252, 'seconds': 17.3}]",
+  "t": 510.9
+ },
+ {
+  "id": "A19",
+  "name": "periodic supervisor review packages written (interval shortened to 1 min for the test)",
+  "pass": true,
+  "detail": "{'packages': ['20261218-0428', '20261218-0422'], 'cli': None}",
+  "t": 511.0
+ },
+ {
+  "id": "A20",
+  "name": "production completes with no Claude involvement",
+  "pass": true,
+  "detail": "Claude CLI on this PC: None",
+  "t": 511.1
+ },
+ {
+  "id": "A18",
+  "name": "submit corrections: permitted change produced; creative change refused (needs new revision); regeneration produced",
+  "pass": true,
+  "detail": "{'worn': ['awaiting_review', ''], 'second_motor': ['blocked', \"needs a new approved concept revision: The owner's feedback requests adding a 'second motor stacked on top' and a 'ladder'. These are new components that alter the object's geometry beyond the defined\"], 'regen': ['awaiting_review', '']}",
+  "t": 567.3
+ },
+ {
+  "id": "A12",
+  "name": "Live Blender: a VISIBLE Blender window runs the trusted generator step by step",
+  "pass": true,
+  "detail": "{'gui_process': '\"C:\\\\Program Files\\\\Blender Foundation\\\\Blender 5.3\\\\blender.exe\" --factory-startup --python C:\\\\Users\\\\whkoe\\\\Desktop\\\\ContainmentShift-Workforce2\\\\blender\\\\gen.py -- C:\\\\Users\\\\whkoe\\\\Desktop\\\\ContainmentShift-Workforce2\\\\production-studio-acceptance\\\\prod\\\\output\\\\CS-0006\\\\rev-001\\\\attempt-0\\\\params.json C:\\\\Users\\\\whk', 'stages': 20, 'state': 'awaiting_review', 'error': None}",
+  "t": 641.4
+ },
+ {
+  "id": "A11",
+  "name": "emergency stop kills the worker and its own Blender job only",
+  "pass": true,
+  "detail": "{'worker': 36604, 'blender_child': 20880, 'other_blender_before': [], 'other_blender_after': [], 'user_ollama_unchanged': True}",
+  "t": 674.7
+ },
+ {
+  "id": "A15",
+  "name": "persistent queue recovery after emergency stop",
+  "pass": true,
+  "detail": "{'state': 'awaiting_review'}",
+  "t": 712.9
+ },
+ {
+  "id": "A10",
+  "name": "safe stop: worker exits at the next safe step; task state preserved (pending or finished, never stuck 'running')",
+  "pass": true,
+  "detail": "{'task_state': 'pending'}",
+  "t": 721.9
+ },
+ {
+  "id": "A21a",
+  "name": "thermal and storage limits pause the worker (controlled TEST sensor values; GPU never heated)",
+  "pass": true,
+  "detail": "{'thermal': True, 'storage': True}",
+  "t": 777.9
+ },
+ {
+  "id": "A21b",
+  "name": "maximum runtime enforced (0.05 h)",
+  "pass": true,
+  "detail": "stopped",
+  "t": 961.2
+ }
+]
