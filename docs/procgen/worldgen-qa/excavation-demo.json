@@ -1,0 +1,313 @@
+{
+  "schema": 1,
+  "biome": "excavation_experimental",
+  "biomeVersion": "1",
+  "generatorVersion": "pg-0.2.0",
+  "seed": "0x0000000000000001",
+  "catalogHash": "0x1ED673A590A04AFA",
+  "manifestHash": "0x2D99F97EEA68AD21",
+  "floorCount": 3,
+  "floorHeightM": 9,
+  "floorDirection": -1,
+  "entry": 0,
+  "extraction": 33,
+  "fallback": false,
+  "attemptsUsed": 2,
+  "issues": [],
+  "landmark": {
+    "room": 1,
+    "floor": 0,
+    "ceilingDm": 76,
+    "gantry": [
+      {
+        "x": 4,
+        "y": 4,
+        "z": 4
+      },
+      {
+        "x": 5,
+        "y": 4,
+        "z": 4
+      },
+      {
+        "x": 6,
+        "y": 4,
+        "z": 4
+      },
+      {
+        "x": 7,
+        "y": 4,
+        "z": 4
+      },
+      {
+        "x": 8,
+        "y": 4,
+        "z": 4
+      },
+      {
+        "x": 9,
+        "y": 4,
+        "z": 4
+      },
+      {
+        "x": 4,
+        "y": 4,
+        "z": 5
+      },
+      {
+        "x": 4,
+        "y": 4,
+        "z": 6
+      },
+      {
+        "x": 4,
+        "y": 4,
+        "z": 7
+      },
+      {
+        "x": 4,
+        "y": 4,
+        "z": 8
+      },
+      {
+        "x": 4,
+        "y": 4,
+        "z": 9
+      }
+    ],
+    "plenum": [
+      {
+        "x": 6,
+        "y": 4,
+        "z": 6
+      },
+      {
+        "x": 7,
+        "y": 4,
+        "z": 6
+      },
+      {
+        "x": 8,
+        "y": 4,
+        "z": 6
+      },
+      {
+        "x": 6,
+        "y": 4,
+        "z": 7
+      },
+      {
+        "x": 7,
+        "y": 4,
+        "z": 7
+      },
+      {
+        "x": 8,
+        "y": 4,
+        "z": 7
+      },
+      {
+        "x": 6,
+        "y": 4,
+        "z": 8
+      },
+      {
+        "x": 7,
+        "y": 4,
+        "z": 8
+      },
+      {
+        "x": 8,
+        "y": 4,
+        "z": 8
+      }
+    ]
+  },
+  "gate": {
+    "id": "door/1/18/25/x/26/-18",
+    "a": 18,
+    "b": 25,
+    "kind": "Door",
+    "floor": 1,
+    "alongZ": false,
+    "line": 26,
+    "start": -18,
+    "width": 2
+  },
+  "ventilationRoute": [
+    {
+      "passage": {
+        "id": "door/1/19/20/z/-7/40",
+        "a": 19,
+        "b": 20,
+        "kind": "Door",
+        "floor": 1,
+        "alongZ": true,
+        "line": -7,
+        "start": 40,
+        "width": 2
+      },
+      "issue": "None",
+      "mount": {
+        "passageId": "door/1/19/20/z/-7/40",
+        "floor": 1,
+        "x": -7,
+        "z": 41,
+        "bottomDm": 23,
+        "heightDm": 4
+      }
+    },
+    {
+      "passage": {
+        "id": "door/1/20/21/x/35/1",
+        "a": 20,
+        "b": 21,
+        "kind": "Door",
+        "floor": 1,
+        "alongZ": false,
+        "line": 35,
+        "start": 1,
+        "width": 2
+      },
+      "issue": "ReservedGeometry",
+      "mount": null
+    },
+    {
+      "passage": {
+        "id": "stair/21/27",
+        "a": 21,
+        "b": 27,
+        "kind": "Stair",
+        "floor": 1,
+        "alongZ": false,
+        "line": 0,
+        "start": 0,
+        "width": 0
+      },
+      "issue": "NeedsRiser",
+      "mount": null
+    },
+    {
+      "passage": {
+        "id": "door/2/27/28/x/29/1",
+        "a": 27,
+        "b": 28,
+        "kind": "Door",
+        "floor": 2,
+        "alongZ": false,
+        "line": 29,
+        "start": 1,
+        "width": 2
+      },
+      "issue": "ReservedGeometry",
+      "mount": null
+    },
+    {
+      "passage": {
+        "id": "door/2/28/29/z/0/26",
+        "a": 28,
+        "b": 29,
+        "kind": "Door",
+        "floor": 2,
+        "alongZ": true,
+        "line": 0,
+        "start": 26,
+        "width": 2
+      },
+      "issue": "None",
+      "mount": {
+        "passageId": "door/2/28/29/z/0/26",
+        "floor": 2,
+        "x": 0,
+        "z": 27,
+        "bottomDm": 23,
+        "heightDm": 4
+      }
+    },
+    {
+      "passage": {
+        "id": "door/2/29/30/z/-6/26",
+        "a": 29,
+        "b": 30,
+        "kind": "Door",
+        "floor": 2,
+        "alongZ": true,
+        "line": -6,
+        "start": 26,
+        "width": 2
+      },
+      "issue": "None",
+      "mount": {
+        "passageId": "door/2/29/30/z/-6/26",
+        "floor": 2,
+        "x": -6,
+        "z": 27,
+        "bottomDm": 23,
+        "heightDm": 4
+      }
+    },
+    {
+      "passage": {
+        "id": "door/2/30/33/x/34/-12",
+        "a": 30,
+        "b": 33,
+        "kind": "Door",
+        "floor": 2,
+        "alongZ": false,
+        "line": 34,
+        "start": -12,
+        "width": 2
+      },
+      "issue": "None",
+      "mount": {
+        "passageId": "door/2/30/33/x/34/-12",
+        "floor": 2,
+        "x": -11,
+        "z": 34,
+        "bottomDm": 23,
+        "heightDm": 4
+      }
+    }
+  ],
+  "map": "excavation-demo.svg",
+  "snapshots": [
+    {
+      "schema": 1,
+      "manifestHash": "0x2D99F97EEA68AD21",
+      "revision": 0,
+      "gateId": "door/1/18/25/x/26/-18",
+      "ductId": "ventilation/19/0/3/duct",
+      "gateBroken": false,
+      "ductBroken": false,
+      "ventilationAvailable": true
+    },
+    {
+      "schema": 1,
+      "manifestHash": "0x2D99F97EEA68AD21",
+      "revision": 2,
+      "gateId": "door/1/18/25/x/26/-18",
+      "ductId": "ventilation/19/0/3/duct",
+      "gateBroken": true,
+      "ductBroken": true,
+      "ventilationAvailable": false
+    },
+    {
+      "schema": 1,
+      "manifestHash": "0x2D99F97EEA68AD21",
+      "revision": 3,
+      "gateId": "door/1/18/25/x/26/-18",
+      "ductId": "ventilation/19/0/3/duct",
+      "gateBroken": true,
+      "ductBroken": false,
+      "ventilationAvailable": true
+    }
+  ],
+  "gateInitiallyOpen": false,
+  "gateAfterDamageOpen": true,
+  "extractionReachable": true,
+  "commands": [
+    "Applied",
+    "Applied",
+    "Applied"
+  ]
+}

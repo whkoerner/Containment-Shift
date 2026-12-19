@@ -4,7 +4,7 @@ name: ProcGen validation (Unity EditMode + demo screenshots)
 # Uses the repository's existing Unity activation secrets, the same way annex-cloud-playtest.yml does.
 on:
   push:
-    branches: [sol/walkable-cooling-integration]
+    branches: [sol/walkable-cooling-integration, sol/worldgen-destruction]
   workflow_dispatch:
 permissions:
   contents: read
@@ -55,7 +55,7 @@ jobs:
           path: editmode-results/
           if-no-files-found: ignore
       - name: Build demo player (Linux, development)
-        if: success() || failure()
+        if: github.ref != 'refs/heads/sol/worldgen-destruction' && (success() || failure())
         uses: game-ci/unity-builder@4423ee75828dff56037d1d1cfdac6b68e3a6ba00
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
@@ -69,7 +69,7 @@ jobs:
           customParameters: -csTarget linux -csOut build/ProcGenDemo/ProcGenDemo.x86_64
           versioning: None
       - name: Capture demo screenshots (Xvfb + openbox, strict)
-        if: success() || failure()
+        if: github.ref != 'refs/heads/sol/worldgen-destruction' && (success() || failure())
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends xvfb xauth x11-utils openbox imagemagick libgl1-mesa-dri libglu1-mesa
@@ -77,7 +77,7 @@ jobs:
           chmod +x build/ProcGenDemo/ProcGenDemo.x86_64
           bash tools/procgen/capture_shots.sh build/ProcGenDemo/ProcGenDemo.x86_64 procgen-shots 4
       - name: Physical traversal of generated facilities (Unity colliders + CharacterController)
-        if: success() || failure()
+        if: github.ref != 'refs/heads/sol/worldgen-destruction' && (success() || failure())
         run: |
           mkdir -p procgen-walk
           set +e
@@ -97,19 +97,20 @@ jobs:
           grep -q "DONE switchbackAllPass" procgen-walk/walk.log || { echo "::error title=Walk::player did not finish"; exit 1; }
           [ "$code" -eq 0 ] || { echo "::error title=Walk::some Switchback facilities are not physically traversable (see procgen-walk)"; exit 1; }
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && github.ref != 'refs/heads/sol/worldgen-destruction'
         with:
           name: procgen-walk
           path: procgen-walk/
           if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && github.ref != 'refs/heads/sol/worldgen-destruction'
         with:
           name: procgen-shots
           path: procgen-shots/
           if-no-files-found: error
 
   il2cpp-hashes:
+    if: github.ref != 'refs/heads/sol/worldgen-destruction'
     # Cross-backend determinism: an IL2CPP release player regenerates the 3,000 facilities in
     # docs/procgen/hashes-dotnet-1000.txt (written by plain .NET 8) and must match every manifest hash.
     runs-on: ubuntu-24.04
