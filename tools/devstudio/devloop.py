@@ -132,7 +132,10 @@ def apply_edits(wt, task, edits):
         txt = txt.replace(e["search"], e["replace"], 1)
         if p.endswith(".py"):
             try: compile(txt, p, "exec")
-            except SyntaxError as se: return False, "edit %d makes %s invalid Python: %s (line %s)" % (i + 1, p, se.msg, se.lineno)
+            except SyntaxError as se:
+                L = txt.splitlines(); a, b = max(0, (se.lineno or 1) - 7), min(len(L), (se.lineno or 1) + 5)
+                region = "\n".join("%4d| %s" % (k + 1, L[k]) for k in range(a, b))
+                return False, "edit %d makes %s invalid Python: %s (line %s). The file would look like this after your edit (check indentation; `replace` must contain complete lines with their exact leading spaces, and must keep any lines of `search` that you did not intend to delete):\n%s" % (i + 1, p, se.msg, se.lineno, region)
         f.write_text(txt, encoding="utf-8"); done.append(p)
     return True, "applied %d edit(s) to %s" % (len(edits), sorted(set(done)))
 
@@ -151,7 +154,7 @@ def attempt_task(cfg, root, repo, base, task, model, rep, ask_fn, deadline):
     slug = re.sub(r"[^a-z0-9]+", "-", model.lower()).strip("-"); stamp = time.strftime("%Y%m%d-%H%M%S"); branch = "localdev/%s-%s-%s" % (task["id"], slug, stamp)
     wt = root / "wt" / ("%s-%s-%s" % (task["id"], slug, stamp)); git(repo, "worktree", "add", "-b", branch, str(wt), base)
     run = {"task": task["id"], "title": task["title"], "model": model, "branch": branch, "worktree": str(wt), "base": base[:10], "attempts": [], "result": "started"}
-    rep.r["runs"].append(run); rep.save()
+    rep.r["runs"].append(run); rep.save()   # run["_same"] counts identical rejections (anti-repetition)
     restore_trusted(task, wt); kdb = root / "knowledge.db"; knowledge.build(wt, kdb)
     ok_a, out_a = run_tests(cfg, wt, task["acceptance"]); ok_r, out_r = run_tests(cfg, wt, task["regression"])
     run["baseline"] = {"acceptance_fails_as_required": not ok_a, "regression_passes": ok_r}
@@ -174,8 +177,15 @@ def attempt_task(cfg, root, repo, base, task, model, rep, ask_fn, deadline):
                 ok, why = model_server(cfg, model, rep)
                 if not ok: run["result"] = "blocked: " + why; rep.save(); return run
             continue
-        ok, why = apply_edits(wt, task, out.get("edits")); a["apply"] = why
-        if not ok: feedback = "Your edits were REJECTED: %s" % why; rep.ev("  rejected: " + why[:160]); rep.save(); continue
+        a["proposed"] = [{k: str(v)[:1500] for k, v in e.items()} for e in (out.get("edits") or []) if isinstance(e, dict)][:6]
+        ok, why = apply_edits(wt, task, out.get("edits")); a["apply"] = why[:3000]
+        if not ok:
+            sig = why.split(". The file would look")[0]; reps = run.setdefault("_same", {}); reps[sig] = reps.get(sig, 0) + 1
+            feedback = "Your edits were REJECTED: %s" % why
+            if reps[sig] >= 2: feedback += "\nYou already made this exact mistake %d times. Do something DIFFERENT: choose a different, smaller `search` anchor and rewrite `replace` as complete, correctly indented lines." % reps[sig]
+            rep.ev("  rejected: " + why[:160]); rep.save()
+            if reps[sig] >= 3: run["result"] = "FAIL: stopped after the same rejection 3 times (%s)" % sig[:120]; rep.save(); return run
+            continue
         restore_trusted(task, wt); a["diff"] = git(wt, "diff", "--", *task["allowed_files"])[-4000:]
         ok_a, out_a = run_tests(cfg, wt, task["acceptance"]); ok_r, out_r = run_tests(cfg, wt, task["regression"]); a["acceptance_pass"], a["regression_pass"] = ok_a, ok_r
         if ok_a and ok_r:

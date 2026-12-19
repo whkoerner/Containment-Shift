@@ -3,7 +3,8 @@
 CALLS = {}
 T001 = [{"path": "tools/workforce2/opt_profiles.py", "search": 'P = json.load(open(pathlib.Path(__file__).parent / "profiles" / "optimization_profiles.json"))',
          "replace": 'P = json.loads((pathlib.Path(__file__).parent / "profiles" / "optimization_profiles.json").read_text(encoding="utf-8"))'}]
-T002_BAD = [{"path": "tools/workforce2/app/dimparse.py", "search": "this text does not exist", "replace": "x"}]
+T002_BAD = [{"path": "tools/workforce2/app/dimparse.py", "search": "    for m in _TRIPLE.finditer(text):", "replace": "    for m in _TRIPLE.finditer(text):\n    marker = 1"}]
+T002_BAD_SAME = T002_BAD
 T002_GOOD = [{"path": "tools/workforce2/app/dimparse.py", "search": "LONGUNIT = {",
               "replace": "_COMPOUND = re.compile(_NUM + r\"\\s*(feet|foot|ft|')\\s*\" + _NUM + r\"\\s*(inches|inch|in|\\\")(\\s|$|[.,;])\", re.I)\nLONGUNIT = {"},
              {"path": "tools/workforce2/app/dimparse.py", "search": "    for m in _TRIPLE.finditer(text):",
@@ -12,5 +13,7 @@ T002_GOOD = [{"path": "tools/workforce2/app/dimparse.py", "search": "LONGUNIT = 
 
 def ask(cfg, model, messages):
     tid = messages[1]["content"].split()[1].rstrip(":"); n = CALLS[tid] = CALLS.get(tid, 0) + 1
-    edits = T001 if tid == "T001" else (T002_BAD if n == 1 else T002_GOOD)
+    if tid == "T001": edits = T001
+    elif model == "fixture-stubborn": edits = T002_BAD_SAME   # repeats the identical broken edit forever
+    else: edits = T002_BAD if n == 1 else T002_GOOD
     return {"analysis": "fixture %s call %d" % (tid, n), "edits": edits}, {"seconds": 0.0, "eval_tokens": 0, "prompt_tokens": 0, "tok_per_s": None}
