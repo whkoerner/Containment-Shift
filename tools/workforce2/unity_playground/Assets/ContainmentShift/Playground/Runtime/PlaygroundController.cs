@@ -31,11 +31,13 @@ namespace ContainmentShift.Playground
         string toast = ""; float toastUntil;
         bool autoshot; string shotDir;
 
-        public const string Version = "pg-2026-12-18.5";
+        public const string Version = "pg-2026-12-18.6";
         enum LodMode { Auto, Manual }
         LodMode lodMode = LodMode.Auto; int manualLod;
         // Distance thresholds (metres from the camera) for LOD1/LOD2/LOD3, with 10% hysteresis; configurable in the panel later.
         readonly float[] lodDist = { 6f, 14f, 30f }; float cullDist = 90f;
+        bool panelOpen; int preset = 3; float spawnQty = 10f; Vector2 panelScroll; bool showFps = true;
+        static readonly string[] PresetNames = { "Low", "Medium", "High", "Ultra", "Custom" };
         bool animOn = true, shadowsOn = true, offscreenAnim = true, collisionOn = true;
         float statsAt; string statsLine = "", lodLine = "", timingLine = "";
         readonly float[] ring = new float[600]; int ringN, ringI;
@@ -93,6 +95,8 @@ namespace ContainmentShift.Playground
             if (benchSampling) SampleFrame();
             if (autoshot || bench) return;
             if (Input.GetKeyDown(KeyCode.Tab)) { showHelp = !showHelp; }
+            if (Input.GetKeyDown(KeyCode.Q)) { panelOpen = !panelOpen; Cursor.lockState = panelOpen ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = panelOpen; }
+            if (panelOpen) return;
             float mx = Input.GetAxis("Mouse X"), my = Input.GetAxis("Mouse Y");
             yaw += mx * 2f; pitch = Mathf.Clamp(pitch - my * 2f, -85f, 85f);
             transform.rotation = Quaternion.Euler(0, yaw, 0); cam.transform.localRotation = Quaternion.Euler(pitch, 0, 0);
@@ -455,6 +459,71 @@ namespace ContainmentShift.Playground
 
         float Avg() { float s = 0; for (int i = 0; i < frameMs.Length; i++) s += frameMs[i]; return s / frameMs.Length; }
 
+        // ---- graphics presets (built-in render pipeline: no render-scale setting exists, so none is offered) ----
+        void ApplyPreset(int i)
+        {
+            preset = i; if (i > 3) return;
+            float[] sd = { 20f, 35f, 60f, 100f }; ShadowResolution[] sr = { ShadowResolution.Low, ShadowResolution.Medium, ShadowResolution.High, ShadowResolution.VeryHigh };
+            float[] lb = { 0.7f, 1f, 1.5f, 2f }; int[] aa = { 0, 0, 2, 4 }; int[] pl = { 1, 2, 4, 8 }; int[] tex = { 2, 1, 0, 0 }; int[] casc = { 0, 2, 2, 4 };
+            QualitySettings.shadowDistance = sd[i]; QualitySettings.shadowResolution = sr[i]; QualitySettings.lodBias = lb[i]; QualitySettings.antiAliasing = aa[i];
+            QualitySettings.pixelLightCount = pl[i]; QualitySettings.globalTextureMipmapLimit = tex[i]; QualitySettings.shadowCascades = casc[i] == 0 ? 1 : casc[i];
+            QualitySettings.anisotropicFiltering = i == 0 ? AnisotropicFiltering.Disable : AnisotropicFiltering.Enable;
+            Say("Graphics preset: " + PresetNames[i] + "  (shadow distance " + sd[i] + " m, LOD bias " + lb[i] + ", AA " + aa[i] + "x)");
+        }
+
+        bool Btn(string t, float w = 0f) { return w > 0 ? GUILayout.Button(t, GUILayout.Width(w), GUILayout.Height(24)) : GUILayout.Button(t, GUILayout.Height(24)); }
+
+        void DrawPanel()
+        {
+            var r = new Rect(10, 190, 360, Mathf.Min(Screen.height - 200, 640));
+            GUI.skin.label.richText = true; GUI.skin.label.wordWrap = true;
+            GUI.Box(r, "CONTROL PANEL (Q closes - keyboard shortcuts still work)");
+            GUILayout.BeginArea(new Rect(r.x + 8, r.y + 24, r.width - 16, r.height - 30));
+            panelScroll = GUILayout.BeginScrollView(panelScroll);
+            if (catalog.assets.Length > 0)
+            {
+                GUILayout.Label("<b>Asset</b>  " + catalog.assets[sel].displayName + " [" + catalog.assets[sel].status + "]  LODs " + (catalog.assets[sel].lods != null ? catalog.assets[sel].lods.Length : 0) + "  clips " + (catalog.assets[sel].clips != null ? catalog.assets[sel].clips.Length : 0));
+                GUILayout.BeginHorizontal(); if (Btn("< prev", 80)) sel = (sel + catalog.assets.Length - 1) % catalog.assets.Length; if (Btn("next >", 80)) sel = (sel + 1) % catalog.assets.Length; GUILayout.EndHorizontal();
+                int q = Mathf.RoundToInt(spawnQty);
+                GUILayout.Label("Spawn quantity: " + q + (q > 200 ? "  <color=#ffb84d>(heavy: expect low fps)</color>" : "") + "   instances now: " + spawned.Count);
+                spawnQty = GUILayout.HorizontalSlider(spawnQty, 1, 800); q = Mathf.RoundToInt(spawnQty);
+                GUILayout.BeginHorizontal();
+                if (Btn("Spawn")) { if (spawned.Count + q > 1000) Say("Spawn limit: max 1000 instances"); else SpawnSelected(q); }
+                if (Btn("Remove last") && spawned.Count > 0) { Remove(spawned[spawned.Count - 1]); spawned.RemoveAt(spawned.Count - 1); }
+                if (Btn("Clear all")) { ClearAll(); Say("Cleared"); }
+                GUILayout.EndHorizontal();
+            }
+            if (spawned.Count > 0)
+            {
+                var last = spawned[spawned.Count - 1];
+                GUILayout.Label("<b>Animation</b>  " + (last.clip >= 0 ? last.asset.clips[last.clip].name : "-") + (paused ? " (paused)" : "") + "  x" + speed.ToString("0.00"));
+                GUILayout.BeginHorizontal(); if (Btn("<")) StepClip(last, -1); if (Btn(">")) StepClip(last, 1); if (Btn(paused ? "Play" : "Pause")) { paused = !paused; ApplySpeed(); }
+                if (Btn("slower")) { speed = Mathf.Max(0.1f, speed - 0.25f); ApplySpeed(); } if (Btn("faster")) { speed = Mathf.Min(4f, speed + 0.25f); ApplySpeed(); } GUILayout.EndHorizontal();
+                GUILayout.Label("<b>LOD</b>  mode " + lodMode + (lodMode == LodMode.Manual ? " (LOD" + manualLod + ")" : " (screen-size based)"));
+                GUILayout.BeginHorizontal(); if (Btn("Auto")) { lodMode = LodMode.Auto; foreach (var z in spawned) z.pinned = false; }
+                for (int l = 0; l < last.asset.lods.Length; l++) if (Btn("LOD" + l)) { lodMode = LodMode.Manual; manualLod = l; foreach (var z in spawned) z.pinned = false; }
+                GUILayout.EndHorizontal();
+            }
+            GUILayout.Label("<b>Graphics preset</b>  " + PresetNames[preset]);
+            GUILayout.BeginHorizontal(); for (int i = 0; i < 4; i++) if (Btn(PresetNames[i])) ApplyPreset(i); GUILayout.EndHorizontal();
+            GUILayout.Label("Shadow distance " + QualitySettings.shadowDistance.ToString("0") + " m (drag = Custom)"); float nsd = GUILayout.HorizontalSlider(QualitySettings.shadowDistance, 5, 150); if (Mathf.Abs(nsd - QualitySettings.shadowDistance) > 0.5f) { QualitySettings.shadowDistance = nsd; preset = 4; }
+            GUILayout.Label("LOD bias " + QualitySettings.lodBias.ToString("0.0")); float nlb = GUILayout.HorizontalSlider(QualitySettings.lodBias, 0.3f, 3f); if (Mathf.Abs(nlb - QualitySettings.lodBias) > 0.05f) { QualitySettings.lodBias = nlb; preset = 4; }
+            GUILayout.Label("<b>Toggles</b>");
+            GUILayout.BeginHorizontal();
+            if (Btn("Shadows " + (shadowsOn ? "ON" : "OFF"))) { shadowsOn = !shadowsOn; QualitySettings.shadows = shadowsOn ? ShadowQuality.All : ShadowQuality.Disable; }
+            if (Btn("Animation " + (animOn ? "ON" : "OFF"))) animOn = !animOn;
+            GUILayout.EndHorizontal(); GUILayout.BeginHorizontal();
+            if (Btn("Collision " + (collisionOn ? "ON" : "OFF"))) { collisionOn = !collisionOn; foreach (var qd in spawned) if (qd.go) foreach (var cl in qd.go.GetComponentsInChildren<Collider>()) cl.enabled = collisionOn; }
+            if (Btn("Offscreen anim " + (offscreenAnim ? "ON" : "OFF"))) { offscreenAnim = !offscreenAnim; foreach (var qd in spawned) if (qd.go) foreach (var sm in qd.go.GetComponentsInChildren<SkinnedMeshRenderer>()) sm.updateWhenOffscreen = offscreenAnim; }
+            GUILayout.EndHorizontal();
+            GUILayout.Label("<b>Lighting / room</b>  " + LightNames[lighting]);
+            GUILayout.BeginHorizontal(); if (Btn("Lighting")) { lighting = (lighting + 1) % 3; ApplyLighting(); } if (Btn("Reset position")) Teleport(area); GUILayout.EndHorizontal();
+            for (int k = 0; k < catalog.areaNames.Length && k < catalog.areaSpawns.Length; k += 2)
+            { GUILayout.BeginHorizontal(); if (Btn((k + 1) + " " + catalog.areaNames[k])) Teleport(k); if (k + 1 < catalog.areaNames.Length && k + 1 < catalog.areaSpawns.Length && Btn((k + 2) + " " + catalog.areaNames[k + 1])) Teleport(k + 1); GUILayout.EndHorizontal(); }
+            GUILayout.Label("Benchmark: run from Studio (Game & Unity tab) so results are saved.");
+            GUILayout.EndScrollView(); GUILayout.EndArea();
+        }
+
         void OnGUI()
         {
             if (catalog == null) return;
@@ -468,9 +537,10 @@ namespace ContainmentShift.Playground
                 "\n" + (1000f / Mathf.Max(ms, 0.01f)).ToString("0") + " fps (" + ms.ToString("0.0") + " ms avg, MEASURED)  mem " + (Profiler.GetTotalAllocatedMemoryLong() / 1048576) + " MB  instances " + spawned.Count + "  clip " + clip + (paused ? " (paused)" : "") + " x" + speed.ToString("0.00") + "\n" + statsLine + "\n" + lodLine + "\n" + timingLine, st);
             var vs = new GUIStyle(GUI.skin.label) { fontSize = 16, alignment = TextAnchor.UpperCenter, fontStyle = FontStyle.Bold }; vs.normal.textColor = new Color(1f, 0.9f, 0.2f);
             GUI.Label(new Rect(Screen.width / 2 - 450, 4, 900, 24), "BUILD " + Version + "  |  " + (catalog.buildInfo ?? "").Split('\n')[0], vs);
+            if (panelOpen && !autoshot && !bench) DrawPanel();
             if (Time.time < toastUntil) GUI.Label(new Rect(10, Screen.height - 36, 900, 30), "<b>" + toast + "</b>", st);
             if (showHelp && !autoshot && !bench)
-                GUI.Box(new Rect(Screen.width - 380, 30, 370, 380), "CONTROLS (Tab hides)\nWASD move  Mouse look  Shift sprint  Space jump\nF flashlight   E push objects\n[ ]  choose asset    G spawn    N spawn x10    X remove    C clear\n, .  previous/next animation    P pause    - =  speed\nO force LOD (all)  Shift+O one  M auto LOD\nH shadows  K animation  B offscreen anim  J collision\nL lighting    1-6 areas    R reset position\n1 Inspection studio  2 Industrial corridor  3 Dark chamber\n4 Animation stage    5 Physics area    6 Lab (CS-R0001)\n\n" + catalog.buildInfo + "\nBrowser/Blender views are not Unity validation.");
+                GUI.Box(new Rect(Screen.width - 380, 30, 370, 380), "CONTROLS (Tab hides)  Q = on-screen control panel\nWASD move  Mouse look  Shift sprint  Space jump\nF flashlight   E push objects\n[ ]  choose asset    G spawn    N spawn x10    X remove    C clear\n, .  previous/next animation    P pause    - =  speed\nO force LOD (all)  Shift+O one  M auto LOD\nH shadows  K animation  B offscreen anim  J collision\nL lighting    1-6 areas    R reset position\n1 Inspection studio  2 Industrial corridor  3 Dark chamber\n4 Animation stage    5 Physics area    6 Lab (CS-R0001)\n\n" + catalog.buildInfo + "\nBrowser/Blender views are not Unity validation.");
         }
     }
 }
