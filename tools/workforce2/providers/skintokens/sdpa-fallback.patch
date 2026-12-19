@@ -26,7 +26,7 @@ index a2b4e88..ac388a1 100755
  class Perceiver(nn.Module):
      def __init__(self, channels, out_tokens, num_heads=8):
 diff --git a/src/model/tokenrig.py b/src/model/tokenrig.py
-index ab35e3f..17ac493 100755
+index ab35e3f..fc4e9af 100755
 --- a/src/model/tokenrig.py
 +++ b/src/model/tokenrig.py
 @@ -25,10 +25,18 @@ from ..tokenizer.parse import get_tokenizer
@@ -57,7 +57,7 @@ index ab35e3f..17ac493 100755
          llm_config.pre_norm = True
          self.llm_config = llm_config
 -        self.transformer = AutoModelForCausalLM.from_config(config=llm_config, attn_implementation="flash_attention_2").to(torch.bfloat16)
-+        self.transformer = AutoModelForCausalLM.from_config(config=llm_config, attn_implementation=("flash_attention_2" if __import__("importlib").util.find_spec("flash_attn") else "sdpa")  # Studio patch).to(torch.bfloat16)
++        self.transformer = AutoModelForCausalLM.from_config(config=llm_config, attn_implementation=("flash_attention_2" if __import__("importlib").util.find_spec("flash_attn") else "sdpa")).to(torch.bfloat16)  # Studio patch: sdpa without flash-attn
          
          self.output_proj = nn.Sequential(
              nn.Linear(self.mesh_encoder.width, self.hidden_size),
