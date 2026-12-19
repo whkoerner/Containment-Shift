@@ -104,3 +104,25 @@ def test_storage_and_lowdisk(tmp_path):
     m = mgr(tmp_path); mk(tmp_path, "CS-0020"); s = m.storage(); assert s["workforce_total"] >= 1000 and s["disk_free"] > 0 and s["disk_status"] in ("ok", "low", "blocked")
     m.save_retention({"low_disk_block_gb": 10 ** 9}); ok, why = m.can_start_production(); assert not ok and "paused" in why
     m.save_retention({"low_disk_block_gb": 0, "low_disk_warn_gb": 0}); assert m.can_start_production()[0]
+
+
+def test_scheduled_cleanup_then_restore_and_dependencies(tmp_path):
+    """Disposable workspace: aged practice + rejected concepts are cleaned up by retention; protected / active-task / game-asset concepts survive;
+    cleanup goes to recoverable trash, permanent delete stays off, and everything restores intact."""
+    ctx = {"active_tasks": [{"id": 3, "concept_id": "ACC-ACTIVE", "state": "running"}], "game_assets": ["ACC-GAME"]}
+    m = mgr(tmp_path, ctx); ids = {}
+    for cid, extra in (("ACC-OLD-PRACTICE", {"disposable_test": True}), ("ACC-PROT", {"disposable_test": True}), ("ACC-ACTIVE", {"disposable_test": True}),
+                       ("ACC-GAME", {"disposable_test": True}), ("ACC-FRESH", {"disposable_test": True}), ("ACC-REAL", {})):
+        d = mk(tmp_path, cid, **extra); ids[cid] = d.parent
+        if cid != "ACC-FRESH": old(d.parent, 20)
+    m.set_lifecycle(ids["ACC-PROT"], protected=True)
+    run = m.run_cleanup()
+    nm = lambda x: pathlib.Path(x["path"]).name; moved = {nm(x) for x in run["moved_to_trash"]}; skipped = {nm(x) for x in run["skipped"]}
+    assert moved == {"ACC-OLD-PRACTICE"}, moved
+    assert {"ACC-PROT", "ACC-ACTIVE", "ACC-GAME"} <= skipped
+    for survivor in ("ACC-PROT", "ACC-ACTIVE", "ACC-GAME", "ACC-FRESH", "ACC-REAL"): assert ids[survivor].exists(), survivor
+    assert not ids["ACC-OLD-PRACTICE"].exists() and run["permanent_delete_enabled"] is False and run["purged"]["deleted_items"] == 0
+    assert len(m.list_trash()) == 1
+    m.restore(m.list_trash()[0]["id"]); assert (ids["ACC-OLD-PRACTICE"] / "revision-001" / "a.png").exists() and not m.list_trash()
+    assert m.run_cleanup()["moved_to_trash"]  # eligible again, still recoverable
+    assert m.list_trash() and m.retention()["allow_permanent_delete"] is False

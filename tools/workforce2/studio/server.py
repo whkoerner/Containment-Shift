@@ -19,7 +19,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 STUDIO = pathlib.Path(__file__).resolve().parent
 WF = STUDIO.parent
 sys.path.insert(0, str(WF / "app")); sys.path.insert(0, str(WF / "blender"))
-import concepts, assetmgmt, wfdb, supervisor  # noqa: E402
+import concepts, assetmgmt, dimparse, wfdb, supervisor  # noqa: E402
 from worker import pid_alive, gpu_stats, ram_free_mb  # noqa: E402  (pure functions; importing does not start a worker)
 import hybrid  # noqa: E402
 import comfy  # noqa: E402
@@ -862,6 +862,10 @@ def extract(rev_dir):
         v = (res.get(k) or "").strip().lower()
         if v and (v in ("containment shift",) or "production package" in v or "asset package" in v):
             res.setdefault("unclear", []).append("%s looked like a sheet header (%r); please fill it in" % (k, res[k])); res[k] = None
+    dm, dnotes, dconf = dimparse.validate(res.get("dimensions_m"), text)  # structured check: written dimensions beat the model's axis guesses
+    if dm is not None or res.get("dimensions_m"): res["dimensions_m"] = dm
+    res["dimension_validation"] = {"notes": dnotes, "corrections": dconf}
+    if dconf: res.setdefault("conflicts", []).extend(["dimensions: " + x for x in dconf])
     cls = assetmgmt.classify(res.get("asset_category") or c.get("category") or "", res.get("concept_name") or c.get("name") or "", text)
     res["category_class"] = cls["class"]; res["category_class_label"] = cls["label"]; res["category_class_source"] = cls["source"]
     rec = {"model": model, "input": ("text + %d image(s)" % len(imgs)) if imgs and text else ("%d image(s)" % len(imgs)) if imgs else "text only", "ts": time.strftime("%Y-%m-%d %H:%M:%S"),
