@@ -50,3 +50,12 @@ Measured on the real CS-0010 TRELLIS source: Blender COLLAPSE stalled at ~22.8k 
 
 ## D-Claude-2026-12-19b: each LOD gets its own material in Unity
 v2 refine unwraps every LOD separately, so LODn must use LODn's maps. Bridge stages per-LOD maps; PlaygroundBuilder builds one material per LOD; controller uses `lodMaterials`. Reprocessing never regenerates and never overwrites (`refined-p<N>`, `processing_history.json`).
+
+## D-Claude-2026-12-19c: AO is a property of the source surface, transferred per LOD
+Baking AO selected-to-active onto each LOD made AO depend on the LOD (the LOD and earlier LODs occlude the rays). AO is now baked once on the high poly alone (vertex AO, every other mesh hidden from rendering) and transferred to each LOD with the same bounded EMIT bake as base colour. Verified in Unity on CS-0010.
+
+## D-Claude-2026-12-19d: decimation tolerance 10%, third-party binaries via lock file
+A LOD may exceed its triangle target by at most 10% (was 25%). Python packages that run inside Blender are pinned with sha256 in `tools/workforce2/vendor.lock.json` and installed by `Install-Vendor.ps1`. Binaries are never committed. See [[Dependencies]].
+
+## D-Claude-2026-12-19e: downstream repairs reprocess, never regenerate
+`POST /api/jobs/reprocess_source` creates a pipeline job that reuses an existing generated mesh (concept/3D generation recorded as reused) and runs refine -> gate. It is the supported way to apply processing fixes to existing assets, and the acceptance path for them.
